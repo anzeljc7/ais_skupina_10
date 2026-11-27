@@ -1,0 +1,422 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:bioc="http://bpmn.io/schema/bpmn/biocolor/1.0" xmlns:color="http://www.omg.org/spec/BPMN/non-normative/color/1.0" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_tobe" targetNamespace="http://example.org/ais/skupina10" modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.9.0">
+  <bpmn:collaboration id="Collaboration_tobe">
+    <bpmn:participant id="P_stranka" name="Stranka" />
+    <bpmn:participant id="P_zav" name="Zavarovalnica" processRef="Process_tobe" />
+    <bpmn:messageFlow id="Msg_27" name="vloga s prilogami" sourceRef="P_stranka" targetRef="Start" />
+    <bpmn:messageFlow id="Msg_28" name="zahteva za dopolnitev" sourceRef="S_dop" targetRef="P_stranka" />
+    <bpmn:messageFlow id="Msg_29" name="dopolnitev" sourceRef="P_stranka" targetRef="R_dop" />
+    <bpmn:messageFlow id="Msg_30" name="ponudba" sourceRef="E_ponudba" targetRef="P_stranka" />
+  </bpmn:collaboration>
+  <bpmn:process id="Process_tobe" name="Sklepanje AO in kaska – prenovljeni proces (TO-BE)" isExecutable="false">
+    <bpmn:laneSet id="LaneSet_tobe">
+      <bpmn:lane id="L_auto" name="Samodejni koraki procesa (storitve, pravila, agenti)">
+        <bpmn:flowNodeRef>Start</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_spis</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>A_sprejem</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>G_dop</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>S_dop</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>R_dop</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>B_7dni</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>E_zaprta</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>LC_dop</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>A_preveri</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>G_kasko</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>A_ocena</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>G_zdruzi</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>D_pot</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>G_zast</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_premija</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>A_utemelji</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_ponudba</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>E_ponudba</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="L_tehnik" name="Zavarovalni tehnik">
+        <bpmn:flowNodeRef>U_pregled</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>G_odl</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>S_zavrni</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>E_zavrnjena</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>LT_dop</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>B_24h</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>E_vodja</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="Start" name="Vloga prejeta">
+      <bpmn:messageEventDefinition id="Start_def" />
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="T_spis" name="Ustvari spis&#10;vloge" />
+    <bpmn:serviceTask id="A_sprejem" name="AGENT&#10;Izlušči podatke&#10;in manjkajoče" />
+    <bpmn:exclusiveGateway id="G_dop" name="Dopolnitev potrebna?" />
+    <bpmn:sendTask id="S_dop" name="Pošlji zahtevo&#10;za dopolnitev" />
+    <bpmn:receiveTask id="R_dop" name="Počakaj na&#10;dopolnitev" />
+    <bpmn:boundaryEvent id="B_7dni" name="7 dni brez odgovora" attachedToRef="R_dop">
+      <bpmn:timerEventDefinition id="B_7dni_def">
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">P7D</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:boundaryEvent>
+    <bpmn:endEvent id="E_zaprta" name="Vloga zaprta (nepopolna)" />
+    <bpmn:intermediateCatchEvent id="LC_dop" name="Dopolnitev">
+      <bpmn:linkEventDefinition id="LC_dop_def" name="Dopolnitev" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:serviceTask id="A_preveri" name="AGENT&#10;Preveri podatke,&#10;zaznaj neskladja" />
+    <bpmn:exclusiveGateway id="G_kasko" name="Kasko?" />
+    <bpmn:serviceTask id="A_ocena" name="AGENT&#10;Oceni vozilo&#10;s fotografij" />
+    <bpmn:exclusiveGateway id="G_zdruzi" name="" />
+    <bpmn:businessRuleTask id="D_pot" name="Določi zastavice&#10;in pot" />
+    <bpmn:exclusiveGateway id="G_zast" name="Zastavice?" />
+    <bpmn:serviceTask id="T_premija" name="Izračunaj&#10;premijo" />
+    <bpmn:serviceTask id="A_utemelji" name="AGENT&#10;Utemelji&#10;ponudbo" />
+    <bpmn:serviceTask id="T_ponudba" name="Sestavi ponudbo,&#10;preveri, pošlji" />
+    <bpmn:endEvent id="E_ponudba" name="Ponudba poslana">
+      <bpmn:messageEventDefinition id="E_ponudba_def" />
+    </bpmn:endEvent>
+    <bpmn:userTask id="U_pregled" name="Preglej primer&#10;in odloči" />
+    <bpmn:exclusiveGateway id="G_odl" name="Odločitev?" />
+    <bpmn:sendTask id="S_zavrni" name="Obvesti stranko&#10;o zavrnitvi" />
+    <bpmn:endEvent id="E_zavrnjena" name="Vloga zavrnjena" />
+    <bpmn:intermediateThrowEvent id="LT_dop" name="Dopolnitev">
+      <bpmn:linkEventDefinition id="LT_dop_def" name="Dopolnitev" />
+    </bpmn:intermediateThrowEvent>
+    <bpmn:boundaryEvent id="B_24h" name="24 h brez odločitve" cancelActivity="false" attachedToRef="U_pregled">
+      <bpmn:timerEventDefinition id="B_24h_def">
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">PT24H</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:boundaryEvent>
+    <bpmn:endEvent id="E_vodja" name="Opozorilo vodji">
+      <bpmn:messageEventDefinition id="E_vodja_def" />
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_1" sourceRef="Start" targetRef="T_spis" />
+    <bpmn:sequenceFlow id="Flow_2" sourceRef="T_spis" targetRef="A_sprejem" />
+    <bpmn:sequenceFlow id="Flow_3" sourceRef="A_sprejem" targetRef="G_dop" />
+    <bpmn:sequenceFlow id="Flow_4" name="ne" sourceRef="G_dop" targetRef="A_preveri" />
+    <bpmn:sequenceFlow id="Flow_5" name="da (krog ≤ 3)" sourceRef="G_dop" targetRef="S_dop" />
+    <bpmn:sequenceFlow id="Flow_6" sourceRef="S_dop" targetRef="R_dop" />
+    <bpmn:sequenceFlow id="Flow_7" sourceRef="R_dop" targetRef="A_sprejem" />
+    <bpmn:sequenceFlow id="Flow_8" sourceRef="B_7dni" targetRef="E_zaprta" />
+    <bpmn:sequenceFlow id="Flow_9" sourceRef="LC_dop" targetRef="S_dop" />
+    <bpmn:sequenceFlow id="Flow_10" sourceRef="A_preveri" targetRef="G_kasko" />
+    <bpmn:sequenceFlow id="Flow_11" name="da" sourceRef="G_kasko" targetRef="A_ocena" />
+    <bpmn:sequenceFlow id="Flow_12" sourceRef="A_ocena" targetRef="G_zdruzi" />
+    <bpmn:sequenceFlow id="Flow_13" name="ne" sourceRef="G_kasko" targetRef="G_zdruzi" />
+    <bpmn:sequenceFlow id="Flow_14" sourceRef="G_zdruzi" targetRef="D_pot" />
+    <bpmn:sequenceFlow id="Flow_15" sourceRef="D_pot" targetRef="G_zast" />
+    <bpmn:sequenceFlow id="Flow_16" name="ne · SAMODEJNO" sourceRef="G_zast" targetRef="T_premija" />
+    <bpmn:sequenceFlow id="Flow_17" name="da · PREGLED" sourceRef="G_zast" targetRef="U_pregled" />
+    <bpmn:sequenceFlow id="Flow_18" sourceRef="T_premija" targetRef="A_utemelji" />
+    <bpmn:sequenceFlow id="Flow_19" sourceRef="A_utemelji" targetRef="T_ponudba" />
+    <bpmn:sequenceFlow id="Flow_20" sourceRef="T_ponudba" targetRef="E_ponudba" />
+    <bpmn:sequenceFlow id="Flow_21" sourceRef="U_pregled" targetRef="G_odl" />
+    <bpmn:sequenceFlow id="Flow_22" name="potrdi ali samo AO" sourceRef="G_odl" targetRef="T_premija" />
+    <bpmn:sequenceFlow id="Flow_23" name="zavrni neveljavno vlogo" sourceRef="G_odl" targetRef="S_zavrni" />
+    <bpmn:sequenceFlow id="Flow_24" sourceRef="S_zavrni" targetRef="E_zavrnjena" />
+    <bpmn:sequenceFlow id="Flow_25" name="zahtevaj dopolnitev" sourceRef="G_odl" targetRef="LT_dop" />
+    <bpmn:sequenceFlow id="Flow_26" sourceRef="B_24h" targetRef="E_vodja" />
+    <bpmn:textAnnotation id="N_s1">
+      <bpmn:text>Izjema brez simbola: če agent ali orodje ne uspe (izčrpani poskusi, prekoračen proračun), vloga dobi zastavico S1 in gre v pregled.</bpmn:text>
+    </bpmn:textAnnotation>
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="Diagram_tobe">
+    <bpmndi:BPMNPlane id="Plane_tobe" bpmnElement="Collaboration_tobe">
+      <bpmndi:BPMNShape id="P_stranka_di" bpmnElement="P_stranka" isHorizontal="true">
+        <dc:Bounds x="0" y="0" width="1024" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P_zav_di" bpmnElement="P_zav" isHorizontal="true">
+        <dc:Bounds x="0" y="90" width="1024" height="600" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="L_auto_di" bpmnElement="L_auto" isHorizontal="true">
+        <dc:Bounds x="30" y="90" width="994" height="400" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="L_tehnik_di" bpmnElement="L_tehnik" isHorizontal="true">
+        <dc:Bounds x="30" y="490" width="994" height="200" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Start_di" bpmnElement="Start">
+        <dc:Bounds x="80" y="232" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="58" y="272" width="80" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_spis_di" bpmnElement="T_spis" bioc:stroke="#4a5568" bioc:fill="#eef0f3" color:background-color="#eef0f3" color:border-color="#4a5568">
+        <dc:Bounds x="146" y="212" width="124" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="A_sprejem_di" bpmnElement="A_sprejem" bioc:stroke="#c8601a" bioc:fill="#fde9d9" color:background-color="#fde9d9" color:border-color="#c8601a">
+        <dc:Bounds x="300" y="212" width="124" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="G_dop_di" bpmnElement="G_dop" isMarkerVisible="true">
+        <dc:Bounds x="454" y="225" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="434" y="280" width="90" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_dop_di" bpmnElement="S_dop" bioc:stroke="#4a5568" bioc:fill="#eef0f3" color:background-color="#eef0f3" color:border-color="#4a5568">
+        <dc:Bounds x="456" y="102" width="124" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="R_dop_di" bpmnElement="R_dop" bioc:stroke="#4a5568" bioc:fill="#eef0f3" color:background-color="#eef0f3" color:border-color="#4a5568">
+        <dc:Bounds x="300" y="102" width="124" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="B_7dni_di" bpmnElement="B_7dni">
+        <dc:Bounds x="282" y="122" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="226" y="160" width="72" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="E_zaprta_di" bpmnElement="E_zaprta">
+        <dc:Bounds x="180" y="122" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="140" y="162" width="80" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="LC_dop_di" bpmnElement="LC_dop">
+        <dc:Bounds x="618" y="122" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="601" y="100" width="70" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="A_preveri_di" bpmnElement="A_preveri" bioc:stroke="#c8601a" bioc:fill="#fde9d9" color:background-color="#fde9d9" color:border-color="#c8601a">
+        <dc:Bounds x="534" y="212" width="124" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="G_kasko_di" bpmnElement="G_kasko" isMarkerVisible="true">
+        <dc:Bounds x="688" y="225" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="688" y="205" width="50" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="A_ocena_di" bpmnElement="A_ocena" bioc:stroke="#c8601a" bioc:fill="#fde9d9" color:background-color="#fde9d9" color:border-color="#c8601a">
+        <dc:Bounds x="768" y="212" width="124" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="G_zdruzi_di" bpmnElement="G_zdruzi" isMarkerVisible="true">
+        <dc:Bounds x="922" y="225" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="D_pot_di" bpmnElement="D_pot" bioc:stroke="#1b7f6b" bioc:fill="#dff3ee" color:background-color="#dff3ee" color:border-color="#1b7f6b">
+        <dc:Bounds x="146" y="362" width="124" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="G_zast_di" bpmnElement="G_zast" isMarkerVisible="true">
+        <dc:Bounds x="300" y="375" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="293" y="355" width="64" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_premija_di" bpmnElement="T_premija" bioc:stroke="#4a5568" bioc:fill="#eef0f3" color:background-color="#eef0f3" color:border-color="#4a5568">
+        <dc:Bounds x="428" y="362" width="124" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="A_utemelji_di" bpmnElement="A_utemelji" bioc:stroke="#c8601a" bioc:fill="#fde9d9" color:background-color="#fde9d9" color:border-color="#c8601a">
+        <dc:Bounds x="582" y="362" width="124" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_ponudba_di" bpmnElement="T_ponudba" bioc:stroke="#4a5568" bioc:fill="#eef0f3" color:background-color="#eef0f3" color:border-color="#4a5568">
+        <dc:Bounds x="736" y="362" width="124" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="E_ponudba_di" bpmnElement="E_ponudba">
+        <dc:Bounds x="887" y="382" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="863" y="422" width="84" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="U_pregled_di" bpmnElement="U_pregled" bioc:stroke="#2b5fb3" bioc:fill="#e3ecfb" color:background-color="#e3ecfb" color:border-color="#2b5fb3">
+        <dc:Bounds x="263" y="527" width="124" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="G_odl_di" bpmnElement="G_odl" isMarkerVisible="true">
+        <dc:Bounds x="445" y="540" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="386" y="533" width="62" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_zavrni_di" bpmnElement="S_zavrni" bioc:stroke="#4a5568" bioc:fill="#eef0f3" color:background-color="#eef0f3" color:border-color="#4a5568">
+        <dc:Bounds x="572" y="527" width="124" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="E_zavrnjena_di" bpmnElement="E_zavrnjena">
+        <dc:Bounds x="732" y="547" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="710" y="587" width="80" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="LT_dop_di" bpmnElement="LT_dop">
+        <dc:Bounds x="554" y="627" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="596" y="638" width="70" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="B_24h_di" bpmnElement="B_24h">
+        <dc:Bounds x="276" y="585" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="316" y="608" width="96" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="E_vodja_di" bpmnElement="E_vodja">
+        <dc:Bounds x="172" y="632" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="88" y="643" width="80" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_1_di" bpmnElement="Flow_1">
+        <di:waypoint x="116" y="250" />
+        <di:waypoint x="146" y="250" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_2_di" bpmnElement="Flow_2">
+        <di:waypoint x="270" y="250" />
+        <di:waypoint x="300" y="250" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_3_di" bpmnElement="Flow_3">
+        <di:waypoint x="424" y="250" />
+        <di:waypoint x="454" y="250" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_4_di" bpmnElement="Flow_4">
+        <di:waypoint x="504" y="250" />
+        <di:waypoint x="534" y="250" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="508" y="232" width="20" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_5_di" bpmnElement="Flow_5">
+        <di:waypoint x="479" y="225" />
+        <di:waypoint x="479" y="178" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="485" y="194" width="80" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_6_di" bpmnElement="Flow_6">
+        <di:waypoint x="456" y="140" />
+        <di:waypoint x="424" y="140" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_7_di" bpmnElement="Flow_7">
+        <di:waypoint x="362" y="178" />
+        <di:waypoint x="362" y="212" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_8_di" bpmnElement="Flow_8">
+        <di:waypoint x="282" y="140" />
+        <di:waypoint x="216" y="140" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_9_di" bpmnElement="Flow_9">
+        <di:waypoint x="618" y="140" />
+        <di:waypoint x="580" y="140" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_10_di" bpmnElement="Flow_10">
+        <di:waypoint x="658" y="250" />
+        <di:waypoint x="688" y="250" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_11_di" bpmnElement="Flow_11">
+        <di:waypoint x="738" y="250" />
+        <di:waypoint x="768" y="250" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="742" y="232" width="20" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_12_di" bpmnElement="Flow_12">
+        <di:waypoint x="892" y="250" />
+        <di:waypoint x="922" y="250" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_13_di" bpmnElement="Flow_13">
+        <di:waypoint x="713" y="275" />
+        <di:waypoint x="713" y="302" />
+        <di:waypoint x="947" y="302" />
+        <di:waypoint x="947" y="275" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="718" y="284" width="20" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_14_di" bpmnElement="Flow_14">
+        <di:waypoint x="972" y="250" />
+        <di:waypoint x="992" y="250" />
+        <di:waypoint x="992" y="330" />
+        <di:waypoint x="100" y="330" />
+        <di:waypoint x="100" y="400" />
+        <di:waypoint x="146" y="400" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_15_di" bpmnElement="Flow_15">
+        <di:waypoint x="270" y="400" />
+        <di:waypoint x="300" y="400" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_16_di" bpmnElement="Flow_16">
+        <di:waypoint x="350" y="400" />
+        <di:waypoint x="428" y="400" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="352" y="368" width="74" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_17_di" bpmnElement="Flow_17">
+        <di:waypoint x="325" y="425" />
+        <di:waypoint x="325" y="527" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="331" y="448" width="84" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_18_di" bpmnElement="Flow_18">
+        <di:waypoint x="552" y="400" />
+        <di:waypoint x="582" y="400" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_19_di" bpmnElement="Flow_19">
+        <di:waypoint x="706" y="400" />
+        <di:waypoint x="736" y="400" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_20_di" bpmnElement="Flow_20">
+        <di:waypoint x="860" y="400" />
+        <di:waypoint x="887" y="400" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_21_di" bpmnElement="Flow_21">
+        <di:waypoint x="387" y="565" />
+        <di:waypoint x="445" y="565" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_22_di" bpmnElement="Flow_22">
+        <di:waypoint x="470" y="540" />
+        <di:waypoint x="470" y="438" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="476" y="500" width="110" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_23_di" bpmnElement="Flow_23">
+        <di:waypoint x="495" y="565" />
+        <di:waypoint x="572" y="565" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="498" y="572" width="70" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_24_di" bpmnElement="Flow_24">
+        <di:waypoint x="696" y="565" />
+        <di:waypoint x="732" y="565" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_25_di" bpmnElement="Flow_25">
+        <di:waypoint x="470" y="590" />
+        <di:waypoint x="470" y="645" />
+        <di:waypoint x="554" y="645" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="474" y="650" width="78" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_26_di" bpmnElement="Flow_26">
+        <di:waypoint x="294" y="621" />
+        <di:waypoint x="294" y="650" />
+        <di:waypoint x="208" y="650" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Msg_27_di" bpmnElement="Msg_27">
+        <di:waypoint x="98" y="60" />
+        <di:waypoint x="98" y="232" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="104" y="63" width="100" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Msg_28_di" bpmnElement="Msg_28">
+        <di:waypoint x="518" y="102" />
+        <di:waypoint x="518" y="60" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="524" y="63" width="130" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Msg_29_di" bpmnElement="Msg_29">
+        <di:waypoint x="362" y="60" />
+        <di:waypoint x="362" y="102" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="368" y="63" width="70" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Msg_30_di" bpmnElement="Msg_30">
+        <di:waypoint x="905" y="382" />
+        <di:waypoint x="905" y="60" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="911" y="63" width="60" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="N_s1_di" bpmnElement="N_s1">
+        <dc:Bounds x="822" y="520" width="178" height="100" />
+      </bpmndi:BPMNShape>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
+
