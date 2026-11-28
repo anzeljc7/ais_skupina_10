@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  calculator:
+    name: Python calculator (pytest)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: test-cases/calculator
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pytest
+      - run: python -m pytest -q
+      - name: Service reference is up to date
+        run: python export_reference.py --check
+
+  services:
+    name: .NET services (xUnit)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "11.0.x"
+      - run: dotnet test services/Insurance.slnx --logger "console;verbosity=normal"
+
+  containers:
+    name: Docker images build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose build
