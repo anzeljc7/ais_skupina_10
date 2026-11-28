@@ -1,0 +1,61 @@
+# --- .NET ---
+bin/
+obj/
+TestResults/
+*.user
+*.suo
+*.userprefs
+*.rsuser
+*.nupkg
+*.snupkg
+.nuget/
+artifacts/
+*.binlog
+appsettings.*.local.json
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.venv/
+venv/
+env/
+.ipynb_checkpoints/
+
+# --- Node / Angular (customer UI, planned) ---
+node_modules/
+dist/
+.angular/
+npm-debug.log*
+
+# --- IDE ---
+.vs/
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+
+# --- OS ---
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# --- Secrets and local configuration ---
+.env
+.env.*
+!.env.example
+*.pfx
+*.key
+secrets.json
+
+# --- Docker ---
+docker-compose.override.yml
+
+# --- Generated locally ---
+test-documents-osnova/
+*.log
