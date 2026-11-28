@@ -16,7 +16,7 @@ Ujemanje s pričakovanji: **36/36**
 | V10 | nepopolna | zadržani | – | SAMODEJNO | PONUDBA | 748.80 | da |
 | V11 | nepopolna | zadržani | – | SAMODEJNO | PONUDBA | 135.00 | da |
 | V12 | nepopolna | zadržani | – | SAMODEJNO | PONUDBA | 202.50 | da |
-| V13 | nepopolna | zadržani | – | DOPOLNITEV | ZAPRTA_NEPOPOLNA | – | da |
+| V13 | nepopolna | zadržani | – | – | ZAPRTA_NEPOPOLNA | – | da |
 | V14 | nepopolna | razvojni | Z2, D1 | PREGLED | PONUDBA_BREZ_KASKA | 287.00 | da |
 | V15 | neskladje | razvojni | N1 | PREGLED | PONUDBA | 247.50 | da |
 | V16 | neskladje | zadržani | N1 | PREGLED | ZAVRNJENA_NEVELJAVNA | – | da |

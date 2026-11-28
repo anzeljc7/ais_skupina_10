@@ -137,7 +137,7 @@
   "split": "zadržani",
   "description": "AO, stranka na zahtevo za dopolnitev ne odgovori",
   "flags": [],
-  "route": "DOPOLNITEV",
+  "route": null,
   "outcome": "ZAPRTA_NEPOPOLNA",
   "premium": null,
   "match": true
@@ -393,7 +393,7 @@
   "id": "V33",
   "group": "napaka",
   "split": "razvojni",
-  "description": "AO, agent za preverjanje preseže proračun korakov",
+  "description": "AO, agent za sprejem preseže proračun klicev modela",
   "flags": [
    "S1"
   ],

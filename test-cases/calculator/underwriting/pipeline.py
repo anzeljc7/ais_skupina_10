@@ -26,7 +26,7 @@ def process(case: dict, registries: Registries) -> dict:
     """Returns flags, route, final outcome and premium for one test case."""
     result = {"id": case["id"], "rules": RULES_VERSION, "tariff": TARIFF_VERSION}
     if case["steps"].get("meta", {}).get("customer_no_response"):
-        return result | {"flags": [], "route": "DOPOLNITEV", "outcome": "ZAPRTA_NEPOPOLNA", "premium": None}
+        return result | {"flags": [], "route": None, "outcome": "ZAPRTA_NEPOPOLNA", "premium": None}
     f = determine_facts(case, registries)
     flags = determine_flags(f)
     route = determine_route(flags)

@@ -658,7 +658,7 @@
   },
   "expected": {
    "flags": [],
-   "route": "DOPOLNITEV",
+   "route": null,
    "outcome": "ZAPRTA_NEPOPOLNA",
    "premium": null
   }
@@ -1777,7 +1777,7 @@
   "id": "V33",
   "group": "napaka",
   "split": "razvojni",
-  "description": "AO, agent za preverjanje preseže proračun korakov",
+  "description": "AO, agent za sprejem preseže proračun klicev modela",
   "application_date": "2026-11-16",
   "document_format": "pdf",
   "steps": {
@@ -1809,7 +1809,7 @@
    },
    "meta": {
     "supplement_rounds": 0,
-    "error": "proracun_preverjanje"
+    "error": "proracun_sprejem"
    },
    "technician": {
     "decision": "potrdi"

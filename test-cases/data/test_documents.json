@@ -1586,7 +1586,7 @@
   "id": "V33",
   "split": "razvojni",
   "group": "napaka",
-  "description": "AO, agent za preverjanje preseže proračun korakov",
+  "description": "AO, agent za sprejem preseže proračun klicev modela",
   "document_format": "pdf",
   "format_description": "PDF z besedilnim slojem",
   "special_notes": "Dokumenti normalni; napako (presežen proračun) simulira testno okolje.",

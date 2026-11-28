@@ -1499,7 +1499,7 @@ Potrdilo: Zavarovalnica Lipa d.d., Dunajska cesta 20, 1000 Ljubljana; izdano 10.
 
 ### V33 · razvojni · napaka
 
-**AO, agent za preverjanje preseže proračun korakov.** Dokumenti normalni; napako (presežen proračun) simulira testno okolje.
+**AO, agent za sprejem preseže proračun klicev modela.** Dokumenti normalni; napako (presežen proračun) simulira testno okolje.
 
 Oblika dokumentov: **pdf**
 
