@@ -1,6 +1,6 @@
 # Naloga: testni dokumenti za 36 vlog
 
-Za vsako testno vlogo izdelaj dokumente, ki jih pošlje stranka. Vsebina je natančno določena spodaj in v `data/testni_dokumenti.json` (isti podatki, strojno berljivo). **Ne spreminjaj podatkov**: pričakovani rezultati testov so izračunani prav iz njih.
+Za vsako testno vlogo izdelaj dokumente, ki jih pošlje stranka. Vsebina je natančno določena spodaj in v `data/test_documents.json` (isti podatki, strojno berljivo). **Ne spreminjaj podatkov**: pričakovani rezultati testov so izračunani prav iz njih.
 
 ## Splošna pravila
 

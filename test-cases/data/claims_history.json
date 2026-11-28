@@ -1,0 +1,141 @@
+{
+ "S-1001": {
+  "premium_class": 8,
+  "claims": []
+ },
+ "S-1004": {
+  "premium_class": 5,
+  "claims": []
+ },
+ "S-1005": {
+  "premium_class": 10,
+  "claims": []
+ },
+ "S-1006": {
+  "premium_class": 3,
+  "claims": []
+ },
+ "S-1007": {
+  "premium_class": 1,
+  "claims": []
+ },
+ "S-1008": {
+  "premium_class": 12,
+  "claims": [
+   "2023-05-01"
+  ]
+ },
+ "S-1009": {
+  "premium_class": 7,
+  "claims": []
+ },
+ "S-1010": {
+  "premium_class": 6,
+  "claims": []
+ },
+ "S-1011": {
+  "premium_class": 4,
+  "claims": []
+ },
+ "S-1012": {
+  "premium_class": 9,
+  "claims": []
+ },
+ "S-1013": {
+  "premium_class": 8,
+  "claims": []
+ },
+ "S-1014": {
+  "premium_class": 8,
+  "claims": []
+ },
+ "S-1015": {
+  "premium_class": 9,
+  "claims": []
+ },
+ "S-1017": {
+  "premium_class": 10,
+  "claims": []
+ },
+ "S-1018": {
+  "premium_class": 12,
+  "claims": [
+   "2024-03-03",
+   "2025-06-06"
+  ]
+ },
+ "S-1019": {
+  "premium_class": 7,
+  "claims": []
+ },
+ "S-1020": {
+  "premium_class": 11,
+  "claims": []
+ },
+ "S-1021": {
+  "premium_class": 5,
+  "claims": []
+ },
+ "S-1022": {
+  "premium_class": 2,
+  "claims": []
+ },
+ "S-1023": {
+  "premium_class": 18,
+  "claims": [
+   "2024-02-02",
+   "2025-01-15",
+   "2026-03-03"
+  ]
+ },
+ "S-1024": {
+  "premium_class": 4,
+  "claims": []
+ },
+ "S-1025": {
+  "premium_class": 6,
+  "claims": []
+ },
+ "S-1026": {
+  "premium_class": 2,
+  "claims": []
+ },
+ "S-1028": {
+  "premium_class": 7,
+  "claims": []
+ },
+ "S-1029": {
+  "premium_class": 10,
+  "claims": []
+ },
+ "S-1030": {
+  "premium_class": 6,
+  "claims": []
+ },
+ "S-1031": {
+  "premium_class": 8,
+  "claims": []
+ },
+ "S-1032": {
+  "premium_class": 13,
+  "claims": []
+ },
+ "S-1033": {
+  "premium_class": 5,
+  "claims": []
+ },
+ "S-1034": {
+  "premium_class": 11,
+  "claims": []
+ },
+ "S-1035": {
+  "premium_class": 9,
+  "claims": [
+   "2024-09-09"
+  ]
+ },
+ "S-1036": {
+  "premium_class": 6,
+  "claims": []
+ }
+}

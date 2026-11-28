@@ -1,6 +1,6 @@
 # Testni dokumenti strank (V01–V36)
 
-Zbirka vsebuje 36 izmišljenih vlog za avtomobilsko zavarovanje. Podatki o strankah, vozilih in škodah so sintetični. Pri 15 vlogah za kasko je priloženih skupno 76 generiranih fotografij vozil. Zahtevani pogledi, registrske oznake, kilometrina in poškodbe so navedeni v [FOTOGRAFIJE.md](FOTOGRAFIJE.md).
+Zbirka vsebuje 36 izmišljenih vlog za avtomobilsko zavarovanje. Podatki o strankah, vozilih in škodah so sintetični. Pri 15 vlogah za kasko je priloženih skupno 76 generiranih fotografij vozil. Zahtevani pogledi, registrske oznake, kilometrina in poškodbe so navedeni v [PHOTOS.md](PHOTOS.md).
 
 ## Uporaba zbirke
 
@@ -20,10 +20,10 @@ Zbirka vsebuje 36 izmišljenih vlog za avtomobilsko zavarovanje. Podatki o stran
 
 ## Generiranje dokumentov
 
-Skripta [gen2.py](_skripta/gen2.py) pripravi osnovne dokumente iz [specifikacije vlog](../test-cases/data/testni_dokumenti.json). Ker ob zagonu izbriše obstoječo ciljno mapo, jo iz korena repozitorija zaženite z novo izhodno mapo.
+Skripta [generate_documents.py](_scripts/generate_documents.py) pripravi osnovne dokumente iz [specifikacije vlog](../test-cases/data/test_documents.json). Ker ob zagonu izbriše obstoječo ciljno mapo, jo iz korena repozitorija zaženite z novo izhodno mapo.
 
 ```bash
-python3 test-documents/_skripta/gen2.py test-cases/data/testni_dokumenti.json test-documents-osnova
+python3 test-documents/_scripts/generate_documents.py test-cases/data/test_documents.json test-documents-osnova
 ```
 
 Končne različice prenovljenih skenov, fotografij dokumentov in fotografij vozil so shranjene neposredno v tej zbirki.
