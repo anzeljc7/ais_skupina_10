@@ -26,7 +26,7 @@ def _damage(c): c["steps"]["photos"]["damages"] = [{"part": "pokrov", "type": "p
 def _foreign(c): c["steps"]["extraction"]["certificate"]["foreign"] = True
 def _confidence(c): c["steps"]["meta"]["confidence"] = {"extraction": 0.95, "valuation": 0.79}
 def _view(c): c["steps"]["photos"]["missing_views"] = ["stevec"]
-def _error(c): c["steps"]["meta"]["error"] = "proracun_preverjanje"
+def _error(c): c["steps"]["meta"]["error"] = "proracun_sprejem"
 def _rounds(c): c["steps"]["meta"]["supplement_rounds"] = 3; c["steps"]["extraction"]["missing"] = ["datum_izpita"]
 
 

@@ -66,7 +66,7 @@
       <bpmn:incoming>Flow_7</bpmn:incoming>
       <bpmn:outgoing>Flow_31</bpmn:outgoing>
     </bpmn:exclusiveGateway>
-    <bpmn:serviceTask id="A_sprejem" name="AGENT&#10;Izlušči podatke&#10;in manjkajoče">
+    <bpmn:serviceTask id="A_sprejem" name="AGENT&#10;Izlušči podatke,&#10;ugotovi manjkajoče">
       <bpmn:incoming>Flow_31</bpmn:incoming>
       <bpmn:outgoing>Flow_3</bpmn:outgoing>
     </bpmn:serviceTask>
@@ -110,7 +110,7 @@
       <bpmn:outgoing>Flow_11</bpmn:outgoing>
       <bpmn:outgoing>Flow_13</bpmn:outgoing>
     </bpmn:exclusiveGateway>
-    <bpmn:serviceTask id="A_ocena" name="AGENT&#10;Oceni vozilo&#10;s fotografij">
+    <bpmn:serviceTask id="A_ocena" name="AGENT&#10;Oceni vozilo&#10;na podlagi fotografij">
       <bpmn:incoming>Flow_11</bpmn:incoming>
       <bpmn:outgoing>Flow_12</bpmn:outgoing>
     </bpmn:serviceTask>

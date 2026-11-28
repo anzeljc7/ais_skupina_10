@@ -161,7 +161,7 @@
     <bpmn:endEvent id="E_potekla" name="Ponudba ni sprejeta">
       <bpmn:incoming>Flow_35</bpmn:incoming>
     </bpmn:endEvent>
-    <bpmn:userTask id="U_foto" name="Oceni vozilo&#10;s fotografij">
+    <bpmn:userTask id="U_foto" name="Oceni vozilo&#10;na podlagi fotografij">
       <bpmn:incoming>Flow_12</bpmn:incoming>
       <bpmn:outgoing>Flow_13</bpmn:outgoing>
     </bpmn:userTask>
