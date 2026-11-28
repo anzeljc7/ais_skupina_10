@@ -1,0 +1,32 @@
+# Local environment of the insurer's microservices.
+#   docker compose up --build -d
+# Registries: http://localhost:8081  (OpenAPI: /openapi/v1.json)
+# Premium:    http://localhost:8082  (OpenAPI: /openapi/v1.json)
+# PostgreSQL is added together with the first stateful service (Spis); Registries and Premium need no database.
+
+services:
+  registries:
+    build:
+      context: ./services
+      dockerfile: src/Registries.Api/Dockerfile
+    image: ais10/registries:local
+    ports:
+      - "8081:8080"
+    environment:
+      Logging__Console__FormatterName: json
+      # test case V30: the vehicle register is unavailable for this vehicle (simulated 503)
+      Simulation__UnavailableRegistrations__0: "LJ 40-TBD"
+    read_only: true
+    restart: unless-stopped
+
+  premium:
+    build:
+      context: ./services
+      dockerfile: src/Premium.Api/Dockerfile
+    image: ais10/premium:local
+    ports:
+      - "8082:8080"
+    environment:
+      Logging__Console__FormatterName: json
+    read_only: true
+    restart: unless-stopped

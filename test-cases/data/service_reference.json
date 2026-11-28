@@ -1,0 +1,2606 @@
+{
+ "source": "test-cases/calculator (export_reference.py)",
+ "claimsHistory": [
+  {
+   "case": "V01",
+   "customerId": "S-1001",
+   "asOf": "2026-11-16",
+   "expected": {
+    "exists": true,
+    "premiumClass": 8,
+    "claims3Years": 0,
+    "claims5Years": 0
+   }
+  },
+  {
+   "case": "V02",
+   "customerId": "S-1002",
+   "asOf": "2026-11-16",
+   "expected": {
+    "exists": false,
+    "premiumClass": null,
+    "claims3Years": 0,
+    "claims5Years": 0
+   }
+  },
+  {
+   "case": "V03",
+   "customerId": "S-1003",
+   "asOf": "2026-11-16",
+   "expected": {
+    "exists": false,
+    "premiumClass": null,
+    "claims3Years": 0,
+    "claims5Years": 0
+   }
+  },
+  {
+   "case": "V04",
+   "customerId": "S-1004",
+   "asOf": "2026-11-16",
+   "expected": {
+    "exists": true,
+    "premiumClass": 5,
+    "claims3Years": 0,
+    "claims5Years": 0
+   }
+  },
+  {
+   "case": "V05",
+   "customerId": "S-1005",
+   "asOf": "2026-11-16",
+   "expected": {
+    "exists": true,
+    "premiumClass": 10,
+    "claims3Years": 0,
+    "claims5Years": 0
+   }
+  },
+  {
+   "case": "V06",
+   "customerId": "S-1006",
+   "asOf": "2026-11-16",
+   "expected": {
+    "exists": true,
+    "premiumClass": 3,
+    "claims3Years": 0,
+    "claims5Years": 0
+   }
+  },
+  {
+   "case": "V07",
+   "customerId": "S-1007",
+   "asOf": "2026-11-16",
+   "expected": {
+    "exists": true,
+    "premiumClass": 1,
+    "claims3Years": 0,
+    "claims5Years": 0
+   }
+  },
+  {
+   "case": "V08",
+   "customerId": "S-1008",
+   "asOf": "2026-11-16",
+   "expected": {
+    "exists": true,
+    "premiumClass": 12,
+    "claims3Years": 0,
+    "claims5Years": 1
+   }
+  },
+  {
+   "case": "V09",
+   "customerId": "S-1009",
+   "asOf": "2026-11-16",
+   "expected": {
+    "exists": true,
+    "premiumClass": 7,
+    "claims3Years": 0,
+    "claims5Years": 0
+   }
+  },
+  {
+   "case": "V10",
+   "customerId": "S-1010",
+   "asOf": "2026-11-16",
+   "expected": {
+    "exists": true,
+    "premiumClass": 6,
+    "claims3Years": 0,
+    "claims5Years": 0
+   }
+  },
+  {
+   "case": "V11",
+   "customerId": "S-1011",
+   "asOf": "2026-11-16",
+   "expected": {
+    "exists": true,
+    "premiumClass": 4,
+    "claims3Years": 0,
+    "claims5Years": 0
+   }
+  },
+  {
+   "case": "V12",
+   "customerId": "S-1012",
+   "asOf": "2026-11-16",
+   "expected": {
+    "exists": true,
+    "premiumClass": 9,
+    "claims3Years": 0,
+    "claims5Years": 0
+   }
+  },
+  {
+   "case": "V14",
+   "customerId": "S-1014",
+   "asOf": "2026-11-16",
+   "expected": {
+    "exists": true,
+    "premiumClass": 8,
+    "claims3Years": 0,
+    "claims5Years": 0
+   }
+  },
+  {
+   "case": "V15",
+   "customerId": "S-1015",
+   "asOf": "2026-11-16",
+   "expected": {
+    "exists": true,
+    "premiumClass": 9,
+    "claims3Years": 0,
+    "claims5Years": 0
+   }
+  },
+  {
+   "case": "V16",
+   "customerId": "S-1016",
+   "asOf": "2026-11-16",
+   "expected": {
+    "exists": false,
+    "premiumClass": null,
+    "claims3Years": 0,
+    "claims5Years": 0
+   }
+  },
+  {
+   "case": "V17",
+   "customerId": "S-1017",
+   "asOf": "2026-11-16",
+   "expected": {
+    "exists": true,
+    "premiumClass": 10,
+    "claims3Years": 0,
+    "claims5Years": 0
+   }
+  },
+  {
+   "case": "V18",
+   "customerId": "S-1018",
+   "asOf": "2026-11-16",
+   "expected": {
+    "exists": true,
+    "premiumClass": 12,
+    "claims3Years": 2,
+    "claims5Years": 2
+   }
+  },
+  {
+   "case": "V19",
+   "customerId": "S-1019",
+   "asOf": "2026-11-16",
+   "expected": {
+    "exists": true,
+    "premiumClass": 7,
+    "claims3Years": 0,
+    "claims5Years": 0
+   }
+  },
+  {
+   "case": "V20",
+   "customerId": "S-1020",
+   "asOf": "2026-11-16",
+   "expected": {
+    "exists": true,
+    "premiumClass": 11,
+    "claims3Years": 0,
+    "claims5Years": 0
+   }
+  },
+  {
+   "case": "V21",
+   "customerId": "S-1021",
+   "asOf": "2026-11-16",
+   "expected": {
+    "exists": true,
+    "premiumClass": 5,
+    "claims3Years": 0,
+    "claims5Years": 0
+   }
+  },
+  {
+   "case": "V22",
+   "customerId": "S-1022",
+   "asOf": "2026-11-16",
+   "expected": {
+    "exists": true,
+    "premiumClass": 2,
+    "claims3Years": 0,
+    "claims5Years": 0
+   }
+  },
+  {
+   "case": "V23",
+   "customerId": "S-1023",
+   "asOf": "2026-11-16",
+   "expected": {
+    "exists": true,
+    "premiumClass": 18,
+    "claims3Years": 3,
+    "claims5Years": 3
+   }
+  },
+  {
+   "case": "V24",
+   "customerId": "S-1024",
+   "asOf": "2026-11-16",
+   "expected": {
+    "exists": true,
+    "premiumClass": 4,
+    "claims3Years": 0,
+    "claims5Years": 0
+   }
+  },
+  {
+   "case": "V25",
+   "customerId": "S-1025",
+   "asOf": "2026-11-16",
+   "expected": {
+    "exists": true,
+    "premiumClass": 6,
+    "claims3Years": 0,
+    "claims5Years": 0
+   }
+  },
+  {
+   "case": "V26",
+   "customerId": "S-1026",
+   "asOf": "2026-11-16",
+   "expected": {
+    "exists": true,
+    "premiumClass": 2,
+    "claims3Years": 0,
+    "claims5Years": 0
+   }
+  },
+  {
+   "case": "V27",
+   "customerId": "S-1027",
+   "asOf": "2026-11-16",
+   "expected": {
+    "exists": false,
+    "premiumClass": null,
+    "claims3Years": 0,
+    "claims5Years": 0
+   }
+  },
+  {
+   "case": "V28",
+   "customerId": "S-1028",
+   "asOf": "2026-11-16",
+   "expected": {
+    "exists": true,
+    "premiumClass": 7,
+    "claims3Years": 0,
+    "claims5Years": 0
+   }
+  },
+  {
+   "case": "V29",
+   "customerId": "S-1029",
+   "asOf": "2026-11-16",
+   "expected": {
+    "exists": true,
+    "premiumClass": 10,
+    "claims3Years": 0,
+    "claims5Years": 0
+   }
+  },
+  {
+   "case": "V30",
+   "customerId": "S-1030",
+   "asOf": "2026-11-16",
+   "expected": {
+    "exists": true,
+    "premiumClass": 6,
+    "claims3Years": 0,
+    "claims5Years": 0
+   }
+  },
+  {
+   "case": "V31",
+   "customerId": "S-1031",
+   "asOf": "2026-11-16",
+   "expected": {
+    "exists": true,
+    "premiumClass": 8,
+    "claims3Years": 0,
+    "claims5Years": 0
+   }
+  },
+  {
+   "case": "V32",
+   "customerId": "S-1032",
+   "asOf": "2026-11-16",
+   "expected": {
+    "exists": true,
+    "premiumClass": 13,
+    "claims3Years": 0,
+    "claims5Years": 0
+   }
+  },
+  {
+   "case": "V33",
+   "customerId": "S-1033",
+   "asOf": "2026-11-16",
+   "expected": {
+    "exists": true,
+    "premiumClass": 5,
+    "claims3Years": 0,
+    "claims5Years": 0
+   }
+  },
+  {
+   "case": "V34",
+   "customerId": "S-1034",
+   "asOf": "2026-11-16",
+   "expected": {
+    "exists": true,
+    "premiumClass": 11,
+    "claims3Years": 0,
+    "claims5Years": 0
+   }
+  },
+  {
+   "case": "V35",
+   "customerId": "S-1035",
+   "asOf": "2026-11-16",
+   "expected": {
+    "exists": true,
+    "premiumClass": 9,
+    "claims3Years": 1,
+    "claims5Years": 1
+   }
+  },
+  {
+   "case": "V36",
+   "customerId": "S-1036",
+   "asOf": "2026-11-16",
+   "expected": {
+    "exists": true,
+    "premiumClass": 6,
+    "claims3Years": 0,
+    "claims5Years": 0
+   }
+  }
+ ],
+ "valueEstimates": [
+  {
+   "case": "V04",
+   "request": {
+    "make": "Škoda",
+    "model": "Octavia",
+    "firstRegistration": "2023-03-14",
+    "km": 42300,
+    "condition": "dobro",
+    "asOf": "2026-11-16"
+   },
+   "expected": {
+    "value": 18600
+   }
+  },
+  {
+   "case": "V05",
+   "request": {
+    "make": "Toyota",
+    "model": "Yaris",
+    "firstRegistration": "2025-05-05",
+    "km": 14200,
+    "condition": "odlicno",
+    "asOf": "2026-11-16"
+   },
+   "expected": {
+    "value": 17000
+   }
+  },
+  {
+   "case": "V06",
+   "request": {
+    "make": "Dacia",
+    "model": "Duster",
+    "firstRegistration": "2020-02-18",
+    "km": 95400,
+    "condition": "dobro",
+    "asOf": "2026-11-16"
+   },
+   "expected": {
+    "value": 8400
+   }
+  },
+  {
+   "case": "V08",
+   "request": {
+    "make": "Hyundai",
+    "model": "i30",
+    "firstRegistration": "2022-01-20",
+    "km": 60500,
+    "condition": "dobro",
+    "asOf": "2026-11-16"
+   },
+   "expected": {
+    "value": 13300
+   }
+  },
+  {
+   "case": "V10",
+   "request": {
+    "make": "Kia",
+    "model": "Sportage",
+    "firstRegistration": "2021-11-11",
+    "km": 70200,
+    "condition": "dobro",
+    "asOf": "2026-11-16"
+   },
+   "expected": {
+    "value": 16200
+   }
+  },
+  {
+   "case": "V14",
+   "request": {
+    "make": "Škoda",
+    "model": "Octavia",
+    "firstRegistration": "2021-06-06",
+    "km": 82100,
+    "condition": "dobro",
+    "asOf": "2026-11-16"
+   },
+   "expected": {
+    "value": 14400
+   }
+  },
+  {
+   "case": "V20",
+   "request": {
+    "make": "Hyundai",
+    "model": "i30",
+    "firstRegistration": "2023-02-02",
+    "km": 40300,
+    "condition": "dobro",
+    "asOf": "2026-11-16"
+   },
+   "expected": {
+    "value": 15100
+   }
+  },
+  {
+   "case": "V21",
+   "request": {
+    "make": "Kia",
+    "model": "Sportage",
+    "firstRegistration": "2020-05-20",
+    "km": 148000,
+    "condition": "dobro",
+    "asOf": "2026-11-16"
+   },
+   "expected": {
+    "value": 13500
+   }
+  },
+  {
+   "case": "V24",
+   "request": {
+    "make": "Audi",
+    "model": "Q5",
+    "firstRegistration": "2025-03-03",
+    "km": 20100,
+    "condition": "odlicno",
+    "asOf": "2026-11-16"
+   },
+   "expected": {
+    "value": 45000
+   }
+  },
+  {
+   "case": "V25",
+   "request": {
+    "make": "Renault",
+    "model": "Clio",
+    "firstRegistration": "2022-09-09",
+    "km": 35200,
+    "condition": "dobro",
+    "asOf": "2026-11-16"
+   },
+   "expected": {
+    "value": 10600
+   }
+  },
+  {
+   "case": "V26",
+   "request": {
+    "make": "VW",
+    "model": "Golf",
+    "firstRegistration": "2013-04-04",
+    "km": 190500,
+    "condition": "slabse",
+    "asOf": "2026-11-16"
+   },
+   "expected": {
+    "value": 5000
+   }
+  },
+  {
+   "case": "V28",
+   "request": {
+    "make": "Volvo",
+    "model": "XC60",
+    "firstRegistration": "2025-06-06",
+    "km": 20100,
+    "condition": "dobro",
+    "asOf": "2026-11-16"
+   },
+   "expected": {
+    "value": 42300
+   }
+  },
+  {
+   "case": "V29",
+   "request": {
+    "make": "Toyota",
+    "model": "Yaris",
+    "firstRegistration": "2023-10-10",
+    "km": 33100,
+    "condition": "dobro",
+    "asOf": "2026-11-16"
+   },
+   "expected": {
+    "value": 12800
+   }
+  },
+  {
+   "case": "V36",
+   "request": {
+    "make": "Kia",
+    "model": "Sportage",
+    "firstRegistration": "2022-03-23",
+    "km": 50300,
+    "condition": "dobro",
+    "asOf": "2026-11-16"
+   },
+   "expected": {
+    "value": 18400
+   }
+  }
+ ],
+ "verifications": [
+  {
+   "case": "V01",
+   "request": {
+    "applicationDate": "2026-11-16",
+    "customer": {
+     "id": "S-1001"
+    },
+    "vehicle": {
+     "registration": "LJ 11-TAA",
+     "vin": "SIM00000000000001",
+     "powerKw": 55,
+     "firstRegistration": "2019-06-10"
+    },
+    "certificate": {
+     "premiumClass": 8,
+     "claims5Years": 0,
+     "foreign": false
+    }
+   },
+   "expected": {
+    "vehicleInRegister": true,
+    "vinMatch": true,
+    "applicantEligible": true,
+    "technicalMatch": true,
+    "vehicleAge": 7,
+    "claimsHistory": {
+     "exists": true,
+     "premiumClass": 8,
+     "claims3Years": 0,
+     "claims5Years": 0
+    },
+    "premiumClass": 8,
+    "certificateSubmitted": true,
+    "certificateForeignOrUnrecorded": false,
+    "certificateMatch": true
+   }
+  },
+  {
+   "case": "V02",
+   "request": {
+    "applicationDate": "2026-11-16",
+    "customer": {
+     "id": "S-1002"
+    },
+    "vehicle": {
+     "registration": "LJ 12-TAB",
+     "vin": "SIM00000000000002",
+     "powerKw": 85,
+     "firstRegistration": "2020-09-01"
+    },
+    "certificate": null
+   },
+   "expected": {
+    "vehicleInRegister": true,
+    "vinMatch": true,
+    "applicantEligible": true,
+    "technicalMatch": true,
+    "vehicleAge": 6,
+    "claimsHistory": {
+     "exists": false,
+     "premiumClass": null,
+     "claims3Years": 0,
+     "claims5Years": 0
+    },
+    "premiumClass": 14,
+    "certificateSubmitted": false,
+    "certificateForeignOrUnrecorded": false,
+    "certificateMatch": true
+   }
+  },
+  {
+   "case": "V03",
+   "request": {
+    "applicationDate": "2026-11-16",
+    "customer": {
+     "id": "S-1003"
+    },
+    "vehicle": {
+     "registration": "LJ 13-TAC",
+     "vin": "SIM00000000000003",
+     "powerKw": 51,
+     "firstRegistration": "2018-04-22"
+    },
+    "certificate": null
+   },
+   "expected": {
+    "vehicleInRegister": true,
+    "vinMatch": true,
+    "applicantEligible": true,
+    "technicalMatch": true,
+    "vehicleAge": 8,
+    "claimsHistory": {
+     "exists": false,
+     "premiumClass": null,
+     "claims3Years": 0,
+     "claims5Years": 0
+    },
+    "premiumClass": 14,
+    "certificateSubmitted": false,
+    "certificateForeignOrUnrecorded": false,
+    "certificateMatch": true
+   }
+  },
+  {
+   "case": "V04",
+   "request": {
+    "applicationDate": "2026-11-16",
+    "customer": {
+     "id": "S-1004"
+    },
+    "vehicle": {
+     "registration": "LJ 14-TAD",
+     "vin": "SIM00000000000004",
+     "powerKw": 110,
+     "firstRegistration": "2023-03-14"
+    },
+    "certificate": {
+     "premiumClass": 5,
+     "claims5Years": 0,
+     "foreign": false
+    }
+   },
+   "expected": {
+    "vehicleInRegister": true,
+    "vinMatch": true,
+    "applicantEligible": true,
+    "technicalMatch": true,
+    "vehicleAge": 3,
+    "claimsHistory": {
+     "exists": true,
+     "premiumClass": 5,
+     "claims3Years": 0,
+     "claims5Years": 0
+    },
+    "premiumClass": 5,
+    "certificateSubmitted": true,
+    "certificateForeignOrUnrecorded": false,
+    "certificateMatch": true
+   }
+  },
+  {
+   "case": "V05",
+   "request": {
+    "applicationDate": "2026-11-16",
+    "customer": {
+     "id": "S-1005"
+    },
+    "vehicle": {
+     "registration": "LJ 15-TAE",
+     "vin": "SIM00000000000005",
+     "powerKw": 85,
+     "firstRegistration": "2025-05-05"
+    },
+    "certificate": {
+     "premiumClass": 10,
+     "claims5Years": 0,
+     "foreign": false
+    }
+   },
+   "expected": {
+    "vehicleInRegister": true,
+    "vinMatch": true,
+    "applicantEligible": true,
+    "technicalMatch": true,
+    "vehicleAge": 1,
+    "claimsHistory": {
+     "exists": true,
+     "premiumClass": 10,
+     "claims3Years": 0,
+     "claims5Years": 0
+    },
+    "premiumClass": 10,
+    "certificateSubmitted": true,
+    "certificateForeignOrUnrecorded": false,
+    "certificateMatch": true
+   }
+  },
+  {
+   "case": "V06",
+   "request": {
+    "applicationDate": "2026-11-16",
+    "customer": {
+     "id": "S-1006"
+    },
+    "vehicle": {
+     "registration": "LJ 16-TAF",
+     "vin": "SIM00000000000006",
+     "powerKw": 96,
+     "firstRegistration": "2020-02-18"
+    },
+    "certificate": {
+     "premiumClass": 3,
+     "claims5Years": 0,
+     "foreign": false
+    }
+   },
+   "expected": {
+    "vehicleInRegister": true,
+    "vinMatch": true,
+    "applicantEligible": true,
+    "technicalMatch": true,
+    "vehicleAge": 6,
+    "claimsHistory": {
+     "exists": true,
+     "premiumClass": 3,
+     "claims3Years": 0,
+     "claims5Years": 0
+    },
+    "premiumClass": 3,
+    "certificateSubmitted": true,
+    "certificateForeignOrUnrecorded": false,
+    "certificateMatch": true
+   }
+  },
+  {
+   "case": "V07",
+   "request": {
+    "applicationDate": "2026-11-16",
+    "customer": {
+     "id": "S-1007"
+    },
+    "vehicle": {
+     "registration": "LJ 17-TAG",
+     "vin": "SIM00000000000007",
+     "powerKw": 208,
+     "firstRegistration": "2022-10-10"
+    },
+    "certificate": {
+     "premiumClass": 1,
+     "claims5Years": 0,
+     "foreign": false
+    }
+   },
+   "expected": {
+    "vehicleInRegister": true,
+    "vinMatch": true,
+    "applicantEligible": true,
+    "technicalMatch": true,
+    "vehicleAge": 4,
+    "claimsHistory": {
+     "exists": true,
+     "premiumClass": 1,
+     "claims3Years": 0,
+     "claims5Years": 0
+    },
+    "premiumClass": 1,
+    "certificateSubmitted": true,
+    "certificateForeignOrUnrecorded": false,
+    "certificateMatch": true
+   }
+  },
+  {
+   "case": "V08",
+   "request": {
+    "applicationDate": "2026-11-16",
+    "customer": {
+     "id": "S-1008"
+    },
+    "vehicle": {
+     "registration": "LJ 18-TAH",
+     "vin": "SIM00000000000008",
+     "powerKw": 88,
+     "firstRegistration": "2022-01-20"
+    },
+    "certificate": {
+     "premiumClass": 12,
+     "claims5Years": 1,
+     "foreign": false
+    }
+   },
+   "expected": {
+    "vehicleInRegister": true,
+    "vinMatch": true,
+    "applicantEligible": true,
+    "technicalMatch": true,
+    "vehicleAge": 4,
+    "claimsHistory": {
+     "exists": true,
+     "premiumClass": 12,
+     "claims3Years": 0,
+     "claims5Years": 1
+    },
+    "premiumClass": 12,
+    "certificateSubmitted": true,
+    "certificateForeignOrUnrecorded": false,
+    "certificateMatch": true
+   }
+  },
+  {
+   "case": "V09",
+   "request": {
+    "applicationDate": "2026-11-16",
+    "customer": {
+     "id": "S-1009"
+    },
+    "vehicle": {
+     "registration": "LJ 19-TAI",
+     "vin": "SIM00000000000009",
+     "powerKw": 74,
+     "firstRegistration": "2021-03-03"
+    },
+    "certificate": {
+     "premiumClass": 7,
+     "claims5Years": 0,
+     "foreign": false
+    }
+   },
+   "expected": {
+    "vehicleInRegister": true,
+    "vinMatch": true,
+    "applicantEligible": true,
+    "technicalMatch": true,
+    "vehicleAge": 5,
+    "claimsHistory": {
+     "exists": true,
+     "premiumClass": 7,
+     "claims3Years": 0,
+     "claims5Years": 0
+    },
+    "premiumClass": 7,
+    "certificateSubmitted": true,
+    "certificateForeignOrUnrecorded": false,
+    "certificateMatch": true
+   }
+  },
+  {
+   "case": "V10",
+   "request": {
+    "applicationDate": "2026-11-16",
+    "customer": {
+     "id": "S-1010"
+    },
+    "vehicle": {
+     "registration": "LJ 20-TAJ",
+     "vin": "SIM00000000000010",
+     "powerKw": 100,
+     "firstRegistration": "2021-11-11"
+    },
+    "certificate": {
+     "premiumClass": 6,
+     "claims5Years": 0,
+     "foreign": false
+    }
+   },
+   "expected": {
+    "vehicleInRegister": true,
+    "vinMatch": true,
+    "applicantEligible": true,
+    "technicalMatch": true,
+    "vehicleAge": 5,
+    "claimsHistory": {
+     "exists": true,
+     "premiumClass": 6,
+     "claims3Years": 0,
+     "claims5Years": 0
+    },
+    "premiumClass": 6,
+    "certificateSubmitted": true,
+    "certificateForeignOrUnrecorded": false,
+    "certificateMatch": true
+   }
+  },
+  {
+   "case": "V11",
+   "request": {
+    "applicationDate": "2026-11-16",
+    "customer": {
+     "id": "S-1011"
+    },
+    "vehicle": {
+     "registration": "LJ 21-TAK",
+     "vin": "SIM00000000000011",
+     "powerKw": 60,
+     "firstRegistration": "2019-09-19"
+    },
+    "certificate": {
+     "premiumClass": 4,
+     "claims5Years": 0,
+     "foreign": false
+    }
+   },
+   "expected": {
+    "vehicleInRegister": true,
+    "vinMatch": true,
+    "applicantEligible": true,
+    "technicalMatch": true,
+    "vehicleAge": 7,
+    "claimsHistory": {
+     "exists": true,
+     "premiumClass": 4,
+     "claims3Years": 0,
+     "claims5Years": 0
+    },
+    "premiumClass": 4,
+    "certificateSubmitted": true,
+    "certificateForeignOrUnrecorded": false,
+    "certificateMatch": true
+   }
+  },
+  {
+   "case": "V12",
+   "request": {
+    "applicationDate": "2026-11-16",
+    "customer": {
+     "id": "S-1012"
+    },
+    "vehicle": {
+     "registration": "LJ 22-TAL",
+     "vin": "SIM00000000000012",
+     "powerKw": 67,
+     "firstRegistration": "2022-07-07"
+    },
+    "certificate": {
+     "premiumClass": 9,
+     "claims5Years": 0,
+     "foreign": false
+    }
+   },
+   "expected": {
+    "vehicleInRegister": true,
+    "vinMatch": true,
+    "applicantEligible": true,
+    "technicalMatch": true,
+    "vehicleAge": 4,
+    "claimsHistory": {
+     "exists": true,
+     "premiumClass": 9,
+     "claims3Years": 0,
+     "claims5Years": 0
+    },
+    "premiumClass": 9,
+    "certificateSubmitted": true,
+    "certificateForeignOrUnrecorded": false,
+    "certificateMatch": true
+   }
+  },
+  {
+   "case": "V14",
+   "request": {
+    "applicationDate": "2026-11-16",
+    "customer": {
+     "id": "S-1014"
+    },
+    "vehicle": {
+     "registration": "LJ 24-TAN",
+     "vin": "SIM00000000000014",
+     "powerKw": 110,
+     "firstRegistration": "2021-06-06"
+    },
+    "certificate": {
+     "premiumClass": 8,
+     "claims5Years": 0,
+     "foreign": false
+    }
+   },
+   "expected": {
+    "vehicleInRegister": true,
+    "vinMatch": true,
+    "applicantEligible": true,
+    "technicalMatch": true,
+    "vehicleAge": 5,
+    "claimsHistory": {
+     "exists": true,
+     "premiumClass": 8,
+     "claims3Years": 0,
+     "claims5Years": 0
+    },
+    "premiumClass": 8,
+    "certificateSubmitted": true,
+    "certificateForeignOrUnrecorded": false,
+    "certificateMatch": true
+   }
+  },
+  {
+   "case": "V15",
+   "request": {
+    "applicationDate": "2026-11-16",
+    "customer": {
+     "id": "S-1015"
+    },
+    "vehicle": {
+     "registration": "LJ 25-TAO",
+     "vin": "SIM00000000000018",
+     "powerKw": 85,
+     "firstRegistration": "2020-10-10"
+    },
+    "certificate": {
+     "premiumClass": 9,
+     "claims5Years": 0,
+     "foreign": false
+    }
+   },
+   "expected": {
+    "vehicleInRegister": true,
+    "vinMatch": false,
+    "applicantEligible": true,
+    "technicalMatch": true,
+    "vehicleAge": 6,
+    "claimsHistory": {
+     "exists": true,
+     "premiumClass": 9,
+     "claims3Years": 0,
+     "claims5Years": 0
+    },
+    "premiumClass": 9,
+    "certificateSubmitted": true,
+    "certificateForeignOrUnrecorded": false,
+    "certificateMatch": true
+   }
+  },
+  {
+   "case": "V16",
+   "request": {
+    "applicationDate": "2026-11-16",
+    "customer": {
+     "id": "S-1016"
+    },
+    "vehicle": {
+     "registration": "LJ 26-TAP",
+     "vin": "SIM00000000000016",
+     "powerKw": 51,
+     "firstRegistration": "2017-07-07"
+    },
+    "certificate": null
+   },
+   "expected": {
+    "vehicleInRegister": false,
+    "vinMatch": null,
+    "applicantEligible": null,
+    "technicalMatch": null,
+    "vehicleAge": null,
+    "claimsHistory": {
+     "exists": false,
+     "premiumClass": null,
+     "claims3Years": 0,
+     "claims5Years": 0
+    },
+    "premiumClass": 14,
+    "certificateSubmitted": false,
+    "certificateForeignOrUnrecorded": false,
+    "certificateMatch": true
+   }
+  },
+  {
+   "case": "V17",
+   "request": {
+    "applicationDate": "2026-11-16",
+    "customer": {
+     "id": "S-1017"
+    },
+    "vehicle": {
+     "registration": "LJ 27-TAQ",
+     "vin": "SIM00000000000017",
+     "powerKw": 84,
+     "firstRegistration": "2019-12-12"
+    },
+    "certificate": {
+     "premiumClass": 10,
+     "claims5Years": 0,
+     "foreign": false
+    }
+   },
+   "expected": {
+    "vehicleInRegister": true,
+    "vinMatch": true,
+    "applicantEligible": false,
+    "technicalMatch": true,
+    "vehicleAge": 6,
+    "claimsHistory": {
+     "exists": true,
+     "premiumClass": 10,
+     "claims3Years": 0,
+     "claims5Years": 0
+    },
+    "premiumClass": 10,
+    "certificateSubmitted": true,
+    "certificateForeignOrUnrecorded": false,
+    "certificateMatch": true
+   }
+  },
+  {
+   "case": "V18",
+   "request": {
+    "applicationDate": "2026-11-16",
+    "customer": {
+     "id": "S-1018"
+    },
+    "vehicle": {
+     "registration": "LJ 28-TAR",
+     "vin": "SIM00000000000018",
+     "powerKw": 66,
+     "firstRegistration": "2018-08-08"
+    },
+    "certificate": {
+     "premiumClass": 6,
+     "claims5Years": 0,
+     "foreign": false
+    }
+   },
+   "expected": {
+    "vehicleInRegister": true,
+    "vinMatch": true,
+    "applicantEligible": true,
+    "technicalMatch": true,
+    "vehicleAge": 8,
+    "claimsHistory": {
+     "exists": true,
+     "premiumClass": 12,
+     "claims3Years": 2,
+     "claims5Years": 2
+    },
+    "premiumClass": 12,
+    "certificateSubmitted": true,
+    "certificateForeignOrUnrecorded": false,
+    "certificateMatch": false
+   }
+  },
+  {
+   "case": "V19",
+   "request": {
+    "applicationDate": "2026-11-16",
+    "customer": {
+     "id": "S-1019"
+    },
+    "vehicle": {
+     "registration": "LJ 29-TAS",
+     "vin": "SIM00000000000019",
+     "powerKw": 81,
+     "firstRegistration": "2019-04-04"
+    },
+    "certificate": {
+     "premiumClass": 7,
+     "claims5Years": 0,
+     "foreign": false
+    }
+   },
+   "expected": {
+    "vehicleInRegister": true,
+    "vinMatch": true,
+    "applicantEligible": true,
+    "technicalMatch": false,
+    "vehicleAge": 7,
+    "claimsHistory": {
+     "exists": true,
+     "premiumClass": 7,
+     "claims3Years": 0,
+     "claims5Years": 0
+    },
+    "premiumClass": 7,
+    "certificateSubmitted": true,
+    "certificateForeignOrUnrecorded": false,
+    "certificateMatch": true
+   }
+  },
+  {
+   "case": "V20",
+   "request": {
+    "applicationDate": "2026-11-16",
+    "customer": {
+     "id": "S-1020"
+    },
+    "vehicle": {
+     "registration": "LJ 30-TAT",
+     "vin": "SIM00000000000020",
+     "powerKw": 88,
+     "firstRegistration": "2023-02-02"
+    },
+    "certificate": {
+     "premiumClass": 11,
+     "claims5Years": 0,
+     "foreign": false
+    }
+   },
+   "expected": {
+    "vehicleInRegister": true,
+    "vinMatch": true,
+    "applicantEligible": true,
+    "technicalMatch": true,
+    "vehicleAge": 3,
+    "claimsHistory": {
+     "exists": true,
+     "premiumClass": 11,
+     "claims3Years": 0,
+     "claims5Years": 0
+    },
+    "premiumClass": 11,
+    "certificateSubmitted": true,
+    "certificateForeignOrUnrecorded": false,
+    "certificateMatch": true
+   }
+  },
+  {
+   "case": "V21",
+   "request": {
+    "applicationDate": "2026-11-16",
+    "customer": {
+     "id": "S-1021"
+    },
+    "vehicle": {
+     "registration": "LJ 31-TAU",
+     "vin": "SIM00000000000021",
+     "powerKw": 100,
+     "firstRegistration": "2020-05-20"
+    },
+    "certificate": {
+     "premiumClass": 5,
+     "claims5Years": 0,
+     "foreign": false
+    }
+   },
+   "expected": {
+    "vehicleInRegister": true,
+    "vinMatch": true,
+    "applicantEligible": true,
+    "technicalMatch": true,
+    "vehicleAge": 6,
+    "claimsHistory": {
+     "exists": true,
+     "premiumClass": 5,
+     "claims3Years": 0,
+     "claims5Years": 0
+    },
+    "premiumClass": 5,
+    "certificateSubmitted": true,
+    "certificateForeignOrUnrecorded": false,
+    "certificateMatch": true
+   }
+  },
+  {
+   "case": "V22",
+   "request": {
+    "applicationDate": "2026-11-16",
+    "customer": {
+     "id": "S-1022"
+    },
+    "vehicle": {
+     "registration": "LJ 32-TAV",
+     "vin": "SIM00000000000022",
+     "powerKw": 60,
+     "firstRegistration": "2019-03-03"
+    },
+    "certificate": {
+     "premiumClass": 2,
+     "claims5Years": 0,
+     "foreign": false
+    }
+   },
+   "expected": {
+    "vehicleInRegister": true,
+    "vinMatch": true,
+    "applicantEligible": true,
+    "technicalMatch": false,
+    "vehicleAge": 9,
+    "claimsHistory": {
+     "exists": true,
+     "premiumClass": 2,
+     "claims3Years": 0,
+     "claims5Years": 0
+    },
+    "premiumClass": 2,
+    "certificateSubmitted": true,
+    "certificateForeignOrUnrecorded": false,
+    "certificateMatch": true
+   }
+  },
+  {
+   "case": "V23",
+   "request": {
+    "applicationDate": "2026-11-16",
+    "customer": {
+     "id": "S-1023"
+    },
+    "vehicle": {
+     "registration": "LJ 33-TAW",
+     "vin": "SIM00000000000023",
+     "powerKw": 81,
+     "firstRegistration": "2016-06-16"
+    },
+    "certificate": {
+     "premiumClass": 18,
+     "claims5Years": 3,
+     "foreign": false
+    }
+   },
+   "expected": {
+    "vehicleInRegister": true,
+    "vinMatch": true,
+    "applicantEligible": true,
+    "technicalMatch": true,
+    "vehicleAge": 10,
+    "claimsHistory": {
+     "exists": true,
+     "premiumClass": 18,
+     "claims3Years": 3,
+     "claims5Years": 3
+    },
+    "premiumClass": 18,
+    "certificateSubmitted": true,
+    "certificateForeignOrUnrecorded": false,
+    "certificateMatch": true
+   }
+  },
+  {
+   "case": "V24",
+   "request": {
+    "applicationDate": "2026-11-16",
+    "customer": {
+     "id": "S-1024"
+    },
+    "vehicle": {
+     "registration": "LJ 34-TAX",
+     "vin": "SIM00000000000024",
+     "powerKw": 150,
+     "firstRegistration": "2025-03-03"
+    },
+    "certificate": {
+     "premiumClass": 4,
+     "claims5Years": 0,
+     "foreign": false
+    }
+   },
+   "expected": {
+    "vehicleInRegister": true,
+    "vinMatch": true,
+    "applicantEligible": true,
+    "technicalMatch": true,
+    "vehicleAge": 1,
+    "claimsHistory": {
+     "exists": true,
+     "premiumClass": 4,
+     "claims3Years": 0,
+     "claims5Years": 0
+    },
+    "premiumClass": 4,
+    "certificateSubmitted": true,
+    "certificateForeignOrUnrecorded": false,
+    "certificateMatch": true
+   }
+  },
+  {
+   "case": "V25",
+   "request": {
+    "applicationDate": "2026-11-16",
+    "customer": {
+     "id": "S-1025"
+    },
+    "vehicle": {
+     "registration": "LJ 35-TAY",
+     "vin": "SIM00000000000025",
+     "powerKw": 67,
+     "firstRegistration": "2022-09-09"
+    },
+    "certificate": {
+     "premiumClass": 6,
+     "claims5Years": 0,
+     "foreign": false
+    }
+   },
+   "expected": {
+    "vehicleInRegister": true,
+    "vinMatch": true,
+    "applicantEligible": true,
+    "technicalMatch": true,
+    "vehicleAge": 4,
+    "claimsHistory": {
+     "exists": true,
+     "premiumClass": 6,
+     "claims3Years": 0,
+     "claims5Years": 0
+    },
+    "premiumClass": 6,
+    "certificateSubmitted": true,
+    "certificateForeignOrUnrecorded": false,
+    "certificateMatch": true
+   }
+  },
+  {
+   "case": "V26",
+   "request": {
+    "applicationDate": "2026-11-16",
+    "customer": {
+     "id": "S-1026"
+    },
+    "vehicle": {
+     "registration": "LJ 36-TAZ",
+     "vin": "SIM00000000000026",
+     "powerKw": 77,
+     "firstRegistration": "2013-04-04"
+    },
+    "certificate": {
+     "premiumClass": 2,
+     "claims5Years": 0,
+     "foreign": false
+    }
+   },
+   "expected": {
+    "vehicleInRegister": true,
+    "vinMatch": true,
+    "applicantEligible": true,
+    "technicalMatch": true,
+    "vehicleAge": 13,
+    "claimsHistory": {
+     "exists": true,
+     "premiumClass": 2,
+     "claims3Years": 0,
+     "claims5Years": 0
+    },
+    "premiumClass": 2,
+    "certificateSubmitted": true,
+    "certificateForeignOrUnrecorded": false,
+    "certificateMatch": true
+   }
+  },
+  {
+   "case": "V27",
+   "request": {
+    "applicationDate": "2026-11-16",
+    "customer": {
+     "id": "S-1027"
+    },
+    "vehicle": {
+     "registration": "LJ 37-TBA",
+     "vin": "SIM00000000000027",
+     "powerKw": 140,
+     "firstRegistration": "2021-08-08"
+    },
+    "certificate": {
+     "premiumClass": 9,
+     "claims5Years": 0,
+     "foreign": true
+    }
+   },
+   "expected": {
+    "vehicleInRegister": true,
+    "vinMatch": true,
+    "applicantEligible": true,
+    "technicalMatch": true,
+    "vehicleAge": 5,
+    "claimsHistory": {
+     "exists": false,
+     "premiumClass": null,
+     "claims3Years": 0,
+     "claims5Years": 0
+    },
+    "premiumClass": 14,
+    "certificateSubmitted": true,
+    "certificateForeignOrUnrecorded": true,
+    "certificateMatch": true
+   }
+  },
+  {
+   "case": "V28",
+   "request": {
+    "applicationDate": "2026-11-16",
+    "customer": {
+     "id": "S-1028"
+    },
+    "vehicle": {
+     "registration": "LJ 38-TBB",
+     "vin": "SIM00000000000028",
+     "powerKw": 145,
+     "firstRegistration": "2025-06-06"
+    },
+    "certificate": {
+     "premiumClass": 7,
+     "claims5Years": 0,
+     "foreign": false
+    }
+   },
+   "expected": {
+    "vehicleInRegister": true,
+    "vinMatch": true,
+    "applicantEligible": true,
+    "technicalMatch": true,
+    "vehicleAge": 1,
+    "claimsHistory": {
+     "exists": true,
+     "premiumClass": 7,
+     "claims3Years": 0,
+     "claims5Years": 0
+    },
+    "premiumClass": 7,
+    "certificateSubmitted": true,
+    "certificateForeignOrUnrecorded": false,
+    "certificateMatch": true
+   }
+  },
+  {
+   "case": "V29",
+   "request": {
+    "applicationDate": "2026-11-16",
+    "customer": {
+     "id": "S-1029"
+    },
+    "vehicle": {
+     "registration": "LJ 39-TBC",
+     "vin": "SIM00000000000029",
+     "powerKw": 85,
+     "firstRegistration": "2023-10-10"
+    },
+    "certificate": {
+     "premiumClass": 10,
+     "claims5Years": 0,
+     "foreign": false
+    }
+   },
+   "expected": {
+    "vehicleInRegister": true,
+    "vinMatch": true,
+    "applicantEligible": true,
+    "technicalMatch": true,
+    "vehicleAge": 3,
+    "claimsHistory": {
+     "exists": true,
+     "premiumClass": 10,
+     "claims3Years": 0,
+     "claims5Years": 0
+    },
+    "premiumClass": 10,
+    "certificateSubmitted": true,
+    "certificateForeignOrUnrecorded": false,
+    "certificateMatch": true
+   }
+  },
+  {
+   "case": "V31",
+   "request": {
+    "applicationDate": "2026-11-16",
+    "customer": {
+     "id": "S-1031"
+    },
+    "vehicle": {
+     "registration": "LJ 41-TBE",
+     "vin": "SIM00000000000031",
+     "powerKw": 88,
+     "firstRegistration": "2022-12-12"
+    },
+    "certificate": {
+     "premiumClass": 8,
+     "claims5Years": 0,
+     "foreign": false
+    }
+   },
+   "expected": {
+    "vehicleInRegister": true,
+    "vinMatch": true,
+    "applicantEligible": true,
+    "technicalMatch": true,
+    "vehicleAge": 3,
+    "claimsHistory": {
+     "exists": true,
+     "premiumClass": 8,
+     "claims3Years": 0,
+     "claims5Years": 0
+    },
+    "premiumClass": 8,
+    "certificateSubmitted": true,
+    "certificateForeignOrUnrecorded": false,
+    "certificateMatch": true
+   }
+  },
+  {
+   "case": "V32",
+   "request": {
+    "applicationDate": "2026-11-16",
+    "customer": {
+     "id": "S-1032"
+    },
+    "vehicle": {
+     "registration": "LJ 42-TBF",
+     "vin": "SIM00000000000032",
+     "powerKw": 74,
+     "firstRegistration": "2023-05-15"
+    },
+    "certificate": {
+     "premiumClass": 13,
+     "claims5Years": 0,
+     "foreign": false
+    }
+   },
+   "expected": {
+    "vehicleInRegister": true,
+    "vinMatch": true,
+    "applicantEligible": true,
+    "technicalMatch": true,
+    "vehicleAge": 3,
+    "claimsHistory": {
+     "exists": true,
+     "premiumClass": 13,
+     "claims3Years": 0,
+     "claims5Years": 0
+    },
+    "premiumClass": 13,
+    "certificateSubmitted": true,
+    "certificateForeignOrUnrecorded": false,
+    "certificateMatch": true
+   }
+  },
+  {
+   "case": "V33",
+   "request": {
+    "applicationDate": "2026-11-16",
+    "customer": {
+     "id": "S-1033"
+    },
+    "vehicle": {
+     "registration": "LJ 43-TBG",
+     "vin": "SIM00000000000033",
+     "powerKw": 74,
+     "firstRegistration": "2021-07-27"
+    },
+    "certificate": {
+     "premiumClass": 5,
+     "claims5Years": 0,
+     "foreign": false
+    }
+   },
+   "expected": {
+    "vehicleInRegister": true,
+    "vinMatch": true,
+    "applicantEligible": true,
+    "technicalMatch": true,
+    "vehicleAge": 5,
+    "claimsHistory": {
+     "exists": true,
+     "premiumClass": 5,
+     "claims3Years": 0,
+     "claims5Years": 0
+    },
+    "premiumClass": 5,
+    "certificateSubmitted": true,
+    "certificateForeignOrUnrecorded": false,
+    "certificateMatch": true
+   }
+  },
+  {
+   "case": "V34",
+   "request": {
+    "applicationDate": "2026-11-16",
+    "customer": {
+     "id": "S-1034"
+    },
+    "vehicle": {
+     "registration": "LJ 44-TBH",
+     "vin": "SIM00000000000034",
+     "powerKw": 67,
+     "firstRegistration": "2020-11-11"
+    },
+    "certificate": null
+   },
+   "expected": {
+    "vehicleInRegister": true,
+    "vinMatch": true,
+    "applicantEligible": true,
+    "technicalMatch": true,
+    "vehicleAge": 6,
+    "claimsHistory": {
+     "exists": true,
+     "premiumClass": 11,
+     "claims3Years": 0,
+     "claims5Years": 0
+    },
+    "premiumClass": 11,
+    "certificateSubmitted": false,
+    "certificateForeignOrUnrecorded": false,
+    "certificateMatch": true
+   }
+  },
+  {
+   "case": "V35",
+   "request": {
+    "applicationDate": "2026-11-16",
+    "customer": {
+     "id": "S-1035"
+    },
+    "vehicle": {
+     "registration": "LJ 45-TBI",
+     "vin": "SIM00000000000035",
+     "powerKw": 51,
+     "firstRegistration": "2019-02-12"
+    },
+    "certificate": {
+     "premiumClass": 2,
+     "claims5Years": 0,
+     "foreign": false
+    }
+   },
+   "expected": {
+    "vehicleInRegister": true,
+    "vinMatch": true,
+    "applicantEligible": true,
+    "technicalMatch": true,
+    "vehicleAge": 7,
+    "claimsHistory": {
+     "exists": true,
+     "premiumClass": 9,
+     "claims3Years": 1,
+     "claims5Years": 1
+    },
+    "premiumClass": 9,
+    "certificateSubmitted": true,
+    "certificateForeignOrUnrecorded": false,
+    "certificateMatch": false
+   }
+  },
+  {
+   "case": "V36",
+   "request": {
+    "applicationDate": "2026-11-16",
+    "customer": {
+     "id": "S-1036"
+    },
+    "vehicle": {
+     "registration": "LJ 46-TBJ",
+     "vin": "SIM00000000000036",
+     "powerKw": 100,
+     "firstRegistration": "2022-03-23"
+    },
+    "certificate": {
+     "premiumClass": 6,
+     "claims5Years": 0,
+     "foreign": false
+    }
+   },
+   "expected": {
+    "vehicleInRegister": true,
+    "vinMatch": true,
+    "applicantEligible": true,
+    "technicalMatch": true,
+    "vehicleAge": 4,
+    "claimsHistory": {
+     "exists": true,
+     "premiumClass": 6,
+     "claims3Years": 0,
+     "claims5Years": 0
+    },
+    "premiumClass": 6,
+    "certificateSubmitted": true,
+    "certificateForeignOrUnrecorded": false,
+    "certificateMatch": true
+   }
+  }
+ ],
+ "premiums": [
+  {
+   "case": "V01",
+   "outcome": "PONUDBA",
+   "request": {
+    "calculationDate": "2026-11-16",
+    "driver": {
+     "birthDate": "1981-02-03",
+     "licenseDate": "1999-05-20"
+    },
+    "vehicle": {
+     "powerKw": 55,
+     "firstRegistration": "2019-06-10"
+    },
+    "premiumClass": 8,
+    "casco": null
+   },
+   "expected": {
+    "mtpl": "154.00",
+    "casco": "0.00",
+    "total": "154.00",
+    "tariff": "tarifa-v1"
+   }
+  },
+  {
+   "case": "V02",
+   "outcome": "PONUDBA",
+   "request": {
+    "calculationDate": "2026-11-16",
+    "driver": {
+     "birthDate": "1996-07-15",
+     "licenseDate": "2015-03-10"
+    },
+    "vehicle": {
+     "powerKw": 85,
+     "firstRegistration": "2020-09-01"
+    },
+    "premiumClass": 14,
+    "casco": null
+   },
+   "expected": {
+    "mtpl": "330.00",
+    "casco": "0.00",
+    "total": "330.00",
+    "tariff": "tarifa-v1"
+   }
+  },
+  {
+   "case": "V03",
+   "outcome": "PONUDBA",
+   "request": {
+    "calculationDate": "2026-11-16",
+    "driver": {
+     "birthDate": "2005-08-30",
+     "licenseDate": "2024-09-12"
+    },
+    "vehicle": {
+     "powerKw": 51,
+     "firstRegistration": "2018-04-22"
+    },
+    "premiumClass": 14,
+    "casco": null
+   },
+   "expected": {
+    "mtpl": "286.00",
+    "casco": "0.00",
+    "total": "286.00",
+    "tariff": "tarifa-v1"
+   }
+  },
+  {
+   "case": "V04",
+   "outcome": "PONUDBA",
+   "request": {
+    "calculationDate": "2026-11-16",
+    "driver": {
+     "birthDate": "1988-11-02",
+     "licenseDate": "2007-01-15"
+    },
+    "vehicle": {
+     "powerKw": 110,
+     "firstRegistration": "2023-03-14"
+    },
+    "premiumClass": 5,
+    "casco": {
+     "sumInsured": 18600,
+     "deductible": 1
+    }
+   },
+   "expected": {
+    "mtpl": "225.50",
+    "casco": "632.40",
+    "total": "857.90",
+    "tariff": "tarifa-v1"
+   }
+  },
+  {
+   "case": "V05",
+   "outcome": "PONUDBA",
+   "request": {
+    "calculationDate": "2026-11-16",
+    "driver": {
+     "birthDate": "1979-03-21",
+     "licenseDate": "1998-06-01"
+    },
+    "vehicle": {
+     "powerKw": 85,
+     "firstRegistration": "2025-05-05"
+    },
+    "premiumClass": 10,
+    "casco": {
+     "sumInsured": 17000,
+     "deductible": 2
+    }
+   },
+   "expected": {
+    "mtpl": "264.00",
+    "casco": "428.40",
+    "total": "692.40",
+    "tariff": "tarifa-v1"
+   }
+  },
+  {
+   "case": "V06",
+   "outcome": "PONUDBA",
+   "request": {
+    "calculationDate": "2026-11-16",
+    "driver": {
+     "birthDate": "1970-12-12",
+     "licenseDate": "1990-04-04"
+    },
+    "vehicle": {
+     "powerKw": 96,
+     "firstRegistration": "2020-02-18"
+    },
+    "premiumClass": 3,
+    "casco": {
+     "sumInsured": 8400,
+     "deductible": 1
+    }
+   },
+   "expected": {
+    "mtpl": "148.50",
+    "casco": "352.80",
+    "total": "501.30",
+    "tariff": "tarifa-v1"
+   }
+  },
+  {
+   "case": "V07",
+   "outcome": "PONUDBA",
+   "request": {
+    "calculationDate": "2026-11-16",
+    "driver": {
+     "birthDate": "1985-05-05",
+     "licenseDate": "2004-02-02"
+    },
+    "vehicle": {
+     "powerKw": 208,
+     "firstRegistration": "2022-10-10"
+    },
+    "premiumClass": 1,
+    "casco": null
+   },
+   "expected": {
+    "mtpl": "234.00",
+    "casco": "0.00",
+    "total": "234.00",
+    "tariff": "tarifa-v1"
+   }
+  },
+  {
+   "case": "V08",
+   "outcome": "PONUDBA",
+   "request": {
+    "calculationDate": "2026-11-16",
+    "driver": {
+     "birthDate": "1992-09-09",
+     "licenseDate": "2011-10-10"
+    },
+    "vehicle": {
+     "powerKw": 88,
+     "firstRegistration": "2022-01-20"
+    },
+    "premiumClass": 12,
+    "casco": {
+     "sumInsured": 13300,
+     "deductible": 0
+    }
+   },
+   "expected": {
+    "mtpl": "297.00",
+    "casco": "520.03",
+    "total": "817.03",
+    "tariff": "tarifa-v1"
+   }
+  },
+  {
+   "case": "V09",
+   "outcome": "PONUDBA",
+   "request": {
+    "calculationDate": "2026-11-16",
+    "driver": {
+     "birthDate": "1990-01-01",
+     "licenseDate": "2008-08-08"
+    },
+    "vehicle": {
+     "powerKw": 74,
+     "firstRegistration": "2021-03-03"
+    },
+    "premiumClass": 7,
+    "casco": null
+   },
+   "expected": {
+    "mtpl": "175.50",
+    "casco": "0.00",
+    "total": "175.50",
+    "tariff": "tarifa-v1"
+   }
+  },
+  {
+   "case": "V10",
+   "outcome": "PONUDBA",
+   "request": {
+    "calculationDate": "2026-11-16",
+    "driver": {
+     "birthDate": "1983-04-14",
+     "licenseDate": "2002-05-05"
+    },
+    "vehicle": {
+     "powerKw": 100,
+     "firstRegistration": "2021-11-11"
+    },
+    "premiumClass": 6,
+    "casco": {
+     "sumInsured": 16200,
+     "deductible": 1
+    }
+   },
+   "expected": {
+    "mtpl": "198.00",
+    "casco": "550.80",
+    "total": "748.80",
+    "tariff": "tarifa-v1"
+   }
+  },
+  {
+   "case": "V11",
+   "outcome": "PONUDBA",
+   "request": {
+    "calculationDate": "2026-11-16",
+    "driver": {
+     "birthDate": "1975-06-06",
+     "licenseDate": "1994-07-07"
+    },
+    "vehicle": {
+     "powerKw": 60,
+     "firstRegistration": "2019-09-19"
+    },
+    "premiumClass": 4,
+    "casco": null
+   },
+   "expected": {
+    "mtpl": "135.00",
+    "casco": "0.00",
+    "total": "135.00",
+    "tariff": "tarifa-v1"
+   }
+  },
+  {
+   "case": "V12",
+   "outcome": "PONUDBA",
+   "request": {
+    "calculationDate": "2026-11-16",
+    "driver": {
+     "birthDate": "1994-10-10",
+     "licenseDate": "2013-11-11"
+    },
+    "vehicle": {
+     "powerKw": 67,
+     "firstRegistration": "2022-07-07"
+    },
+    "premiumClass": 9,
+    "casco": null
+   },
+   "expected": {
+    "mtpl": "202.50",
+    "casco": "0.00",
+    "total": "202.50",
+    "tariff": "tarifa-v1"
+   }
+  },
+  {
+   "case": "V14",
+   "outcome": "PONUDBA_BREZ_KASKA",
+   "request": {
+    "calculationDate": "2026-11-16",
+    "driver": {
+     "birthDate": "1986-02-02",
+     "licenseDate": "2005-03-03"
+    },
+    "vehicle": {
+     "powerKw": 110,
+     "firstRegistration": "2021-06-06"
+    },
+    "premiumClass": 8,
+    "casco": null
+   },
+   "expected": {
+    "mtpl": "287.00",
+    "casco": "0.00",
+    "total": "287.00",
+    "tariff": "tarifa-v1"
+   }
+  },
+  {
+   "case": "V15",
+   "outcome": "PONUDBA",
+   "request": {
+    "calculationDate": "2026-11-16",
+    "driver": {
+     "birthDate": "1991-03-03",
+     "licenseDate": "2010-04-04"
+    },
+    "vehicle": {
+     "powerKw": 85,
+     "firstRegistration": "2020-10-10"
+    },
+    "premiumClass": 9,
+    "casco": null
+   },
+   "expected": {
+    "mtpl": "247.50",
+    "casco": "0.00",
+    "total": "247.50",
+    "tariff": "tarifa-v1"
+   }
+  },
+  {
+   "case": "V18",
+   "outcome": "PONUDBA",
+   "request": {
+    "calculationDate": "2026-11-16",
+    "driver": {
+     "birthDate": "1977-09-09",
+     "licenseDate": "1996-10-10"
+    },
+    "vehicle": {
+     "powerKw": 66,
+     "firstRegistration": "2018-08-08"
+    },
+    "premiumClass": 12,
+    "casco": null
+   },
+   "expected": {
+    "mtpl": "243.00",
+    "casco": "0.00",
+    "total": "243.00",
+    "tariff": "tarifa-v1"
+   }
+  },
+  {
+   "case": "V19",
+   "outcome": "PONUDBA",
+   "request": {
+    "calculationDate": "2026-11-16",
+    "driver": {
+     "birthDate": "1984-12-24",
+     "licenseDate": "2003-01-13"
+    },
+    "vehicle": {
+     "powerKw": 110,
+     "firstRegistration": "2019-04-04"
+    },
+    "premiumClass": 7,
+    "casco": null
+   },
+   "expected": {
+    "mtpl": "266.50",
+    "casco": "0.00",
+    "total": "266.50",
+    "tariff": "tarifa-v1"
+   }
+  },
+  {
+   "case": "V21",
+   "outcome": "PONUDBA",
+   "request": {
+    "calculationDate": "2026-11-16",
+    "driver": {
+     "birthDate": "1980-10-30",
+     "licenseDate": "1999-11-30"
+    },
+    "vehicle": {
+     "powerKw": 100,
+     "firstRegistration": "2020-05-20"
+    },
+    "premiumClass": 5,
+    "casco": {
+     "sumInsured": 13500,
+     "deductible": 1
+    }
+   },
+   "expected": {
+    "mtpl": "181.50",
+    "casco": "567.00",
+    "total": "748.50",
+    "tariff": "tarifa-v1"
+   }
+  },
+  {
+   "case": "V22",
+   "outcome": "PONUDBA",
+   "request": {
+    "calculationDate": "2026-11-16",
+    "driver": {
+     "birthDate": "1972-02-22",
+     "licenseDate": "1991-03-23"
+    },
+    "vehicle": {
+     "powerKw": 60,
+     "firstRegistration": "2017-03-03"
+    },
+    "premiumClass": 2,
+    "casco": null
+   },
+   "expected": {
+    "mtpl": "121.50",
+    "casco": "0.00",
+    "total": "121.50",
+    "tariff": "tarifa-v1"
+   }
+  },
+  {
+   "case": "V23",
+   "outcome": "PONUDBA",
+   "request": {
+    "calculationDate": "2026-11-16",
+    "driver": {
+     "birthDate": "1989-08-18",
+     "licenseDate": "2008-09-19"
+    },
+    "vehicle": {
+     "powerKw": 81,
+     "firstRegistration": "2016-06-16"
+    },
+    "premiumClass": 18,
+    "casco": null
+   },
+   "expected": {
+    "mtpl": "561.00",
+    "casco": "0.00",
+    "total": "561.00",
+    "tariff": "tarifa-v1"
+   }
+  },
+  {
+   "case": "V24",
+   "outcome": "PONUDBA",
+   "request": {
+    "calculationDate": "2026-11-16",
+    "driver": {
+     "birthDate": "1976-04-04",
+     "licenseDate": "1995-05-05"
+    },
+    "vehicle": {
+     "powerKw": 150,
+     "firstRegistration": "2025-03-03"
+    },
+    "premiumClass": 4,
+    "casco": {
+     "sumInsured": 45000,
+     "deductible": 1
+    }
+   },
+   "expected": {
+    "mtpl": "260.00",
+    "casco": "1260.00",
+    "total": "1520.00",
+    "tariff": "tarifa-v1"
+   }
+  },
+  {
+   "case": "V25",
+   "outcome": "PONUDBA",
+   "request": {
+    "calculationDate": "2026-11-16",
+    "driver": {
+     "birthDate": "1987-07-17",
+     "licenseDate": "2006-08-18"
+    },
+    "vehicle": {
+     "powerKw": 67,
+     "firstRegistration": "2022-09-09"
+    },
+    "premiumClass": 6,
+    "casco": {
+     "sumInsured": 10600,
+     "deductible": 1
+    }
+   },
+   "expected": {
+    "mtpl": "162.00",
+    "casco": "360.40",
+    "total": "522.40",
+    "tariff": "tarifa-v1"
+   }
+  },
+  {
+   "case": "V26",
+   "outcome": "PONUDBA_BREZ_KASKA",
+   "request": {
+    "calculationDate": "2026-11-16",
+    "driver": {
+     "birthDate": "1965-01-01",
+     "licenseDate": "1984-02-02"
+    },
+    "vehicle": {
+     "powerKw": 77,
+     "firstRegistration": "2013-04-04"
+    },
+    "premiumClass": 2,
+    "casco": null
+   },
+   "expected": {
+    "mtpl": "148.50",
+    "casco": "0.00",
+    "total": "148.50",
+    "tariff": "tarifa-v1"
+   }
+  },
+  {
+   "case": "V27",
+   "outcome": "PONUDBA",
+   "request": {
+    "calculationDate": "2026-11-16",
+    "driver": {
+     "birthDate": "1990-09-19",
+     "licenseDate": "2009-10-20"
+    },
+    "vehicle": {
+     "powerKw": 140,
+     "firstRegistration": "2021-08-08"
+    },
+    "premiumClass": 9,
+    "casco": null
+   },
+   "expected": {
+    "mtpl": "390.00",
+    "casco": "0.00",
+    "total": "390.00",
+    "tariff": "tarifa-v1"
+   }
+  },
+  {
+   "case": "V28",
+   "outcome": "PONUDBA",
+   "request": {
+    "calculationDate": "2026-11-16",
+    "driver": {
+     "birthDate": "1981-11-11",
+     "licenseDate": "2000-12-12"
+    },
+    "vehicle": {
+     "powerKw": 145,
+     "firstRegistration": "2025-06-06"
+    },
+    "premiumClass": 7,
+    "casco": {
+     "sumInsured": 42300,
+     "deductible": 1
+    }
+   },
+   "expected": {
+    "mtpl": "338.00",
+    "casco": "1184.40",
+    "total": "1522.40",
+    "tariff": "tarifa-v1"
+   }
+  },
+  {
+   "case": "V29",
+   "outcome": "PONUDBA",
+   "request": {
+    "calculationDate": "2026-11-16",
+    "driver": {
+     "birthDate": "1995-12-05",
+     "licenseDate": "2014-01-06"
+    },
+    "vehicle": {
+     "powerKw": 85,
+     "firstRegistration": "2023-10-10"
+    },
+    "premiumClass": 10,
+    "casco": {
+     "sumInsured": 12800,
+     "deductible": 1
+    }
+   },
+   "expected": {
+    "mtpl": "264.00",
+    "casco": "435.20",
+    "total": "699.20",
+    "tariff": "tarifa-v1"
+   }
+  },
+  {
+   "case": "V30",
+   "outcome": "PONUDBA",
+   "request": {
+    "calculationDate": "2026-11-16",
+    "driver": {
+     "birthDate": "1978-03-13",
+     "licenseDate": "1997-04-14"
+    },
+    "vehicle": {
+     "powerKw": 84,
+     "firstRegistration": "2021-01-21"
+    },
+    "premiumClass": 6,
+    "casco": null
+   },
+   "expected": {
+    "mtpl": "198.00",
+    "casco": "0.00",
+    "total": "198.00",
+    "tariff": "tarifa-v1"
+   }
+  },
+  {
+   "case": "V31",
+   "outcome": "PONUDBA",
+   "request": {
+    "calculationDate": "2026-11-16",
+    "driver": {
+     "birthDate": "1983-06-26",
+     "licenseDate": "2002-07-27"
+    },
+    "vehicle": {
+     "powerKw": 88,
+     "firstRegistration": "2022-12-12"
+    },
+    "premiumClass": 8,
+    "casco": {
+     "sumInsured": 15000,
+     "deductible": 1
+    }
+   },
+   "expected": {
+    "mtpl": "231.00",
+    "casco": "510.00",
+    "total": "741.00",
+    "tariff": "tarifa-v1"
+   }
+  },
+  {
+   "case": "V32",
+   "outcome": "PONUDBA",
+   "request": {
+    "calculationDate": "2026-11-16",
+    "driver": {
+     "birthDate": "1997-02-17",
+     "licenseDate": "2015-03-18"
+    },
+    "vehicle": {
+     "powerKw": 74,
+     "firstRegistration": "2023-05-15"
+    },
+    "premiumClass": 13,
+    "casco": null
+   },
+   "expected": {
+    "mtpl": "256.50",
+    "casco": "0.00",
+    "total": "256.50",
+    "tariff": "tarifa-v1"
+   }
+  },
+  {
+   "case": "V33",
+   "outcome": "PONUDBA",
+   "request": {
+    "calculationDate": "2026-11-16",
+    "driver": {
+     "birthDate": "1986-09-29",
+     "licenseDate": "2005-10-30"
+    },
+    "vehicle": {
+     "powerKw": 74,
+     "firstRegistration": "2021-07-27"
+    },
+    "premiumClass": 5,
+    "casco": null
+   },
+   "expected": {
+    "mtpl": "148.50",
+    "casco": "0.00",
+    "total": "148.50",
+    "tariff": "tarifa-v1"
+   }
+  },
+  {
+   "case": "V34",
+   "outcome": "PONUDBA",
+   "request": {
+    "calculationDate": "2026-11-16",
+    "driver": {
+     "birthDate": "1992-12-22",
+     "licenseDate": "2011-01-23"
+    },
+    "vehicle": {
+     "powerKw": 67,
+     "firstRegistration": "2020-11-11"
+    },
+    "premiumClass": 11,
+    "casco": null
+   },
+   "expected": {
+    "mtpl": "229.50",
+    "casco": "0.00",
+    "total": "229.50",
+    "tariff": "tarifa-v1"
+   }
+  },
+  {
+   "case": "V35",
+   "outcome": "PONUDBA",
+   "request": {
+    "calculationDate": "2026-11-16",
+    "driver": {
+     "birthDate": "1988-04-24",
+     "licenseDate": "2007-05-25"
+    },
+    "vehicle": {
+     "powerKw": 51,
+     "firstRegistration": "2019-02-12"
+    },
+    "premiumClass": 9,
+    "casco": null
+   },
+   "expected": {
+    "mtpl": "165.00",
+    "casco": "0.00",
+    "total": "165.00",
+    "tariff": "tarifa-v1"
+   }
+  },
+  {
+   "case": "V36",
+   "outcome": "PONUDBA",
+   "request": {
+    "calculationDate": "2026-11-16",
+    "driver": {
+     "birthDate": "1979-07-07",
+     "licenseDate": "1998-08-08"
+    },
+    "vehicle": {
+     "powerKw": 100,
+     "firstRegistration": "2022-03-23"
+    },
+    "premiumClass": 6,
+    "casco": {
+     "sumInsured": 18400,
+     "deductible": 1
+    }
+   },
+   "expected": {
+    "mtpl": "198.00",
+    "casco": "625.60",
+    "total": "823.60",
+    "tariff": "tarifa-v1"
+   }
+  }
+ ]
+}

@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <!-- test naming uses underscores; no ConfigureAwait in tests; inline arrays in theories -->
+    <NoWarn>$(NoWarn);CA1707;CA2007;CA1861;CA2234</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Premium.Api\Premium.Api.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- exported from the Python calculator: python test-cases/calculator/export_reference.py -->
+    <None Include="..\..\..\test-cases\data\service_reference.json" Link="Reference\service_reference.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+</Project>

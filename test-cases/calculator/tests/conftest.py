@@ -5,22 +5,22 @@ from pathlib import Path
 
 import pytest
 
-KOREN = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(KOREN))
-from sklepanje.registri import Registri  # noqa: E402
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+from underwriting.registries import Registries  # noqa: E402
 
 
 @pytest.fixture(scope="session")
-def registri():
-    return Registri()
+def registries():
+    return Registries()
 
 
 @pytest.fixture(scope="session")
-def zbirka():
-    return json.loads((KOREN.parent / "data" / "testna_zbirka.json").read_text(encoding="utf-8"))
+def test_set():
+    return json.loads((ROOT.parent / "data" / "test_set.json").read_text(encoding="utf-8"))
 
 
 @pytest.fixture()
-def primer(zbirka):
-    """Sveža kopija čiste vloge AO + kasko (V04), ki jo testi posamično pokvarijo."""
-    return copy.deepcopy(next(p for p in zbirka if p["id"] == "V04"))
+def case(test_set):
+    """Fresh copy of a clean MTPL + casco application (V04) that individual tests break."""
+    return copy.deepcopy(next(c for c in test_set if c["id"] == "V04"))
