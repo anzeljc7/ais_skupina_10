@@ -24,7 +24,7 @@ for c in test_set:
 (ROOT.parent / "evidence" / "report.json").write_text(json.dumps(rows, ensure_ascii=False, indent=1), encoding="utf-8")
 md = [f"# Potek testne zbirke skozi pravila in tarifo\n\nUjemanje s pričakovanji: **{matches}/{len(test_set)}**\n",
       "| Vloga | Skupina | Nabor | Zastavice | Pot | Izid | Premija (EUR) | Ujemanje |", "|---|---|---|---|---|---|---|---|"]
-md += [f"| {v['id']} | {v['group']} | {v['split']} | {', '.join(v['flags']) or '–'} | {v['route']} | {v['outcome']} | "
+md += [f"| {v['id']} | {v['group']} | {v['split']} | {', '.join(v['flags']) or '–'} | {v['route'] or '–'} | {v['outcome']} | "
        f"{v['premium'] or '–'} | {'da' if v['match'] else 'NE'} |" for v in rows]
 (ROOT.parent / "evidence" / "report.md").write_text("\n".join(md) + "\n", encoding="utf-8")
 print(f"match {matches}/{len(test_set)};", dict(Counter(v["route"] for v in rows)), dict(Counter(v["outcome"] for v in rows)))
