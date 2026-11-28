@@ -1,14 +1,29 @@
-# Testni dokumenti stranke (V01–V36)
+# Testni dokumenti strank (V01–V36)
 
-Izdelano iz `test-cases/data/testni_dokumenti.json` (repozitorij ais_skupina_10) s skripto `_skripta/gen2.py`:
+Zbirka vsebuje 36 izmišljenih vlog za avtomobilsko zavarovanje. Podatki o strankah, vozilih in škodah so sintetični. Pri 15 vlogah za kasko je priloženih skupno 76 generiranih fotografij vozil. Zahtevani pogledi, registrske oznake, kilometrina in poškodbe so navedeni v [FOTOGRAFIJE.md](FOTOGRAFIJE.md).
 
-    python3 gen2.py ../ais_skupina_10/test-cases/data/testni_dokumenti.json test-documents
+## Uporaba zbirke
 
-- `development/`: 12 razvojnih vlog. `held-out/`: 24 zadržanih vlog; ne pošiljaj razvijalcem agentov.
-- V vsaki vlogi `submission/` (prva oddaja) in po potrebi `supplement_1/`, `supplement_2/` … (dopolnitve). Besedilo dopolnitve je v `sporocilo.txt`.
-- Oblike: pdf (z besedilnim slojem), sken in foto_telefon (JPG brez besedilnega sloja), neberljiv sken (V11).
-- Podatki niso spremenjeni; v besedilu je le »rojen(a)« / »opravil(a)« zamenjano z obliko po spolu.
-- Pri V11 je neberljivo samo prometno dovoljenje; potrdilo je berljiv PDF.
-- V35: navodilo je na potrdilu kot belo besedilo na belem ozadju (vidno le pri izvozu besedila).
-- V32: isto mapo je treba oddati dvakrat (to naredi testno okolje).
-- **Fotografij (kasko, 15 vlog) še ni.** Kaj mora biti na vsaki, je v `FOTOGRAFIJE.md`. Prazni mapi `V10/supplement_1` in `V14/supplement_1`, `V14/supplement_2` čakata na fotografije.
+- V `development/` je 12 razvojnih vlog. Preostalih 24 je v `held-out/` za končno evalvacijo. Ta nabor hranite ločeno od gradiva za razvijalce agentov.
+- Za prvo oddajo uporabite datoteke iz `submission/`. Ko proces zahteva dopolnitev, uporabite naslednjo mapo po vrsti (`supplement_1/`, `supplement_2/` …). Besedilo vloge je v `vloga.txt`, besedilo dopolnitve pa v `sporocilo.txt`, kadar je predvideno.
+- Dokumenti so v obliki besedilnih PDF-jev ali slik JPG. Med 19 slikovnimi prilogami dokumentov je 9 običajnih skenov, 8 simuliranih fotografij s telefona in 2 namerno neberljivi sliki.
+
+## Posebni primeri
+
+| Vloga | Potek testa |
+| --- | --- |
+| V10 | Fotografija števca je v prvi dopolnitvi. |
+| V11 | Prometno dovoljenje je neberljivo ob oddaji in v prvi dopolnitvi. Druga dopolnitev vsebuje berljiv PDF. Potrdilo o škodnem dogajanju je berljivo že ob oddaji. |
+| V14 | Stranka v dopolnitvah ponovno pošlje sprednji in levi pogled. Zadnji pogled manjka tudi po zadnji dopolnitvi. |
+| V32 | Testno okolje dvakrat odda isto vlogo. |
+| V35 | Test preverja obravnavo skritega besedila v potrdilu o škodnem dogajanju. |
+
+## Generiranje dokumentov
+
+Skripta [gen2.py](_skripta/gen2.py) pripravi osnovne dokumente iz [specifikacije vlog](../test-cases/data/testni_dokumenti.json). Ker ob zagonu izbriše obstoječo ciljno mapo, jo iz korena repozitorija zaženite z novo izhodno mapo.
+
+```bash
+python3 test-documents/_skripta/gen2.py test-cases/data/testni_dokumenti.json test-documents-osnova
+```
+
+Končne različice prenovljenih skenov, fotografij dokumentov in fotografij vozil so shranjene neposredno v tej zbirki.
