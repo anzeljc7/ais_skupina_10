@@ -1,0 +1,82 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Project
+
+University project (AIS, group 10): agent-supported underwriting of motor insurance (AO = MTPL, kasko = casco), from application to offer.
+
+- Process model: `docs/bpmn/sklepanje-TO-BE.bpmn`
+- Target architecture: `docs/diagrams/architecture.png`
+- Built so far: `Registries.Api`, `Premium.Api`, PostgreSQL, Keycloak
+
+## Rules
+
+**Language**
+- Implementation is in English: code, identifiers, file names, API paths, JSON keys, comments, commit messages.
+- Domain values stay Slovenian: `PONUDBA`, `SAMODEJNO`, `PREGLED`, `potrdi`, `dobro`, `tarifa-v1`, roles `stranka` / `tehnik` / `agent`.
+- Human-facing docs (`README.md` files, `docs/`) and customer documents are in Slovenian.
+
+**Test evidence**
+- Results of test runs go to `test-cases/evidence/`, one file per suite (`pytest.txt`, `dotnet-test.txt`, `keycloak-smoke-test.txt`, …).
+- First line is `# <command> (<yyyy-mm-dd>)`, followed by the output.
+- Overwrite the file on each run; git keeps the history.
+
+**Protected: test documents and test cases**
+- `test-documents/` and everything in `test-cases/` except `test-cases/evidence/` (calculator, data, instructions) must stay as they are. Change them only when the user explicitly asks for that specific change, and let the user approve it manually; never work around a prompt.
+- This covers every way of writing: file tools, Bash, PowerShell, and scripts that regenerate data (`build_data.py`, `document_spec.py`, `export_reference.py`, `report.py`).
+- Allowed without asking: reading, `python -m pytest`, `export_reference.py --check`, writing results to `test-cases/evidence/`.
+- Enforced by `.claude/settings.json`: `ask` rules for file tools and a PreToolUse hook (`.claude/hooks/protect_test_data.py`) for shell commands.
+- `test-documents/held-out/` is the evaluation set. Do not use it when developing or tuning agents; use `development/`.
+
+## Repository layout
+
+| Path | Contents |
+| --- | --- |
+| `test-cases/calculator/` | Python reference implementation (package `underwriting`): rules, tariff, registries |
+| `test-cases/data/` | 36 test applications, simulated registry data, `service_reference.json` |
+| `services/` | .NET 11 solution `Insurance.slnx` (`src/`, `tests/`, central package management) |
+| `infra/` | PostgreSQL and Keycloak configuration |
+| `docs/` | topic proposal, BPMN models, architecture diagram |
+
+## Commands
+
+**Python calculator** (run from `test-cases/calculator/`)
+
+```bash
+python -m pytest -q                              # all tests
+python -m pytest -q tests/test_rules.py -k name  # single test
+python export_reference.py --check               # is service_reference.json up to date?
+```
+
+After changing a test case: `build_data.py` → `document_spec.py` → `export_reference.py` → `report.py`.
+
+**.NET services** (run from repo root)
+
+```bash
+dotnet test services/Insurance.slnx
+dotnet test services/Insurance.slnx --filter "FullyQualifiedName~VerificationServiceTests"
+```
+
+**Containers**
+
+```bash
+docker compose up --build -d --wait   # Registries :8081, Premium :8082, Keycloak :8180, PostgreSQL :5433
+bash infra/keycloak/smoke-test.sh     # realm ais10 checks
+docker compose down -v                # wipes Postgres; re-runs DB init and realm import
+```
+
+Always use `--build`: without it compose reuses the existing image and runs stale code. After changing `infra/keycloak/realm/` or `infra/postgres/initdb/`, run `docker compose down -v` first; both run only on an empty database.
+
+CI (`.github/workflows/ci.yml`) runs pytest, `export_reference.py --check`, `dotnet test`, `docker compose build` and the Keycloak smoke test.
+
+## Invariants to respect when changing code
+
+- **Calculator first**: rules and tariff change in `test-cases/calculator` first (only with the user's explicit permission, see above), then `export_reference.py`, then the .NET service. Both .NET test projects replay `test-cases/data/service_reference.json` and compare to the cent.
+- **Registry data copy**: `Registries.Api/Data/*.json` must equal the files in `test-cases/data/` (`DataConsistencyTests`).
+- **Verification returns facts only**: no flags or routes in `Registries.Api`; those belong to DMN.
+- **Premium**: `decimal`, each part rounded once to the cent (half up), amounts as strings; young driver and vehicle age derived from dates in the service.
+- **Errors** are ProblemDetails (RFC 9457).
+- **Test case V30** depends on `Simulation:UnavailableRegistrations` in `docker-compose.yml` (simulated 503).
+- **Keycloak realm is code**: edit `infra/keycloak/realm/ais10-realm.json`, not the admin console. Issuer is `http://localhost:8180/realms/ais10`; containers use `http://keycloak:8080` for token and JWKS.
+- **PostgreSQL**: one database and login role per component, added in `infra/postgres/initdb/` (runs only on an empty volume).

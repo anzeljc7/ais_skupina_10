@@ -16,7 +16,7 @@ Imena v kodi, poti API in polja JSON so v angleščini. Vrednosti šifrantov (`d
 dotnet test Insurance.slnx
 
 # vsebniki (iz korena repozitorija)
-docker compose up --build -d
+docker compose up --build -d --wait
 docker compose ps        # oba vsebnika »healthy«
 ```
 
