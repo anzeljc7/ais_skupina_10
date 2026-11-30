@@ -37,3 +37,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker compose build
+
+  identity:
+    name: Keycloak realm (smoke test)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose up --build -d --wait postgres keycloak
+      - run: bash infra/keycloak/smoke-test.sh
+      - if: failure()
+        run: docker compose logs postgres keycloak

@@ -1,0 +1,92 @@
+{
+  "realm": "ais10",
+  "displayName": "AIS skupina 10 – zavarovalnica",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": false,
+  "bruteForceProtected": true,
+  "accessTokenLifespan": 300,
+  "ssoSessionIdleTimeout": 1800,
+  "ssoSessionMaxLifespan": 36000,
+  "roles": {
+    "realm": [
+      { "name": "stranka", "description": "Stranka: odda vlogo, dopolni podatke, prejme ponudbo" },
+      { "name": "tehnik", "description": "Zavarovalni tehnik: pregleda primere z zastavicami in odloči" },
+      { "name": "agent", "description": "Agent (Python, LangGraph): kliče storitve in strežnike MCP" }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "agents",
+      "name": "Agenti",
+      "description": "Stroj-stroj: agenti pridobijo žeton s client credentials",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${AGENTS_CLIENT_SECRET}",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "frontchannelLogout": false,
+      "fullScopeAllowed": false
+    },
+    {
+      "clientId": "customer-portal",
+      "name": "Vmesnik za stranko",
+      "description": "Angular, javni odjemalec z authorization code in PKCE",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "fullScopeAllowed": false,
+      "rootUrl": "http://localhost:4200",
+      "baseUrl": "/",
+      "redirectUris": ["http://localhost:4200/*"],
+      "webOrigins": ["http://localhost:4200"],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:4200/*"
+      }
+    }
+  ],
+  "scopeMappings": [
+    { "client": "agents", "roles": ["agent"] },
+    { "client": "customer-portal", "roles": ["stranka"] }
+  ],
+  "users": [
+    {
+      "username": "service-account-agents",
+      "enabled": true,
+      "serviceAccountClientId": "agents",
+      "realmRoles": ["agent"]
+    },
+    {
+      "username": "tehnik1",
+      "enabled": true,
+      "email": "tehnik1@ais10.test",
+      "emailVerified": true,
+      "firstName": "Tina",
+      "lastName": "Tehnik",
+      "realmRoles": ["default-roles-ais10", "tehnik"],
+      "credentials": [{ "type": "password", "value": "${TEST_USER_PASSWORD}", "temporary": false }]
+    },
+    {
+      "username": "stranka1",
+      "enabled": true,
+      "email": "stranka1@ais10.test",
+      "emailVerified": true,
+      "firstName": "Sara",
+      "lastName": "Stranka",
+      "realmRoles": ["default-roles-ais10", "stranka"],
+      "credentials": [{ "type": "password", "value": "${TEST_USER_PASSWORD}", "temporary": false }]
+    }
+  ]
+}

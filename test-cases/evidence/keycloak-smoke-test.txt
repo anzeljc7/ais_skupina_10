@@ -1,0 +1,12 @@
+# bash infra/keycloak/smoke-test.sh (2026-11-30)
+ok   discovery: issuer is http://localhost:8180/realms/ais10
+ok   agents: client credentials issue a token
+ok   agents: token azp is agents
+ok   agents: token carries realm role agent
+ok   agents: wrong secret is rejected
+ok   customer-portal: password grant is disabled
+ok   customer-portal: public client has no service account
+ok   customer-portal: authorization code with PKCE shows login page
+ok   customer-portal: unknown redirect URI is rejected
+
+All checks passed.
