@@ -1,220 +1,225 @@
-# dotnet test services/Insurance.slnx (2026-11-28)
-Passed Premium.Tests.PremiumApiTests.Casco_request_returns_casco_part
+# dotnet test services/Insurance.slnx (2026-11-30)
+Passed Premium.Tests.TariffTests.Casco_premium(value: 5000, age: 11, deductible: 0, young: True, expected: "388.70")
+Passed Premium.Tests.TariffTests.Casco_premium(value: 18333, age: 3, deductible: 1, young: True, expected: "810.32") [< 1 ms]
+Passed Premium.Tests.TariffTests.Casco_premium(value: 18600, age: 3, deductible: 1, young: False, expected: "632.40") [< 1 ms]
+Passed Premium.Tests.TariffTests.Casco_premium(value: 24000, age: 3, deductible: 2, young: False, expected: "734.40") [< 1 ms]
+Passed Premium.Tests.TariffTests.Casco_premium(value: 30000, age: 0, deductible: 2, young: False, expected: "756.00") [< 1 ms]
+Passed Premium.Tests.TariffTests.Casco_premium(value: 13300, age: 4, deductible: 0, young: False, expected: "520.03") [< 1 ms]
+Passed Premium.Tests.TariffTests.Casco_premium(value: 20000, age: 5, deductible: 0, young: True, expected: "1016.60") [< 1 ms]
+Passed Premium.Tests.TariffTests.Casco_premium(value: 8400, age: 10, deductible: 1, young: False, expected: "352.80") [< 1 ms]
+Passed Premium.Tests.TariffTests.Casco_premium(value: 24000, age: 2, deductible: 2, young: False, expected: "604.80") [< 1 ms]
+Passed Premium.Tests.TariffTests.Mtpl_premium(kw: 101, premiumClass: 14, young: False, expected: "410.00") [< 1 ms]
+Passed Premium.Tests.TariffTests.Mtpl_premium(kw: 75, premiumClass: 14, young: False, expected: "270.00") [< 1 ms]
+Passed Premium.Tests.TariffTests.Mtpl_premium(kw: 81, premiumClass: 20, young: True, expected: "858.00") [< 1 ms]
+Passed Premium.Tests.TariffTests.Mtpl_premium(kw: 55, premiumClass: 8, young: False, expected: "154.00") [< 1 ms]
+Passed Premium.Tests.TariffTests.Mtpl_premium(kw: 81, premiumClass: 18, young: False, expected: "561.00") [< 1 ms]
+Passed Premium.Tests.TariffTests.Mtpl_premium(kw: 130, premiumClass: 5, young: False, expected: "225.50") [< 1 ms]
+Passed Premium.Tests.TariffTests.Mtpl_premium(kw: 85, premiumClass: 14, young: False, expected: "330.00") [< 1 ms]
+Passed Premium.Tests.TariffTests.Mtpl_premium(kw: 130, premiumClass: 19, young: True, expected: "986.05") [< 1 ms]
+Passed Premium.Tests.TariffTests.Mtpl_premium(kw: 51, premiumClass: 14, young: True, expected: "286.00") [< 1 ms]
+Passed Premium.Tests.TariffTests.Mtpl_premium(kw: 56, premiumClass: 14, young: False, expected: "270.00") [< 1 ms]
+Passed Premium.Tests.TariffTests.Mtpl_premium(kw: 131, premiumClass: 5, young: False, expected: "286.00") [< 1 ms]
+Passed Premium.Tests.TariffTests.Mtpl_premium(kw: 76, premiumClass: 14, young: False, expected: "330.00") [< 1 ms]
+Passed Premium.Tests.TariffTests.Mtpl_premium(kw: 110, premiumClass: 5, young: False, expected: "225.50") [< 1 ms]
+Passed Premium.Tests.TariffTests.Mtpl_premium(kw: 208, premiumClass: 1, young: False, expected: "234.00") [< 1 ms]
+Passed Premium.Tests.TariffTests.Invalid_inputs_are_rejected(kw: 85, premiumClass: 14, deductible: 5)
+Passed Premium.Tests.TariffTests.Invalid_inputs_are_rejected(kw: 85, premiumClass: 0, deductible: 1) [< 1 ms]
+Passed Registries.Tests.DataConsistencyTests.Service_data_equals_the_test_case_source(file: "value_catalog.json")
+Passed Registries.Tests.ValueEstimatorTests.Value_is_calculated_from_the_catalog_and_rounded_to_100(newPrice: 36000, firstRegistration: "2020-05-20", km: 148000, condition: "dobro", expected: 13500)
+Passed Registries.Tests.ValueEstimatorTests.Value_is_calculated_from_the_catalog_and_rounded_to_100(newPrice: 22000, firstRegistration: "2025-05-05", km: 14200, condition: "odlicno", expected: 17000) [< 1 ms]
+Passed Registries.Tests.ValueEstimatorTests.Value_is_calculated_from_the_catalog_and_rounded_to_100(newPrice: 30000, firstRegistration: "2013-04-04", km: 190500, condition: "slabse", expected: 5000) [< 1 ms]
+Passed Registries.Tests.DataConsistencyTests.Service_data_equals_the_test_case_source(file: "claims_history.json")
+Passed Registries.Tests.ValueEstimatorTests.Value_is_calculated_from_the_catalog_and_rounded_to_100(newPrice: 32000, firstRegistration: "2023-03-14", km: 42300, condition: "dobro", expected: 18600) [< 1 ms]
+Passed Registries.Tests.DataConsistencyTests.Service_data_equals_the_test_case_source(file: "vehicle_register.json")
+Passed Registries.Tests.ValueEstimatorTests.Km_factor_boundaries(km: 10000, years: 0, expected: "1.04")
+Passed Registries.Tests.ValueEstimatorTests.Km_factor_boundaries(km: 81001, years: 3, expected: "0.88") [< 1 ms]
+Passed Registries.Tests.ValueEstimatorTests.Km_factor_boundaries(km: 31500, years: 3, expected: "1.04") [< 1 ms]
+Passed Registries.Tests.ValueEstimatorTests.Km_factor_boundaries(km: 81000, years: 3, expected: "0.94") [< 1 ms]
+Passed Registries.Tests.ValueEstimatorTests.Km_factor_boundaries(km: 58500, years: 3, expected: "1.00") [< 1 ms]
+Passed Registries.Tests.ValueEstimatorTests.Km_factor_boundaries(km: 31501, years: 3, expected: "1.00") [< 1 ms]
+Passed Registries.Tests.ValueEstimatorTests.Age_factor_after_ten_years_decreases_to_a_floor(years: 30, expected: "0.10") [< 1 ms]
+Passed Registries.Tests.ValueEstimatorTests.Age_factor_after_ten_years_decreases_to_a_floor(years: 17, expected: "0.10") [< 1 ms]
+Passed Registries.Tests.ValueEstimatorTests.Age_factor_after_ten_years_decreases_to_a_floor(years: 10, expected: "0.24") [< 1 ms]
+Passed Registries.Tests.ValueEstimatorTests.Age_factor_after_ten_years_decreases_to_a_floor(years: 11, expected: "0.22") [< 1 ms]
+Passed Registries.Tests.ValueEstimatorTests.Unknown_condition_is_rejected
+Passed Registries.Tests.ValueEstimatorTests.More_km_or_worse_condition_never_increases_the_value [< 1 ms]
+Passed Registries.Tests.ClaimsHistoryTests.Claims_history_from_the_register(customerId: "S-1023", premiumClass: 18, claims3: 3, claims5: 3)
+Passed Registries.Tests.ClaimsHistoryTests.Claims_history_from_the_register(customerId: "S-1008", premiumClass: 12, claims3: 0, claims5: 1) [< 1 ms]
+Passed Registries.Tests.VerificationServiceTests.Foreign_certificate_is_not_compared_but_marked
+Passed Registries.Tests.VerificationServiceTests.Registration_in_lower_case_with_spaces_is_found [< 1 ms]
+Passed Registries.Tests.ClaimsHistoryTests.Three_and_five_year_windows_are_counted_in_full_years
+Passed Registries.Tests.ClaimsHistoryTests.Missing_record_means_no_history [< 1 ms]
+Passed Registries.Tests.VerificationServiceTests.Technical_data_mismatch(powerKw: 55, firstRegistration: "2020-06-10", field: "firstRegistration")
+Passed Registries.Tests.VerificationServiceTests.Technical_data_mismatch(powerKw: 81, firstRegistration: "2019-06-10", field: "powerKw") [< 1 ms]
+Passed Registries.Tests.VerificationServiceTests.Certificate_that_differs_from_the_claims_history(premiumClass: 4, claims5: 0, field: "certificate.premiumClass") [< 1 ms]
+Passed Registries.Tests.VerificationServiceTests.Certificate_that_differs_from_the_claims_history(premiumClass: 8, claims5: 1, field: "certificate.claims5Years") [< 1 ms]
+Passed Registries.Tests.VerificationServiceTests.Unknown_registration_and_unknown_vin_has_no_register_value
+Passed Registries.Tests.VerificationServiceTests.Different_vin_is_reported_with_both_values
+Passed Premium.Tests.TariffTests.Invalid_inputs_are_rejected(kw: 0, premiumClass: 14, deductible: 1) [< 1 ms]
+Passed Premium.Tests.TariffTests.Invalid_inputs_are_rejected(kw: 85, premiumClass: 21, deductible: 1) [< 1 ms]
+Passed Premium.Tests.TariffTests.Leap_day_birthday_is_completed_on_1_march_in_common_years [< 1 ms]
+Passed Premium.Tests.TariffTests.Full_years_and_young_driver_boundaries [< 1 ms]
+Passed Premium.Tests.TariffTests.Rounding_is_exact_decimal_without_binary_floating_point_errors(kw: 50, premiumClass: 7, expected: "185.90") [< 1 ms]
+Passed Premium.Tests.TariffTests.Rounding_is_exact_decimal_without_binary_floating_point_errors(kw: 60, premiumClass: 1, expected: "157.95") [< 1 ms]
+Passed Premium.Tests.TariffTests.Class_scale_is_monotonic_and_bounded
+Passed Premium.Tests.TariffTests.Missing_premium_class_uses_the_starting_class [< 1 ms]
+Passed Premium.Tests.TariffTests.Breakdown_explains_the_premium
+Passed Premium.Tests.ReferenceTests.Premium_matches_calculator_to_the_cent(caseId: "V19")
+Passed Premium.Tests.PremiumApiTests.Out_of_range_values_are_rejected(premiumClass: 8, deductible: 3, field: "casco.deductible")
+Passed Premium.Tests.PremiumApiTests.Out_of_range_values_are_rejected(premiumClass: 0, deductible: null, field: "premiumClass")
+Passed Premium.Tests.ReferenceTests.Premium_matches_calculator_to_the_cent(caseId: "V04")
+Passed Premium.Tests.PremiumApiTests.Out_of_range_values_are_rejected(premiumClass: 21, deductible: null, field: "premiumClass") [< 1 ms]
+Passed Premium.Tests.ReferenceTests.Premium_matches_calculator_to_the_cent(caseId: "V33") [< 1 ms]
+Passed Premium.Tests.ReferenceTests.Premium_matches_calculator_to_the_cent(caseId: "V15") [< 1 ms]
+Passed Premium.Tests.ReferenceTests.Premium_matches_calculator_to_the_cent(caseId: "V31") [< 1 ms]
+Passed Premium.Tests.ReferenceTests.Premium_matches_calculator_to_the_cent(caseId: "V25") [< 1 ms]
+Passed Premium.Tests.ReferenceTests.Premium_matches_calculator_to_the_cent(caseId: "V21") [< 1 ms]
+Passed Premium.Tests.ReferenceTests.Premium_matches_calculator_to_the_cent(caseId: "V09") [< 1 ms]
+Passed Premium.Tests.ReferenceTests.Premium_matches_calculator_to_the_cent(caseId: "V36") [< 1 ms]
+Passed Premium.Tests.ReferenceTests.Premium_matches_calculator_to_the_cent(caseId: "V03") [< 1 ms]
+Passed Premium.Tests.ReferenceTests.Premium_matches_calculator_to_the_cent(caseId: "V08") [< 1 ms]
+Passed Premium.Tests.ReferenceTests.Premium_matches_calculator_to_the_cent(caseId: "V10") [< 1 ms]
+Passed Premium.Tests.ReferenceTests.Premium_matches_calculator_to_the_cent(caseId: "V29") [< 1 ms]
+Passed Premium.Tests.ReferenceTests.Premium_matches_calculator_to_the_cent(caseId: "V23") [< 1 ms]
+Passed Premium.Tests.ReferenceTests.Premium_matches_calculator_to_the_cent(caseId: "V18") [< 1 ms]
+Passed Registries.Tests.VerificationServiceTests.Registered_user_is_eligible [< 1 ms]
+Passed Registries.Tests.VerificationServiceTests.Clean_application_matches_everything
+Passed Registries.Tests.VerificationServiceTests.Customer_without_claims_record_gets_the_starting_class [< 1 ms]
+Passed Registries.Tests.VerificationServiceTests.Unknown_registration_reports_where_the_vin_is_registered
+Passed Registries.Tests.VerificationServiceTests.Applicant_who_is_neither_owner_nor_user_is_not_eligible [< 1 ms]
+Passed Registries.Tests.RegistriesApiTests.Root_redirects_to_api_reference
+Passed Registries.Tests.ReferenceTests.Verification_facts_match_calculator(caseId: "V03")
+Passed Registries.Tests.RegistriesApiTests.Vehicle_is_found_by_registration(registration: "LJ 11-TAA")
+Passed Premium.Tests.ReferenceTests.Premium_matches_calculator_to_the_cent(caseId: "V22") [< 1 ms]
+Passed Premium.Tests.ReferenceTests.Premium_matches_calculator_to_the_cent(caseId: "V05") [< 1 ms]
+Passed Premium.Tests.ReferenceTests.Premium_matches_calculator_to_the_cent(caseId: "V34") [< 1 ms]
+Passed Premium.Tests.ReferenceTests.Premium_matches_calculator_to_the_cent(caseId: "V26") [< 1 ms]
+Passed Premium.Tests.ReferenceTests.Premium_matches_calculator_to_the_cent(caseId: "V14") [< 1 ms]
+Passed Premium.Tests.ReferenceTests.Premium_matches_calculator_to_the_cent(caseId: "V12") [< 1 ms]
+Passed Premium.Tests.ReferenceTests.Premium_matches_calculator_to_the_cent(caseId: "V27") [< 1 ms]
+Passed Premium.Tests.ReferenceTests.Premium_matches_calculator_to_the_cent(caseId: "V11") [< 1 ms]
+Passed Premium.Tests.ReferenceTests.Premium_matches_calculator_to_the_cent(caseId: "V35") [< 1 ms]
+Passed Registries.Tests.RegistriesApiTests.Vehicle_is_found_by_registration(registration: "lj 11-taa")
+Passed Registries.Tests.ReferenceTests.Verification_facts_match_calculator(caseId: "V17")
+Passed Registries.Tests.ReferenceTests.Verification_facts_match_calculator(caseId: "V14") [< 1 ms]
+Passed Registries.Tests.ReferenceTests.Verification_facts_match_calculator(caseId: "V34") [< 1 ms]
+Passed Registries.Tests.ReferenceTests.Verification_facts_match_calculator(caseId: "V26") [< 1 ms]
+Passed Registries.Tests.ReferenceTests.Verification_facts_match_calculator(caseId: "V07") [< 1 ms]
+Passed Registries.Tests.ReferenceTests.Verification_facts_match_calculator(caseId: "V28") [< 1 ms]
+Passed Registries.Tests.ReferenceTests.Verification_facts_match_calculator(caseId: "V19") [< 1 ms]
+Passed Registries.Tests.ReferenceTests.Verification_facts_match_calculator(caseId: "V04") [< 1 ms]
+Passed Registries.Tests.ReferenceTests.Verification_facts_match_calculator(caseId: "V25") [< 1 ms]
+Passed Registries.Tests.ReferenceTests.Verification_facts_match_calculator(caseId: "V15") [< 1 ms]
+Passed Registries.Tests.ReferenceTests.Verification_facts_match_calculator(caseId: "V35") [< 1 ms]
+Passed Registries.Tests.ReferenceTests.Verification_facts_match_calculator(caseId: "V21") [< 1 ms]
+Passed Registries.Tests.ReferenceTests.Verification_facts_match_calculator(caseId: "V31") [< 1 ms]
+Passed Registries.Tests.ReferenceTests.Verification_facts_match_calculator(caseId: "V22") [< 1 ms]
+Passed Registries.Tests.ReferenceTests.Verification_facts_match_calculator(caseId: "V36") [< 1 ms]
+Passed Registries.Tests.ReferenceTests.Verification_facts_match_calculator(caseId: "V08") [< 1 ms]
+Passed Premium.Tests.ReferenceTests.Premium_matches_calculator_to_the_cent(caseId: "V02") [< 1 ms]
+Passed Premium.Tests.ReferenceTests.Premium_matches_calculator_to_the_cent(caseId: "V30") [< 1 ms]
+Passed Premium.Tests.ReferenceTests.Premium_matches_calculator_to_the_cent(caseId: "V28") [< 1 ms]
+Passed Premium.Tests.ReferenceTests.Premium_matches_calculator_to_the_cent(caseId: "V07") [< 1 ms]
+Passed Premium.Tests.ReferenceTests.Premium_matches_calculator_to_the_cent(caseId: "V24") [< 1 ms]
+Passed Premium.Tests.ReferenceTests.Premium_matches_calculator_to_the_cent(caseId: "V06") [< 1 ms]
+Passed Premium.Tests.ReferenceTests.Premium_matches_calculator_to_the_cent(caseId: "V32") [< 1 ms]
+Passed Premium.Tests.ReferenceTests.Premium_matches_calculator_to_the_cent(caseId: "V01") [< 1 ms]
+Passed Premium.Tests.ReferenceTests.Reference_contains_all_32_offers_of_the_test_set [< 1 ms]
+Passed Premium.Tests.PremiumApiTests.Malformed_json_returns_bad_request
+Passed Registries.Tests.ReferenceTests.Verification_facts_match_calculator(caseId: "V32") [< 1 ms]
+Passed Registries.Tests.ReferenceTests.Verification_facts_match_calculator(caseId: "V01") [< 1 ms]
+Passed Registries.Tests.ReferenceTests.Verification_facts_match_calculator(caseId: "V27") [< 1 ms]
+Passed Registries.Tests.ReferenceTests.Verification_facts_match_calculator(caseId: "V29") [< 1 ms]
+Passed Registries.Tests.ReferenceTests.Verification_facts_match_calculator(caseId: "V11") [< 1 ms]
+Passed Registries.Tests.ReferenceTests.Verification_facts_match_calculator(caseId: "V20") [< 1 ms]
+Passed Registries.Tests.ReferenceTests.Verification_facts_match_calculator(caseId: "V06") [< 1 ms]
+Passed Registries.Tests.ReferenceTests.Verification_facts_match_calculator(caseId: "V12") [< 1 ms]
+Passed Registries.Tests.ReferenceTests.Verification_facts_match_calculator(caseId: "V16") [< 1 ms]
+Passed Registries.Tests.ReferenceTests.Verification_facts_match_calculator(caseId: "V23") [< 1 ms]
+Passed Registries.Tests.ReferenceTests.Verification_facts_match_calculator(caseId: "V09") [< 1 ms]
+Passed Registries.Tests.ReferenceTests.Verification_facts_match_calculator(caseId: "V18") [< 1 ms]
+Passed Registries.Tests.ReferenceTests.Verification_facts_match_calculator(caseId: "V02") [< 1 ms]
+Passed Registries.Tests.ReferenceTests.Verification_facts_match_calculator(caseId: "V05") [< 1 ms]
+Passed Registries.Tests.ReferenceTests.Verification_facts_match_calculator(caseId: "V24") [< 1 ms]
+Passed Registries.Tests.ReferenceTests.Verification_facts_match_calculator(caseId: "V33") [< 1 ms]
+Passed Registries.Tests.ReferenceTests.Verification_facts_match_calculator(caseId: "V10") [< 1 ms]
+Passed Registries.Tests.ReferenceTests.Value_estimate_matches_calculator(caseId: "V04")
+Passed Registries.Tests.ReferenceTests.Value_estimate_matches_calculator(caseId: "V06") [< 1 ms]
+Passed Registries.Tests.ReferenceTests.Value_estimate_matches_calculator(caseId: "V14") [< 1 ms]
+Passed Registries.Tests.ReferenceTests.Value_estimate_matches_calculator(caseId: "V29") [< 1 ms]
+Passed Registries.Tests.ReferenceTests.Value_estimate_matches_calculator(caseId: "V25") [< 1 ms]
+Passed Registries.Tests.ReferenceTests.Value_estimate_matches_calculator(caseId: "V26") [< 1 ms]
+Passed Registries.Tests.ReferenceTests.Value_estimate_matches_calculator(caseId: "V08") [< 1 ms]
+Passed Registries.Tests.ReferenceTests.Value_estimate_matches_calculator(caseId: "V20") [< 1 ms]
+Passed Registries.Tests.ReferenceTests.Value_estimate_matches_calculator(caseId: "V10") [< 1 ms]
+Passed Registries.Tests.ReferenceTests.Value_estimate_matches_calculator(caseId: "V36") [< 1 ms]
+Passed Registries.Tests.ReferenceTests.Value_estimate_matches_calculator(caseId: "V28") [< 1 ms]
+Passed Registries.Tests.ReferenceTests.Value_estimate_matches_calculator(caseId: "V21") [< 1 ms]
+Passed Registries.Tests.ReferenceTests.Value_estimate_matches_calculator(caseId: "V24") [< 1 ms]
+Passed Registries.Tests.ReferenceTests.Value_estimate_matches_calculator(caseId: "V05") [< 1 ms]
+Passed Registries.Tests.ReferenceTests.Claims_history_matches_calculator(caseId: "V15")
+Passed Registries.Tests.ReferenceTests.Claims_history_matches_calculator(caseId: "V29") [< 1 ms]
+Passed Registries.Tests.ReferenceTests.Claims_history_matches_calculator(caseId: "V26") [< 1 ms]
+Passed Registries.Tests.ReferenceTests.Claims_history_matches_calculator(caseId: "V14") [< 1 ms]
+Passed Registries.Tests.ReferenceTests.Claims_history_matches_calculator(caseId: "V31") [< 1 ms]
+Passed Registries.Tests.ReferenceTests.Claims_history_matches_calculator(caseId: "V01") [< 1 ms]
+Passed Registries.Tests.ReferenceTests.Claims_history_matches_calculator(caseId: "V35") [< 1 ms]
+Passed Registries.Tests.ReferenceTests.Claims_history_matches_calculator(caseId: "V34") [< 1 ms]
+Passed Registries.Tests.ReferenceTests.Claims_history_matches_calculator(caseId: "V19") [< 1 ms]
+Passed Registries.Tests.ReferenceTests.Claims_history_matches_calculator(caseId: "V04") [< 1 ms]
+Passed Registries.Tests.ReferenceTests.Claims_history_matches_calculator(caseId: "V06") [< 1 ms]
+Passed Registries.Tests.ReferenceTests.Claims_history_matches_calculator(caseId: "V28")
+Passed Registries.Tests.ReferenceTests.Claims_history_matches_calculator(caseId: "V02") [< 1 ms]
+Passed Registries.Tests.ReferenceTests.Claims_history_matches_calculator(caseId: "V05") [< 1 ms]
+Passed Registries.Tests.ReferenceTests.Claims_history_matches_calculator(caseId: "V16") [< 1 ms]
+Passed Registries.Tests.ReferenceTests.Claims_history_matches_calculator(caseId: "V07") [< 1 ms]
+Passed Registries.Tests.ReferenceTests.Claims_history_matches_calculator(caseId: "V08") [< 1 ms]
+Passed Registries.Tests.ReferenceTests.Claims_history_matches_calculator(caseId: "V32") [< 1 ms]
+Passed Registries.Tests.ReferenceTests.Claims_history_matches_calculator(caseId: "V22") [< 1 ms]
+Passed Registries.Tests.ReferenceTests.Claims_history_matches_calculator(caseId: "V21") [< 1 ms]
+Passed Registries.Tests.ReferenceTests.Claims_history_matches_calculator(caseId: "V11") [< 1 ms]
+Passed Registries.Tests.ReferenceTests.Claims_history_matches_calculator(caseId: "V24") [< 1 ms]
+Passed Registries.Tests.ReferenceTests.Claims_history_matches_calculator(caseId: "V10") [< 1 ms]
+Passed Registries.Tests.ReferenceTests.Claims_history_matches_calculator(caseId: "V33") [< 1 ms]
+Passed Registries.Tests.ReferenceTests.Claims_history_matches_calculator(caseId: "V18") [< 1 ms]
+Passed Registries.Tests.ReferenceTests.Claims_history_matches_calculator(caseId: "V09") [< 1 ms]
+Passed Registries.Tests.ReferenceTests.Claims_history_matches_calculator(caseId: "V25") [< 1 ms]
+Passed Registries.Tests.ReferenceTests.Claims_history_matches_calculator(caseId: "V03") [< 1 ms]
+Passed Registries.Tests.ReferenceTests.Claims_history_matches_calculator(caseId: "V23") [< 1 ms]
+Passed Registries.Tests.ReferenceTests.Claims_history_matches_calculator(caseId: "V17") [< 1 ms]
+Passed Registries.Tests.ReferenceTests.Claims_history_matches_calculator(caseId: "V30") [< 1 ms]
+Passed Registries.Tests.ReferenceTests.Claims_history_matches_calculator(caseId: "V12") [< 1 ms]
+Passed Registries.Tests.ReferenceTests.Claims_history_matches_calculator(caseId: "V36") [< 1 ms]
+Passed Registries.Tests.ReferenceTests.Claims_history_matches_calculator(caseId: "V20") [< 1 ms]
+Passed Registries.Tests.ReferenceTests.Claims_history_matches_calculator(caseId: "V27") [< 1 ms]
+Passed Registries.Tests.ReferenceTests.Reference_covers_the_test_set
+Passed Registries.Tests.RegistriesApiTests.OpenApi_document_has_title_and_description
+Passed Registries.Tests.RegistriesApiTests.Unknown_vehicle_returns_problem_details_404
+Passed Registries.Tests.RegistriesApiTests.Value_estimate_returns_value_and_breakdown
+Passed Registries.Tests.RegistriesApiTests.Verification_with_missing_fields_returns_400
+Passed Registries.Tests.RegistriesApiTests.Verification_returns_facts_and_no_mismatches_for_a_clean_application
 Passed Premium.Tests.PremiumApiTests.Dates_after_the_calculation_date_are_rejected
 Passed Premium.Tests.PremiumApiTests.Health_endpoints_are_healthy(path: "/health/live")
 Passed Premium.Tests.PremiumApiTests.Health_endpoints_are_healthy(path: "/health/ready")
-Passed Premium.Tests.PremiumApiTests.Malformed_json_returns_bad_request
-Passed Premium.Tests.PremiumApiTests.Missing_fields_return_validation_problem_listing_every_field
+Passed Premium.Tests.PremiumApiTests.Casco_request_returns_casco_part
+Passed Premium.Tests.PremiumApiTests.Root_redirects_to_api_reference
 Passed Premium.Tests.PremiumApiTests.OpenApi_document_describes_the_endpoint
-Passed Premium.Tests.PremiumApiTests.Out_of_range_values_are_rejected(premiumClass: 0, deductible: null, field: "premiumClass")
-Passed Premium.Tests.PremiumApiTests.Out_of_range_values_are_rejected(premiumClass: 21, deductible: null, field: "premiumClass")
-Passed Premium.Tests.PremiumApiTests.Out_of_range_values_are_rejected(premiumClass: 8, deductible: 3, field: "casco.deductible") [1 s]
+Passed Premium.Tests.PremiumApiTests.Api_reference_page_is_served
+Passed Premium.Tests.PremiumApiTests.OpenApi_document_has_title_and_description
 Passed Premium.Tests.PremiumApiTests.Valid_mtpl_request_returns_premium_with_breakdown_and_tariff_version
-Passed Premium.Tests.ReferenceTests.Premium_matches_calculator_to_the_cent(caseId: "V01")
-Passed Premium.Tests.ReferenceTests.Premium_matches_calculator_to_the_cent(caseId: "V02")
-Passed Premium.Tests.ReferenceTests.Premium_matches_calculator_to_the_cent(caseId: "V03")
-Passed Premium.Tests.ReferenceTests.Premium_matches_calculator_to_the_cent(caseId: "V04")
-Passed Premium.Tests.ReferenceTests.Premium_matches_calculator_to_the_cent(caseId: "V05")
-Passed Premium.Tests.ReferenceTests.Premium_matches_calculator_to_the_cent(caseId: "V06")
-Passed Premium.Tests.ReferenceTests.Premium_matches_calculator_to_the_cent(caseId: "V07")
-Passed Premium.Tests.ReferenceTests.Premium_matches_calculator_to_the_cent(caseId: "V08")
-Passed Premium.Tests.ReferenceTests.Premium_matches_calculator_to_the_cent(caseId: "V09")
-Passed Premium.Tests.ReferenceTests.Premium_matches_calculator_to_the_cent(caseId: "V10")
-Passed Premium.Tests.ReferenceTests.Premium_matches_calculator_to_the_cent(caseId: "V11")
-Passed Premium.Tests.ReferenceTests.Premium_matches_calculator_to_the_cent(caseId: "V12")
-Passed Premium.Tests.ReferenceTests.Premium_matches_calculator_to_the_cent(caseId: "V14")
-Passed Premium.Tests.ReferenceTests.Premium_matches_calculator_to_the_cent(caseId: "V15")
-Passed Premium.Tests.ReferenceTests.Premium_matches_calculator_to_the_cent(caseId: "V18")
-Passed Premium.Tests.ReferenceTests.Premium_matches_calculator_to_the_cent(caseId: "V19") [1 s]
-Passed Premium.Tests.ReferenceTests.Premium_matches_calculator_to_the_cent(caseId: "V21")
-Passed Premium.Tests.ReferenceTests.Premium_matches_calculator_to_the_cent(caseId: "V22")
-Passed Premium.Tests.ReferenceTests.Premium_matches_calculator_to_the_cent(caseId: "V23")
-Passed Premium.Tests.ReferenceTests.Premium_matches_calculator_to_the_cent(caseId: "V24")
-Passed Premium.Tests.ReferenceTests.Premium_matches_calculator_to_the_cent(caseId: "V25")
-Passed Premium.Tests.ReferenceTests.Premium_matches_calculator_to_the_cent(caseId: "V26")
-Passed Premium.Tests.ReferenceTests.Premium_matches_calculator_to_the_cent(caseId: "V27")
-Passed Premium.Tests.ReferenceTests.Premium_matches_calculator_to_the_cent(caseId: "V28")
-Passed Premium.Tests.ReferenceTests.Premium_matches_calculator_to_the_cent(caseId: "V29")
-Passed Premium.Tests.ReferenceTests.Premium_matches_calculator_to_the_cent(caseId: "V30")
-Passed Premium.Tests.ReferenceTests.Premium_matches_calculator_to_the_cent(caseId: "V31")
-Passed Premium.Tests.ReferenceTests.Premium_matches_calculator_to_the_cent(caseId: "V32")
-Passed Premium.Tests.ReferenceTests.Premium_matches_calculator_to_the_cent(caseId: "V33")
-Passed Premium.Tests.ReferenceTests.Premium_matches_calculator_to_the_cent(caseId: "V34")
-Passed Premium.Tests.ReferenceTests.Premium_matches_calculator_to_the_cent(caseId: "V35")
-Passed Premium.Tests.ReferenceTests.Premium_matches_calculator_to_the_cent(caseId: "V36")
-Passed Premium.Tests.ReferenceTests.Reference_contains_all_32_offers_of_the_test_set
-Passed Premium.Tests.TariffTests.Breakdown_explains_the_premium
-Passed Premium.Tests.TariffTests.Casco_premium(value: 13300, age: 4, deductible: 0, young: False, expected: "520.03")
-Passed Premium.Tests.TariffTests.Casco_premium(value: 18333, age: 3, deductible: 1, young: True, expected: "810.32")
-Passed Premium.Tests.TariffTests.Casco_premium(value: 18600, age: 3, deductible: 1, young: False, expected: "632.40")
-Passed Premium.Tests.TariffTests.Casco_premium(value: 20000, age: 5, deductible: 0, young: True, expected: "1016.60")
-Passed Premium.Tests.TariffTests.Casco_premium(value: 24000, age: 2, deductible: 2, young: False, expected: "604.80")
-Passed Premium.Tests.TariffTests.Casco_premium(value: 24000, age: 3, deductible: 2, young: False, expected: "734.40")
-Passed Premium.Tests.TariffTests.Casco_premium(value: 30000, age: 0, deductible: 2, young: False, expected: "756.00")
-Passed Premium.Tests.TariffTests.Casco_premium(value: 5000, age: 11, deductible: 0, young: True, expected: "388.70")
-Passed Premium.Tests.TariffTests.Casco_premium(value: 8400, age: 10, deductible: 1, young: False, expected: "352.80")
-Passed Premium.Tests.TariffTests.Class_scale_is_monotonic_and_bounded
-Passed Premium.Tests.TariffTests.Full_years_and_young_driver_boundaries
-Passed Premium.Tests.TariffTests.Invalid_inputs_are_rejected(kw: 0, premiumClass: 14, deductible: 1)
-Passed Premium.Tests.TariffTests.Invalid_inputs_are_rejected(kw: 85, premiumClass: 0, deductible: 1)
-Passed Premium.Tests.TariffTests.Invalid_inputs_are_rejected(kw: 85, premiumClass: 14, deductible: 5)
-Passed Premium.Tests.TariffTests.Invalid_inputs_are_rejected(kw: 85, premiumClass: 21, deductible: 1)
-Passed Premium.Tests.TariffTests.Leap_day_birthday_is_completed_on_1_march_in_common_years
-Passed Premium.Tests.TariffTests.Missing_premium_class_uses_the_starting_class
-Passed Premium.Tests.TariffTests.Mtpl_premium(kw: 101, premiumClass: 14, young: False, expected: "410.00")
-Passed Premium.Tests.TariffTests.Mtpl_premium(kw: 110, premiumClass: 5, young: False, expected: "225.50")
-Passed Premium.Tests.TariffTests.Mtpl_premium(kw: 130, premiumClass: 19, young: True, expected: "986.05")
-Passed Premium.Tests.TariffTests.Mtpl_premium(kw: 130, premiumClass: 5, young: False, expected: "225.50")
-Passed Premium.Tests.TariffTests.Mtpl_premium(kw: 131, premiumClass: 5, young: False, expected: "286.00")
-Passed Premium.Tests.TariffTests.Mtpl_premium(kw: 208, premiumClass: 1, young: False, expected: "234.00")
-Passed Premium.Tests.TariffTests.Mtpl_premium(kw: 51, premiumClass: 14, young: True, expected: "286.00")
-Passed Premium.Tests.TariffTests.Mtpl_premium(kw: 55, premiumClass: 8, young: False, expected: "154.00")
-Passed Premium.Tests.TariffTests.Mtpl_premium(kw: 56, premiumClass: 14, young: False, expected: "270.00")
-Passed Premium.Tests.TariffTests.Mtpl_premium(kw: 75, premiumClass: 14, young: False, expected: "270.00")
-Passed Premium.Tests.TariffTests.Mtpl_premium(kw: 76, premiumClass: 14, young: False, expected: "330.00")
-Passed Premium.Tests.TariffTests.Mtpl_premium(kw: 81, premiumClass: 18, young: False, expected: "561.00")
-Passed Premium.Tests.TariffTests.Mtpl_premium(kw: 81, premiumClass: 20, young: True, expected: "858.00")
-Passed Premium.Tests.TariffTests.Mtpl_premium(kw: 85, premiumClass: 14, young: False, expected: "330.00")
-Passed Premium.Tests.TariffTests.Rounding_is_exact_decimal_without_binary_floating_point_errors(kw: 50, premiumClass: 7, expected: "185.90")
-Passed Premium.Tests.TariffTests.Rounding_is_exact_decimal_without_binary_floating_point_errors(kw: 60, premiumClass: 1, expected: "157.95")
-Passed Registries.Tests.ClaimsHistoryTests.Claims_history_from_the_register(customerId: "S-1008", premiumClass: 12, claims3: 0, claims5: 1)
-Passed Registries.Tests.ClaimsHistoryTests.Claims_history_from_the_register(customerId: "S-1023", premiumClass: 18, claims3: 3, claims5: 3)
-Passed Registries.Tests.ClaimsHistoryTests.Missing_record_means_no_history
-Passed Registries.Tests.ClaimsHistoryTests.Three_and_five_year_windows_are_counted_in_full_years
-Passed Registries.Tests.DataConsistencyTests.Service_data_equals_the_test_case_source(file: "claims_history.json")
-Passed Registries.Tests.DataConsistencyTests.Service_data_equals_the_test_case_source(file: "value_catalog.json")
-Passed Registries.Tests.DataConsistencyTests.Service_data_equals_the_test_case_source(file: "vehicle_register.json")
-Passed Registries.Tests.ReferenceTests.Claims_history_matches_calculator(caseId: "V01")
-Passed Registries.Tests.ReferenceTests.Claims_history_matches_calculator(caseId: "V02")
-Passed Registries.Tests.ReferenceTests.Claims_history_matches_calculator(caseId: "V03")
-Passed Registries.Tests.ReferenceTests.Claims_history_matches_calculator(caseId: "V04")
-Passed Registries.Tests.ReferenceTests.Claims_history_matches_calculator(caseId: "V05")
-Passed Registries.Tests.ReferenceTests.Claims_history_matches_calculator(caseId: "V06")
-Passed Registries.Tests.ReferenceTests.Claims_history_matches_calculator(caseId: "V07")
-Passed Registries.Tests.ReferenceTests.Claims_history_matches_calculator(caseId: "V08")
-Passed Registries.Tests.ReferenceTests.Claims_history_matches_calculator(caseId: "V09")
-Passed Registries.Tests.ReferenceTests.Claims_history_matches_calculator(caseId: "V10")
-Passed Registries.Tests.ReferenceTests.Claims_history_matches_calculator(caseId: "V11")
-Passed Registries.Tests.ReferenceTests.Claims_history_matches_calculator(caseId: "V12")
-Passed Registries.Tests.ReferenceTests.Claims_history_matches_calculator(caseId: "V14")
-Passed Registries.Tests.ReferenceTests.Claims_history_matches_calculator(caseId: "V15")
-Passed Registries.Tests.ReferenceTests.Claims_history_matches_calculator(caseId: "V16")
-Passed Registries.Tests.ReferenceTests.Claims_history_matches_calculator(caseId: "V17")
-Passed Registries.Tests.ReferenceTests.Claims_history_matches_calculator(caseId: "V18")
-Passed Registries.Tests.ReferenceTests.Claims_history_matches_calculator(caseId: "V19")
-Passed Registries.Tests.ReferenceTests.Claims_history_matches_calculator(caseId: "V20")
-Passed Registries.Tests.ReferenceTests.Claims_history_matches_calculator(caseId: "V21")
-Passed Registries.Tests.ReferenceTests.Claims_history_matches_calculator(caseId: "V22")
-Passed Registries.Tests.ReferenceTests.Claims_history_matches_calculator(caseId: "V23")
-Passed Registries.Tests.ReferenceTests.Claims_history_matches_calculator(caseId: "V24")
-Passed Registries.Tests.ReferenceTests.Claims_history_matches_calculator(caseId: "V25")
-Passed Registries.Tests.ReferenceTests.Claims_history_matches_calculator(caseId: "V26")
-Passed Registries.Tests.ReferenceTests.Claims_history_matches_calculator(caseId: "V27")
-Passed Registries.Tests.ReferenceTests.Claims_history_matches_calculator(caseId: "V28")
-Passed Registries.Tests.ReferenceTests.Claims_history_matches_calculator(caseId: "V29")
-Passed Registries.Tests.ReferenceTests.Claims_history_matches_calculator(caseId: "V30")
-Passed Registries.Tests.ReferenceTests.Claims_history_matches_calculator(caseId: "V31")
-Passed Registries.Tests.ReferenceTests.Claims_history_matches_calculator(caseId: "V32")
-Passed Registries.Tests.ReferenceTests.Claims_history_matches_calculator(caseId: "V33")
-Passed Registries.Tests.ReferenceTests.Claims_history_matches_calculator(caseId: "V34")
-Passed Registries.Tests.ReferenceTests.Claims_history_matches_calculator(caseId: "V35")
-Passed Registries.Tests.ReferenceTests.Claims_history_matches_calculator(caseId: "V36")
-Passed Registries.Tests.ReferenceTests.Reference_covers_the_test_set
-Passed Registries.Tests.ReferenceTests.Value_estimate_matches_calculator(caseId: "V04")
-Passed Registries.Tests.ReferenceTests.Value_estimate_matches_calculator(caseId: "V05")
-Passed Registries.Tests.ReferenceTests.Value_estimate_matches_calculator(caseId: "V06")
-Passed Registries.Tests.ReferenceTests.Value_estimate_matches_calculator(caseId: "V08")
-Passed Registries.Tests.ReferenceTests.Value_estimate_matches_calculator(caseId: "V10")
-Passed Registries.Tests.ReferenceTests.Value_estimate_matches_calculator(caseId: "V14")
-Passed Registries.Tests.ReferenceTests.Value_estimate_matches_calculator(caseId: "V20")
-Passed Registries.Tests.ReferenceTests.Value_estimate_matches_calculator(caseId: "V21")
-Passed Registries.Tests.ReferenceTests.Value_estimate_matches_calculator(caseId: "V24")
-Passed Registries.Tests.ReferenceTests.Value_estimate_matches_calculator(caseId: "V25")
-Passed Registries.Tests.ReferenceTests.Value_estimate_matches_calculator(caseId: "V26")
-Passed Registries.Tests.ReferenceTests.Value_estimate_matches_calculator(caseId: "V28")
-Passed Registries.Tests.ReferenceTests.Value_estimate_matches_calculator(caseId: "V29")
-Passed Registries.Tests.ReferenceTests.Value_estimate_matches_calculator(caseId: "V36")
-Passed Registries.Tests.ReferenceTests.Verification_facts_match_calculator(caseId: "V01")
-Passed Registries.Tests.ReferenceTests.Verification_facts_match_calculator(caseId: "V02")
-Passed Registries.Tests.ReferenceTests.Verification_facts_match_calculator(caseId: "V03") [1 s]
-Passed Registries.Tests.ReferenceTests.Verification_facts_match_calculator(caseId: "V04")
-Passed Registries.Tests.ReferenceTests.Verification_facts_match_calculator(caseId: "V05")
-Passed Registries.Tests.ReferenceTests.Verification_facts_match_calculator(caseId: "V06")
-Passed Registries.Tests.ReferenceTests.Verification_facts_match_calculator(caseId: "V07")
-Passed Registries.Tests.ReferenceTests.Verification_facts_match_calculator(caseId: "V08")
-Passed Registries.Tests.ReferenceTests.Verification_facts_match_calculator(caseId: "V09")
-Passed Registries.Tests.ReferenceTests.Verification_facts_match_calculator(caseId: "V10")
-Passed Registries.Tests.ReferenceTests.Verification_facts_match_calculator(caseId: "V11")
-Passed Registries.Tests.ReferenceTests.Verification_facts_match_calculator(caseId: "V12")
-Passed Registries.Tests.ReferenceTests.Verification_facts_match_calculator(caseId: "V14")
-Passed Registries.Tests.ReferenceTests.Verification_facts_match_calculator(caseId: "V15")
-Passed Registries.Tests.ReferenceTests.Verification_facts_match_calculator(caseId: "V16")
-Passed Registries.Tests.ReferenceTests.Verification_facts_match_calculator(caseId: "V17")
-Passed Registries.Tests.ReferenceTests.Verification_facts_match_calculator(caseId: "V18")
-Passed Registries.Tests.ReferenceTests.Verification_facts_match_calculator(caseId: "V19")
-Passed Registries.Tests.ReferenceTests.Verification_facts_match_calculator(caseId: "V20")
-Passed Registries.Tests.ReferenceTests.Verification_facts_match_calculator(caseId: "V21")
-Passed Registries.Tests.ReferenceTests.Verification_facts_match_calculator(caseId: "V22")
-Passed Registries.Tests.ReferenceTests.Verification_facts_match_calculator(caseId: "V23")
-Passed Registries.Tests.ReferenceTests.Verification_facts_match_calculator(caseId: "V24")
-Passed Registries.Tests.ReferenceTests.Verification_facts_match_calculator(caseId: "V25")
-Passed Registries.Tests.ReferenceTests.Verification_facts_match_calculator(caseId: "V26")
-Passed Registries.Tests.ReferenceTests.Verification_facts_match_calculator(caseId: "V27")
-Passed Registries.Tests.ReferenceTests.Verification_facts_match_calculator(caseId: "V28")
-Passed Registries.Tests.ReferenceTests.Verification_facts_match_calculator(caseId: "V29")
-Passed Registries.Tests.ReferenceTests.Verification_facts_match_calculator(caseId: "V31")
-Passed Registries.Tests.ReferenceTests.Verification_facts_match_calculator(caseId: "V32")
-Passed Registries.Tests.ReferenceTests.Verification_facts_match_calculator(caseId: "V33")
-Passed Registries.Tests.ReferenceTests.Verification_facts_match_calculator(caseId: "V34")
-Passed Registries.Tests.ReferenceTests.Verification_facts_match_calculator(caseId: "V35")
-Passed Registries.Tests.ReferenceTests.Verification_facts_match_calculator(caseId: "V36")
-Passed Registries.Tests.RegistriesApiTests.Claims_history_requires_the_as_of_date
-Passed Registries.Tests.RegistriesApiTests.Health_endpoints_are_healthy(path: "/health/live")
+Passed Premium.Tests.PremiumApiTests.Missing_fields_return_validation_problem_listing_every_field
+Test Run Successful.
+Total tests: 81
+Passed: 81
 Passed Registries.Tests.RegistriesApiTests.Health_endpoints_are_healthy(path: "/health/ready")
+Passed Registries.Tests.RegistriesApiTests.Health_endpoints_are_healthy(path: "/health/live")
 Passed Registries.Tests.RegistriesApiTests.OpenApi_document_describes_all_endpoints
-Passed Registries.Tests.RegistriesApiTests.Simulated_unavailable_register_returns_503
-Passed Registries.Tests.RegistriesApiTests.Unknown_vehicle_returns_problem_details_404
-Passed Registries.Tests.RegistriesApiTests.Value_estimate_for_a_model_outside_the_catalog_returns_404
-Passed Registries.Tests.RegistriesApiTests.Value_estimate_returns_value_and_breakdown
-Passed Registries.Tests.RegistriesApiTests.Value_estimate_with_invalid_condition_or_negative_km_returns_400
-Passed Registries.Tests.RegistriesApiTests.Vehicle_is_found_by_registration(registration: "LJ 11-TAA") [1 s]
-Passed Registries.Tests.RegistriesApiTests.Vehicle_is_found_by_registration(registration: "lj 11-taa")
 Passed Registries.Tests.RegistriesApiTests.Vehicles_are_searched_by_vin
-Passed Registries.Tests.RegistriesApiTests.Verification_returns_facts_and_no_mismatches_for_a_clean_application
-Passed Registries.Tests.RegistriesApiTests.Verification_with_missing_fields_returns_400
-Passed Registries.Tests.ValueEstimatorTests.Age_factor_after_ten_years_decreases_to_a_floor(years: 10, expected: "0.24")
-Passed Registries.Tests.ValueEstimatorTests.Age_factor_after_ten_years_decreases_to_a_floor(years: 11, expected: "0.22")
-Passed Registries.Tests.ValueEstimatorTests.Age_factor_after_ten_years_decreases_to_a_floor(years: 17, expected: "0.10")
-Passed Registries.Tests.ValueEstimatorTests.Age_factor_after_ten_years_decreases_to_a_floor(years: 30, expected: "0.10")
-Passed Registries.Tests.ValueEstimatorTests.Km_factor_boundaries(km: 10000, years: 0, expected: "1.04")
-Passed Registries.Tests.ValueEstimatorTests.Km_factor_boundaries(km: 31500, years: 3, expected: "1.04")
-Passed Registries.Tests.ValueEstimatorTests.Km_factor_boundaries(km: 31501, years: 3, expected: "1.00")
-Passed Registries.Tests.ValueEstimatorTests.Km_factor_boundaries(km: 58500, years: 3, expected: "1.00")
-Passed Registries.Tests.ValueEstimatorTests.Km_factor_boundaries(km: 81000, years: 3, expected: "0.94")
-Passed Registries.Tests.ValueEstimatorTests.Km_factor_boundaries(km: 81001, years: 3, expected: "0.88")
-Passed Registries.Tests.ValueEstimatorTests.More_km_or_worse_condition_never_increases_the_value
-Passed Registries.Tests.ValueEstimatorTests.Unknown_condition_is_rejected
-Passed Registries.Tests.ValueEstimatorTests.Value_is_calculated_from_the_catalog_and_rounded_to_100(newPrice: 22000, firstRegistration: "2025-05-05", km: 14200, condition: "odlicno", expected: 17000)
-Passed Registries.Tests.ValueEstimatorTests.Value_is_calculated_from_the_catalog_and_rounded_to_100(newPrice: 30000, firstRegistration: "2013-04-04", km: 190500, condition: "slabse", expected: 5000)
-Passed Registries.Tests.ValueEstimatorTests.Value_is_calculated_from_the_catalog_and_rounded_to_100(newPrice: 32000, firstRegistration: "2023-03-14", km: 42300, condition: "dobro", expected: 18600)
-Passed Registries.Tests.ValueEstimatorTests.Value_is_calculated_from_the_catalog_and_rounded_to_100(newPrice: 36000, firstRegistration: "2020-05-20", km: 148000, condition: "dobro", expected: 13500)
-Passed Registries.Tests.VerificationServiceTests.Applicant_who_is_neither_owner_nor_user_is_not_eligible
-Passed Registries.Tests.VerificationServiceTests.Certificate_that_differs_from_the_claims_history(premiumClass: 4, claims5: 0, field: "certificate.premiumClass")
-Passed Registries.Tests.VerificationServiceTests.Certificate_that_differs_from_the_claims_history(premiumClass: 8, claims5: 1, field: "certificate.claims5Years")
-Passed Registries.Tests.VerificationServiceTests.Clean_application_matches_everything
-Passed Registries.Tests.VerificationServiceTests.Customer_without_claims_record_gets_the_starting_class
-Passed Registries.Tests.VerificationServiceTests.Different_vin_is_reported_with_both_values
-Passed Registries.Tests.VerificationServiceTests.Foreign_certificate_is_not_compared_but_marked
-Passed Registries.Tests.VerificationServiceTests.Registered_user_is_eligible
-Passed Registries.Tests.VerificationServiceTests.Registration_in_lower_case_with_spaces_is_found
-Passed Registries.Tests.VerificationServiceTests.Technical_data_mismatch(powerKw: 55, firstRegistration: "2020-06-10", field: "firstRegistration")
-Passed Registries.Tests.VerificationServiceTests.Technical_data_mismatch(powerKw: 81, firstRegistration: "2019-06-10", field: "powerKw")
-Passed Registries.Tests.VerificationServiceTests.Unknown_registration_and_unknown_vin_has_no_register_value
-Passed Registries.Tests.VerificationServiceTests.Unknown_registration_reports_where_the_vin_is_registered
-
+Passed Registries.Tests.RegistriesApiTests.Api_reference_page_is_served
+Passed Registries.Tests.RegistriesApiTests.Value_estimate_with_invalid_condition_or_negative_km_returns_400
+Passed Registries.Tests.RegistriesApiTests.Simulated_unavailable_register_returns_503
+Passed Registries.Tests.RegistriesApiTests.Value_estimate_for_a_model_outside_the_catalog_returns_404
+Passed Registries.Tests.RegistriesApiTests.Claims_history_requires_the_as_of_date
 Test Run Successful.
-Total tests: 134
-Passed: 134
-Test Run Successful.
-Total tests: 78
-Passed: 78
+Total tests: 137
+Passed: 137

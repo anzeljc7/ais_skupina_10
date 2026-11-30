@@ -22,7 +22,7 @@ docker compose ps        # oba vsebnika »healthy«
 
 ## API
 
-Celoten opis je v OpenAPI: `GET /openapi/v1.json`. Zdravje: `GET /health/live`, `GET /health/ready`. Napake so v obliki ProblemDetails (RFC 9457); validacijske napake (400) naštejejo vsa napačna polja.
+Interaktivna dokumentacija (Scalar) je na korenu storitve: <http://localhost:8081> (Registries) in <http://localhost:8082> (Premium); `/` preusmeri na `/scalar/v1`. Tam so vsi endpointi s shemami zahtevkov in odzivov, primeri klicev (npr. `curl`) in gumb za poskusni klic. Dokument OpenAPI, iz katerega se stran zgradi: `GET /openapi/v1.json`. Zdravje: `GET /health/live`, `GET /health/ready`. Napake so v obliki ProblemDetails (RFC 9457); validacijske napake (400) naštejejo vsa napačna polja.
 
 ### Registries (`http://localhost:8081`)
 

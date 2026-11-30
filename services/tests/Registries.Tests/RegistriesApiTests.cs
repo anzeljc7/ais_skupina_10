@@ -148,4 +148,34 @@ public class RegistriesApiTests(WebApplicationFactory<Program> factory) : IClass
             Assert.Contains(path, document, StringComparison.Ordinal);
         }
     }
+
+    [Fact]
+    public async Task OpenApi_document_has_title_and_description()
+    {
+        var document = (await _client.GetFromJsonAsync<JsonNode>("/openapi/v1.json", Ct))!;
+
+        Assert.Equal("Registries API", (string?)document["info"]!["title"]);
+        Assert.False(string.IsNullOrWhiteSpace((string?)document["info"]!["description"]));
+    }
+
+    [Fact]
+    public async Task Api_reference_page_is_served()
+    {
+        var response = await _client.GetAsync("/scalar/v1", Ct);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("text/html", response.Content.Headers.ContentType?.MediaType);
+        Assert.Contains("Registries API", await response.Content.ReadAsStringAsync(Ct), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Root_redirects_to_api_reference()
+    {
+        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+
+        var response = await client.GetAsync("/", Ct);
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Equal("/scalar/v1", response.Headers.Location?.OriginalString);
+    }
 }

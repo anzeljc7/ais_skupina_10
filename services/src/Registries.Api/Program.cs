@@ -18,7 +18,7 @@ builder.Services.AddSingleton<IRegistryRepository, JsonRegistryRepository>();
 builder.Services.AddSingleton<FailureSimulator>();
 builder.Services.AddSingleton<VerificationService>();
 
-builder.Services.AddOpenApi();
+builder.Services.AddApiDocs();
 builder.Services.AddProblemDetails();
 builder.Services.AddHealthChecks().AddCheck<RegistryHealthCheck>("registries");
 
@@ -27,7 +27,7 @@ var app = builder.Build();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 
-app.MapOpenApi();
+app.MapApiDocs();
 app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false });
 app.MapHealthChecks("/health/ready");
 app.MapRegistryEndpoints();

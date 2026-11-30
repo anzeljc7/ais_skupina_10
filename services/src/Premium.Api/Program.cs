@@ -9,7 +9,7 @@ if (args.Contains("--health-check"))
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddOpenApi();
+builder.Services.AddApiDocs();
 builder.Services.AddProblemDetails();
 builder.Services.AddHealthChecks();
 
@@ -18,7 +18,7 @@ var app = builder.Build();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 
-app.MapOpenApi();
+app.MapApiDocs();
 app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false });
 app.MapHealthChecks("/health/ready");
 app.MapPremiumEndpoints();
