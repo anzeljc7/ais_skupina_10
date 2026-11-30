@@ -6,10 +6,12 @@ Komponente, ki jih ne pišemo sami, ampak jih samo nastavimo. Zaženejo se z `do
 | --- | --- | --- |
 | `postgres/` | PostgreSQL 18, ena instanca, za vsako komponento svoja baza in prijavna vloga | 5433 (samo `127.0.0.1`) |
 | `keycloak/` | Keycloak 26 v optimiziranem (produkcijskem) načinu, realm `ais10`, podatki v PostgreSQL | 8180 |
+| `camunda/` | Camunda 8.10 (Zeebe, Operate, Tasklist v enem vsebniku), Connectors, samodejna namestitev modelov | 8080 |
 
 ```bash
-docker compose up --build -d --wait postgres keycloak
+docker compose up --build -d --wait
 bash infra/keycloak/smoke-test.sh
+python infra/camunda/smoke_test.py
 ```
 
 Gesla in skrivnosti imajo v `docker-compose.yml` razvojne privzete vrednosti. Za drugačne vrednosti kopiraj `.env.example` v `.env` (`.env` je v `.gitignore`).
@@ -56,3 +58,18 @@ Izdajatelj (`iss`) je vedno `http://localhost:8180/realms/ais10`, ker je tako na
 - `ValidIssuer = http://localhost:8180/realms/ais10`
 
 Zdravje je na upravljalskem portu 9000 (`/health/ready`), ki ni izpostavljen gostitelju. Metrike so na `/metrics`.
+
+## Camunda
+
+| Vsebnik | Vloga |
+| --- | --- |
+| `camunda` | Zeebe (izvajanje procesa), Operate (nadzor instanc), Tasklist (naloge tehnika) in REST API `/v2` |
+| `connectors` | izvaja konektorje v modelih, npr. klice REST do storitev .NET |
+| `camunda-deploy` | enkraten vsebnik: ob vsakem `up` namesti modele iz mape `camunda/` (`camunda/deploy.sh`) in se ustavi |
+
+- **Operate:** <http://localhost:8080/operate>, **Tasklist:** <http://localhost:8080/tasklist>. Uporabnika: `admin` / `CAMUNDA_ADMIN_PASSWORD` (privzeto `admin-dev`) in `tehnik1` / `TEST_USER_PASSWORD` (privzeto `geslo-dev`). Nastavitve so v `camunda/application.yaml`.
+- **Prijava** je vgrajena (basic). Povezava z realmom `ais10` prek OIDC je odprta odločitev.
+- **REST API** (`http://localhost:8080/v2`) je brez prijave (`unprotectedApi: true`), da lahko skripte in testi nameščajo modele in zaganjajo instance. To velja samo za lokalno okolje.
+- **Podatki:** stanje Zeebe (nameščeni modeli, instance v teku, časovniki, odprte naloge) je v volumnu `camunda-data`, zgodovina za Operate in Tasklist pa v bazi `camunda` v PostgreSQL. Elasticsearch ni potreben.
+- **Modeli** so v mapi [`camunda/`](../camunda/README.md) v korenu repozitorija. Vir resnice je git; po `down -v` se ob naslednjem `up` namestijo znova.
+- Baza `camunda` se ustvari v `postgres/initdb/`, torej samo na praznem volumnu. Če imaš PostgreSQL iz časa pred Camundo, poženi enkrat `docker compose down -v`.

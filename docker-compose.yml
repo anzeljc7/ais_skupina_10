@@ -4,6 +4,7 @@
 # Premium:    http://localhost:8082  (OpenAPI: /openapi/v1.json)
 # Keycloak:   http://localhost:8180  (realm ais10, admin console: /admin)
 # PostgreSQL: localhost:5433         (one database and login role per component)
+# Camunda:    http://localhost:8080  (Operate: /operate, Tasklist: /tasklist, REST API: /v2)
 #
 # Passwords and secrets have development defaults below; override them in .env (see .env.example).
 
@@ -44,6 +45,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres-dev}
       # read by infra/postgres/initdb/01-create-databases.sh
       KEYCLOAK_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:-keycloak-dev}
+      CAMUNDA_DB_PASSWORD: ${CAMUNDA_DB_PASSWORD:-camunda-dev}
     volumes:
       - postgres-data:/var/lib/postgresql
       - ./infra/postgres/initdb:/docker-entrypoint-initdb.d:ro
@@ -88,5 +90,63 @@ services:
       retries: 12
     restart: unless-stopped
 
+  # Zeebe + Operate + Tasklist in one container; history in PostgreSQL (database camunda)
+  camunda:
+    image: camunda/camunda:8.10.9
+    ports:
+      - "8080:8080"
+    environment:
+      CAMUNDA_DB_PASSWORD: ${CAMUNDA_DB_PASSWORD:-camunda-dev}
+      CAMUNDA_ADMIN_PASSWORD: ${CAMUNDA_ADMIN_PASSWORD:-admin-dev}
+      TEST_USER_PASSWORD: ${TEST_USER_PASSWORD:-geslo-dev}
+    volumes:
+      # Zeebe state: deployed models, running instances, timers, open user tasks
+      - camunda-data:/usr/local/camunda/data
+      - ./infra/camunda/application.yaml:/usr/local/camunda/config/application.yaml:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    mem_limit: 2g
+    healthcheck:
+      # readiness is on the management port 9600; /bin/sh in this image has no /dev/tcp, so run bash
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/9600 && printf 'GET /actuator/health/readiness HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && head -n 1 <&3 | grep -q ' 200 '"]
+      interval: 5s
+      timeout: 5s
+      start_period: 60s
+      retries: 30
+    restart: unless-stopped
+
+  # executes connector tasks in the models, e.g. REST calls to the .NET services
+  connectors:
+    image: camunda/connectors-bundle:8.10.5
+    environment:
+      CAMUNDA_CLIENT_MODE: self-managed
+      CAMUNDA_CLIENT_GRPC_ADDRESS: http://camunda:26500
+      CAMUNDA_CLIENT_REST_ADDRESS: http://camunda:8080
+    depends_on:
+      camunda:
+        condition: service_healthy
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://localhost:8080/actuator/health/readiness"]
+      interval: 10s
+      timeout: 5s
+      start_period: 60s
+      retries: 12
+    restart: unless-stopped
+
+  # one-shot: deploys camunda/*.bpmn, *.dmn and forms on every `up`; unchanged models keep their version
+  camunda-deploy:
+    image: curlimages/curl:8.11.1
+    entrypoint: ["sh", "/deploy.sh"]
+    volumes:
+      - ./camunda:/models:ro
+      - ./infra/camunda/deploy.sh:/deploy.sh:ro
+    depends_on:
+      camunda:
+        condition: service_healthy
+    restart: "no"
+
 volumes:
   postgres-data:
+  camunda-data:

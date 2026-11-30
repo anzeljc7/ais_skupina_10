@@ -1,6 +1,6 @@
 # Mikrostoritve zavarovalnice (.NET)
 
-Dve storitvi, ki sta v dokumentu »Konkretizacija problema, ciljev in tehničnih zahtev« (razdelek 6.1) navedeni kot izvedeni:
+Dve storitvi, ki sta v dokumentu [»Konkretizacija problema, ciljev in tehničnih zahtev«](../docs/documents/konkretizacija.md) (razdelek 6.1) navedeni kot izvedeni:
 
 | Storitev | Vloga v procesu TO-BE | Podatki | Port (Compose) |
 | --- | --- | --- | --- |

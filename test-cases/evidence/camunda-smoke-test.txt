@@ -1,0 +1,11 @@
+# python infra/camunda/smoke_test.py (2026-11-30)
+ok   cluster: topology responds with at least one broker
+ok   model: process 'underwriting' is deployed
+ok   start: message application-received is accepted
+ok   start: one instance per application, a duplicate submission is ignored
+ok   flow: instance waits at the first task (T_spis, job type create-application)
+ok   cleanup: test instance is cancelled
+ok   ui: /operate responds
+ok   ui: /tasklist responds
+
+All checks passed.

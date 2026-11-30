@@ -4,11 +4,12 @@ Digitalna transformacija sklepanja avtomobilskega zavarovanja (AO in kasko) z ag
 
 | Mapa | Vsebina |
 | --- | --- |
-| `docs/` | prijava teme, modela BPMN AS-IS in TO-BE |
+| `docs/` | prijava teme, konkretizacija problema, ciljev in tehničnih zahtev, modela BPMN AS-IS in TO-BE |
 | `test-cases/` | kalkulator pričakovanih rezultatov (Python, paket `underwriting`), testna zbirka 36 vlog, podatki simuliranih registrov, dokazi |
 | `test-documents/` | dokumenti strank za 36 vlog (`development/` in `held-out/`) |
 | `services/` | mikrostoritve .NET: `Registries.Api` (simulirani registri in preverba podatkov) in `Premium.Api` (izračun premije); glej [services/README.md](services/README.md) |
-| `infra/` | infrastruktura: PostgreSQL in Keycloak (realm `ais10`, vloge `stranka`, `tehnik`, `agent`); glej [infra/README.md](infra/README.md) |
+| `camunda/` | izvedljiv model procesa TO-BE (BPMN), pozneje tabeli DMN in obrazec tehnika; glej [camunda/README.md](camunda/README.md) |
+| `infra/` | infrastruktura: PostgreSQL, Camunda in Keycloak (realm `ais10`, vloge `stranka`, `tehnik`, `agent`); glej [infra/README.md](infra/README.md) |
 
 ## Hitri zagon
 
@@ -18,8 +19,9 @@ cd test-cases/calculator && python -m pytest -q && cd ../..
 
 # mikrostoritve: testi in vsebniki
 dotnet test services/Insurance.slnx
-docker compose up --build -d --wait   # Registries :8081, Premium :8082, Keycloak :8180, PostgreSQL :5433
+docker compose up --build -d --wait   # Registries :8081, Premium :8082, Keycloak :8180, PostgreSQL :5433, Camunda :8080
 bash infra/keycloak/smoke-test.sh     # realm ais10: žetoni, vloge, odjemalci
+python infra/camunda/smoke_test.py    # Camunda: model nameščen, vloga zažene instanco
 ```
 
 CI (`.github/workflows/ci.yml`) ob vsakem pushu požene pytest, preveri, da je referenca za storitve aktualna, požene `dotnet test`, zgradi slike Docker ter zažene Keycloak in PostgreSQL in nad njima požene smoke test.

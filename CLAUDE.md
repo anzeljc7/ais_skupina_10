@@ -6,7 +6,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 University project (AIS, group 10): agent-supported underwriting of motor insurance (AO = MTPL, kasko = casco), from application to offer.
 
-- Process model: `docs/bpmn/sklepanje-TO-BE.bpmn`
+- Requirements (process steps and exceptions, DMN flags, components, technologies, evaluation plan): `docs/documents/konkretizacija.md`. It is the specification; check it before designing a component.
+- Process model (executable, process id `underwriting`): `camunda/sklepanje-TO-BE.bpmn`; job types, messages and routing variables in `camunda/README.md`
 - Target architecture: `docs/diagrams/architecture.png`
 - Built so far: `Registries.Api`, `Premium.Api`, PostgreSQL, Keycloak
 
@@ -36,8 +37,9 @@ University project (AIS, group 10): agent-supported underwriting of motor insura
 | `test-cases/calculator/` | Python reference implementation (package `underwriting`): rules, tariff, registries |
 | `test-cases/data/` | 36 test applications, simulated registry data, `service_reference.json` |
 | `services/` | .NET 11 solution `Insurance.slnx` (`src/`, `tests/`, central package management) |
-| `infra/` | PostgreSQL and Keycloak configuration |
-| `docs/` | topic proposal, BPMN models, architecture diagram |
+| `camunda/` | executable models (BPMN, later DMN and forms), deployed on every `docker compose up` |
+| `infra/` | PostgreSQL, Keycloak and Camunda configuration |
+| `docs/` | topic proposal, requirements (`documents/konkretizacija.md`), BPMN models, architecture diagram |
 
 ## Commands
 
@@ -61,14 +63,15 @@ dotnet test services/Insurance.slnx --filter "FullyQualifiedName~VerificationSer
 **Containers**
 
 ```bash
-docker compose up --build -d --wait   # Registries :8081, Premium :8082, Keycloak :8180, PostgreSQL :5433
+docker compose up --build -d --wait   # Registries :8081, Premium :8082, Keycloak :8180, PostgreSQL :5433, Camunda :8080
 bash infra/keycloak/smoke-test.sh     # realm ais10 checks
+python infra/camunda/smoke_test.py    # Camunda: model deployed, application starts one instance
 docker compose down -v                # wipes Postgres; re-runs DB init and realm import
 ```
 
 Always use `--build`: without it compose reuses the existing image and runs stale code. After changing `infra/keycloak/realm/` or `infra/postgres/initdb/`, run `docker compose down -v` first; both run only on an empty database.
 
-CI (`.github/workflows/ci.yml`) runs pytest, `export_reference.py --check`, `dotnet test`, `docker compose build` and the Keycloak smoke test.
+CI (`.github/workflows/ci.yml`) runs pytest, `export_reference.py --check`, `dotnet test`, `docker compose build` and the Keycloak and Camunda smoke tests.
 
 ## Invariants to respect when changing code
 

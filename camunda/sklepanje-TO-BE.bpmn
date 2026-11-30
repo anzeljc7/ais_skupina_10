@@ -1,8 +1,19 @@
 <?xml version='1.0' encoding='UTF-8'?>
-<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:bioc="http://bpmn.io/schema/bpmn/biocolor/1.0" xmlns:color="http://www.omg.org/spec/BPMN/non-normative/color/1.0" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_tobe" targetNamespace="http://example.org/ais/skupina10" modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.9.0">
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:bioc="http://bpmn.io/schema/bpmn/biocolor/1.0" xmlns:color="http://www.omg.org/spec/BPMN/non-normative/color/1.0" xmlns:modeler="http://camunda.org/schema/modeler/1.0" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" id="Definitions_tobe" targetNamespace="http://example.org/ais/skupina10" modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.10.0">
+  <bpmn:message id="Msg_application_received" name="application-received"/>
+  <bpmn:message id="Msg_supplement_received" name="supplement-received">
+    <bpmn:extensionElements>
+      <zeebe:subscription correlationKey="=applicationId"/>
+    </bpmn:extensionElements>
+  </bpmn:message>
+  <bpmn:message id="Msg_offer_accepted" name="offer-accepted">
+    <bpmn:extensionElements>
+      <zeebe:subscription correlationKey="=applicationId"/>
+    </bpmn:extensionElements>
+  </bpmn:message>
   <bpmn:collaboration id="Collaboration_tobe">
     <bpmn:participant id="P_stranka" name="Stranka"/>
-    <bpmn:participant id="P_zav" name="Zavarovalnica" processRef="Process_tobe"/>
+    <bpmn:participant id="P_zav" name="Zavarovalnica" processRef="underwriting"/>
     <bpmn:messageFlow id="Msg_27" name="vloga s prilogami" sourceRef="P_stranka" targetRef="Start"/>
     <bpmn:messageFlow id="Msg_28" name="zahteva za dopolnitev" sourceRef="S_dop" targetRef="P_stranka"/>
     <bpmn:messageFlow id="Msg_29" name="dopolnitev" sourceRef="P_stranka" targetRef="R_dop"/>
@@ -11,7 +22,7 @@
     <bpmn:messageFlow id="Msg_41" name="sprejem ponudbe" sourceRef="P_stranka" targetRef="I_sprejem"/>
     <bpmn:messageFlow id="Msg_42" name="polica" sourceRef="E_sklenjeno" targetRef="P_stranka"/>
   </bpmn:collaboration>
-  <bpmn:process id="Process_tobe" name="Sklepanje AO in kaska – prenovljeni proces (TO-BE)" isExecutable="false">
+  <bpmn:process id="underwriting" name="Sklepanje AO in kaska – prenovljeni proces (TO-BE)" isExecutable="true">
     <bpmn:laneSet id="LaneSet_tobe">
       <bpmn:lane id="L_auto" name="Samodejni koraki procesa (storitve, pravila, agenti)">
         <bpmn:flowNodeRef>Start</bpmn:flowNodeRef>
@@ -55,9 +66,12 @@
     </bpmn:laneSet>
     <bpmn:startEvent id="Start" name="Vloga prejeta">
       <bpmn:outgoing>Flow_1</bpmn:outgoing>
-      <bpmn:messageEventDefinition id="Start_def"/>
+      <bpmn:messageEventDefinition id="Start_def" messageRef="Msg_application_received"/>
     </bpmn:startEvent>
     <bpmn:serviceTask id="T_spis" name="Ustvari spis&#10;vloge">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="create-application" retries="3"/>
+      </bpmn:extensionElements>
       <bpmn:incoming>Flow_1</bpmn:incoming>
       <bpmn:outgoing>Flow_2</bpmn:outgoing>
     </bpmn:serviceTask>
@@ -67,10 +81,13 @@
       <bpmn:outgoing>Flow_31</bpmn:outgoing>
     </bpmn:exclusiveGateway>
     <bpmn:serviceTask id="A_sprejem" name="AGENT&#10;Izlušči podatke,&#10;ugotovi manjkajoče">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="agent-intake" retries="3"/>
+      </bpmn:extensionElements>
       <bpmn:incoming>Flow_31</bpmn:incoming>
       <bpmn:outgoing>Flow_3</bpmn:outgoing>
     </bpmn:serviceTask>
-    <bpmn:exclusiveGateway id="G_dop" name="Dopolnitev potrebna?">
+    <bpmn:exclusiveGateway id="G_dop" name="Dopolnitev potrebna?" default="Flow_4">
       <bpmn:incoming>Flow_3</bpmn:incoming>
       <bpmn:outgoing>Flow_4</bpmn:outgoing>
       <bpmn:outgoing>Flow_5</bpmn:outgoing>
@@ -81,10 +98,16 @@
       <bpmn:outgoing>Flow_32</bpmn:outgoing>
     </bpmn:exclusiveGateway>
     <bpmn:sendTask id="S_dop" name="Pošlji zahtevo&#10;za dopolnitev">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="request-supplement" retries="3"/>
+        <zeebe:ioMapping>
+          <zeebe:output source="=if supplementRound = null then 1 else supplementRound + 1" target="supplementRound"/>
+        </zeebe:ioMapping>
+      </bpmn:extensionElements>
       <bpmn:incoming>Flow_32</bpmn:incoming>
       <bpmn:outgoing>Flow_6</bpmn:outgoing>
     </bpmn:sendTask>
-    <bpmn:receiveTask id="R_dop" name="Počakaj na&#10;dopolnitev">
+    <bpmn:receiveTask id="R_dop" name="Počakaj na&#10;dopolnitev" messageRef="Msg_supplement_received">
       <bpmn:incoming>Flow_6</bpmn:incoming>
       <bpmn:outgoing>Flow_7</bpmn:outgoing>
     </bpmn:receiveTask>
@@ -102,15 +125,21 @@
       <bpmn:linkEventDefinition id="LC_dop_def" name="Dopolnitev"/>
     </bpmn:intermediateCatchEvent>
     <bpmn:serviceTask id="T_preveri" name="Preveri podatke,&#10;zaznaj neskladja">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="verify-application" retries="3"/>
+      </bpmn:extensionElements>
       <bpmn:incoming>Flow_4</bpmn:incoming>
       <bpmn:outgoing>Flow_10</bpmn:outgoing>
     </bpmn:serviceTask>
-    <bpmn:exclusiveGateway id="G_kasko" name="Kasko?">
+    <bpmn:exclusiveGateway id="G_kasko" name="Kasko?" default="Flow_13">
       <bpmn:incoming>Flow_10</bpmn:incoming>
       <bpmn:outgoing>Flow_11</bpmn:outgoing>
       <bpmn:outgoing>Flow_13</bpmn:outgoing>
     </bpmn:exclusiveGateway>
     <bpmn:serviceTask id="A_ocena" name="AGENT&#10;Oceni vozilo&#10;na podlagi fotografij">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="agent-vehicle-assessment" retries="3"/>
+      </bpmn:extensionElements>
       <bpmn:incoming>Flow_11</bpmn:incoming>
       <bpmn:outgoing>Flow_12</bpmn:outgoing>
     </bpmn:serviceTask>
@@ -120,10 +149,17 @@
       <bpmn:outgoing>Flow_14</bpmn:outgoing>
     </bpmn:exclusiveGateway>
     <bpmn:businessRuleTask id="D_pot" name="Določi zastavice&#10;in pot">
+      <bpmn:extensionElements>
+        <zeebe:calledDecision decisionId="route" resultVariable="routing"/>
+        <zeebe:ioMapping>
+          <zeebe:output source="=routing.flags" target="flags"/>
+          <zeebe:output source="=routing.route" target="route"/>
+        </zeebe:ioMapping>
+      </bpmn:extensionElements>
       <bpmn:incoming>Flow_14</bpmn:incoming>
       <bpmn:outgoing>Flow_15</bpmn:outgoing>
     </bpmn:businessRuleTask>
-    <bpmn:exclusiveGateway id="G_zast" name="Zastavice?">
+    <bpmn:exclusiveGateway id="G_zast" name="Zastavice?" default="Flow_16">
       <bpmn:incoming>Flow_15</bpmn:incoming>
       <bpmn:outgoing>Flow_16</bpmn:outgoing>
       <bpmn:outgoing>Flow_17</bpmn:outgoing>
@@ -134,18 +170,30 @@
       <bpmn:outgoing>Flow_33</bpmn:outgoing>
     </bpmn:exclusiveGateway>
     <bpmn:serviceTask id="T_premija" name="Izračunaj&#10;premijo">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="calculate-premium" retries="3"/>
+      </bpmn:extensionElements>
       <bpmn:incoming>Flow_33</bpmn:incoming>
       <bpmn:outgoing>Flow_18</bpmn:outgoing>
     </bpmn:serviceTask>
     <bpmn:serviceTask id="A_utemelji" name="AGENT&#10;Utemelji&#10;ponudbo">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="agent-offer-justification" retries="3"/>
+      </bpmn:extensionElements>
       <bpmn:incoming>Flow_18</bpmn:incoming>
       <bpmn:outgoing>Flow_19</bpmn:outgoing>
     </bpmn:serviceTask>
     <bpmn:serviceTask id="T_ponudba" name="Sestavi in&#10;preveri ponudbo">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="create-offer" retries="3"/>
+      </bpmn:extensionElements>
       <bpmn:incoming>Flow_19</bpmn:incoming>
       <bpmn:outgoing>Flow_20</bpmn:outgoing>
     </bpmn:serviceTask>
     <bpmn:intermediateThrowEvent id="I_ponudba" name="Ponudba poslana">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="send-offer" retries="3"/>
+      </bpmn:extensionElements>
       <bpmn:incoming>Flow_20</bpmn:incoming>
       <bpmn:outgoing>Flow_34</bpmn:outgoing>
       <bpmn:messageEventDefinition id="I_ponudba_def"/>
@@ -158,13 +206,19 @@
     <bpmn:intermediateCatchEvent id="I_sprejem" name="Ponudba sprejeta">
       <bpmn:incoming>Flow_35</bpmn:incoming>
       <bpmn:outgoing>Flow_36</bpmn:outgoing>
-      <bpmn:messageEventDefinition id="I_sprejem_def"/>
+      <bpmn:messageEventDefinition id="I_sprejem_def" messageRef="Msg_offer_accepted"/>
     </bpmn:intermediateCatchEvent>
     <bpmn:serviceTask id="T_polica" name="Izdaj&#10;polico">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="issue-policy" retries="3"/>
+      </bpmn:extensionElements>
       <bpmn:incoming>Flow_36</bpmn:incoming>
       <bpmn:outgoing>Flow_37</bpmn:outgoing>
     </bpmn:serviceTask>
     <bpmn:endEvent id="E_sklenjeno" name="Zavarovanje sklenjeno">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="send-policy" retries="3"/>
+      </bpmn:extensionElements>
       <bpmn:incoming>Flow_37</bpmn:incoming>
       <bpmn:messageEventDefinition id="E_sklenjeno_def"/>
     </bpmn:endEvent>
@@ -179,6 +233,10 @@
       <bpmn:incoming>Flow_39</bpmn:incoming>
     </bpmn:endEvent>
     <bpmn:userTask id="U_pregled" name="Preglej primer&#10;in odloči">
+      <bpmn:extensionElements>
+        <zeebe:userTask/>
+        <zeebe:assignmentDefinition candidateGroups="tehnik"/>
+      </bpmn:extensionElements>
       <bpmn:incoming>Flow_17</bpmn:incoming>
       <bpmn:outgoing>Flow_21</bpmn:outgoing>
     </bpmn:userTask>
@@ -189,6 +247,9 @@
       <bpmn:outgoing>Flow_25</bpmn:outgoing>
     </bpmn:exclusiveGateway>
     <bpmn:sendTask id="S_zavrni" name="Obvesti stranko&#10;o zavrnitvi">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="notify-rejection" retries="3"/>
+      </bpmn:extensionElements>
       <bpmn:incoming>Flow_23</bpmn:incoming>
       <bpmn:outgoing>Flow_24</bpmn:outgoing>
     </bpmn:sendTask>
@@ -206,6 +267,9 @@
       </bpmn:timerEventDefinition>
     </bpmn:boundaryEvent>
     <bpmn:endEvent id="E_vodja" name="Opozorilo vodji">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="notify-manager" retries="3"/>
+      </bpmn:extensionElements>
       <bpmn:incoming>Flow_26</bpmn:incoming>
       <bpmn:messageEventDefinition id="E_vodja_def"/>
     </bpmn:endEvent>
@@ -214,20 +278,26 @@
     <bpmn:sequenceFlow id="Flow_31" sourceRef="G_zdruzi_sprejem" targetRef="A_sprejem"/>
     <bpmn:sequenceFlow id="Flow_3" sourceRef="A_sprejem" targetRef="G_dop"/>
     <bpmn:sequenceFlow id="Flow_4" name="ne" sourceRef="G_dop" targetRef="T_preveri"/>
-    <bpmn:sequenceFlow id="Flow_5" name="da (krog ≤ 3)" sourceRef="G_dop" targetRef="G_zdruzi_dop"/>
+    <bpmn:sequenceFlow id="Flow_5" name="da (krog ≤ 3)" sourceRef="G_dop" targetRef="G_zdruzi_dop">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=count(missing) &gt; 0 and (if supplementRound = null then 0 else supplementRound) &lt; 3</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="Flow_32" sourceRef="G_zdruzi_dop" targetRef="S_dop"/>
     <bpmn:sequenceFlow id="Flow_6" sourceRef="S_dop" targetRef="R_dop"/>
     <bpmn:sequenceFlow id="Flow_7" sourceRef="R_dop" targetRef="G_zdruzi_sprejem"/>
     <bpmn:sequenceFlow id="Flow_8" sourceRef="B_7dni" targetRef="E_zaprta"/>
     <bpmn:sequenceFlow id="Flow_9" sourceRef="LC_dop" targetRef="G_zdruzi_dop"/>
     <bpmn:sequenceFlow id="Flow_10" sourceRef="T_preveri" targetRef="G_kasko"/>
-    <bpmn:sequenceFlow id="Flow_11" name="da" sourceRef="G_kasko" targetRef="A_ocena"/>
+    <bpmn:sequenceFlow id="Flow_11" name="da" sourceRef="G_kasko" targetRef="A_ocena">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=application.insurance.type = "AO+KASKO"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="Flow_12" sourceRef="A_ocena" targetRef="G_zdruzi"/>
     <bpmn:sequenceFlow id="Flow_13" name="ne" sourceRef="G_kasko" targetRef="G_zdruzi"/>
     <bpmn:sequenceFlow id="Flow_14" sourceRef="G_zdruzi" targetRef="D_pot"/>
     <bpmn:sequenceFlow id="Flow_15" sourceRef="D_pot" targetRef="G_zast"/>
     <bpmn:sequenceFlow id="Flow_16" name="ne · SAMODEJNO" sourceRef="G_zast" targetRef="G_zdruzi_premija"/>
-    <bpmn:sequenceFlow id="Flow_17" name="da · PREGLED" sourceRef="G_zast" targetRef="U_pregled"/>
+    <bpmn:sequenceFlow id="Flow_17" name="da · PREGLED" sourceRef="G_zast" targetRef="U_pregled">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=route = "PREGLED"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="Flow_33" sourceRef="G_zdruzi_premija" targetRef="T_premija"/>
     <bpmn:sequenceFlow id="Flow_18" sourceRef="T_premija" targetRef="A_utemelji"/>
     <bpmn:sequenceFlow id="Flow_19" sourceRef="A_utemelji" targetRef="T_ponudba"/>
@@ -239,10 +309,16 @@
     <bpmn:sequenceFlow id="Flow_38" sourceRef="G_odziv" targetRef="I_potek"/>
     <bpmn:sequenceFlow id="Flow_39" sourceRef="I_potek" targetRef="E_potekla"/>
     <bpmn:sequenceFlow id="Flow_21" sourceRef="U_pregled" targetRef="G_odl"/>
-    <bpmn:sequenceFlow id="Flow_22" name="potrdi ali samo AO" sourceRef="G_odl" targetRef="G_zdruzi_premija"/>
-    <bpmn:sequenceFlow id="Flow_23" name="zavrni neveljavno vlogo" sourceRef="G_odl" targetRef="S_zavrni"/>
+    <bpmn:sequenceFlow id="Flow_22" name="potrdi ali samo AO" sourceRef="G_odl" targetRef="G_zdruzi_premija">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=list contains(["potrdi", "brez_kaska"], review.decision)</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_23" name="zavrni neveljavno vlogo" sourceRef="G_odl" targetRef="S_zavrni">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=review.decision = "zavrni_neveljavno"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="Flow_24" sourceRef="S_zavrni" targetRef="E_zavrnjena"/>
-    <bpmn:sequenceFlow id="Flow_25" name="zahtevaj dopolnitev" sourceRef="G_odl" targetRef="LT_dop"/>
+    <bpmn:sequenceFlow id="Flow_25" name="zahtevaj dopolnitev" sourceRef="G_odl" targetRef="LT_dop">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=review.decision = "zahtevaj_dopolnitev"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="Flow_26" sourceRef="B_24h" targetRef="E_vodja"/>
     <bpmn:textAnnotation id="N_s1">
       <bpmn:text>Izjema brez simbola: če agent ali orodje ne uspe (izčrpani poskusi, prekoračen proračun), vloga dobi zastavico S1 in gre v pregled.</bpmn:text>
