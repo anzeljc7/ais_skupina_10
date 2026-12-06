@@ -11,6 +11,7 @@
       <zeebe:subscription correlationKey="=applicationId"/>
     </bpmn:extensionElements>
   </bpmn:message>
+  <bpmn:error id="Error_registry_unavailable" name="Register ni dosegljiv" errorCode="REGISTRY_UNAVAILABLE"/>
   <bpmn:collaboration id="Collaboration_tobe">
     <bpmn:participant id="P_stranka" name="Stranka"/>
     <bpmn:participant id="P_zav" name="Zavarovalnica" processRef="underwriting"/>
@@ -37,6 +38,7 @@
         <bpmn:flowNodeRef>E_zaprta</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>LC_dop</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>T_preveri</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>B_register</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>G_kasko</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>A_ocena</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>G_zdruzi</bpmn:flowNodeRef>
@@ -126,13 +128,38 @@
     </bpmn:intermediateCatchEvent>
     <bpmn:serviceTask id="T_preveri" name="Preveri podatke,&#10;zaznaj neskladja">
       <bpmn:extensionElements>
-        <zeebe:taskDefinition type="verify-application" retries="3"/>
+        <zeebe:taskDefinition type="io.camunda:http-json:1" retries="3"/>
+        <zeebe:ioMapping>
+          <zeebe:input source="noAuth" target="authentication.type"/>
+          <zeebe:input source="POST" target="method"/>
+          <zeebe:input source="http://registries:8080/api/v1/verifications" target="url"/>
+          <zeebe:input source="={&quot;Content-Type&quot;: &quot;application/json&quot;}" target="headers"/>
+          <zeebe:input source="={applicationDate: application.applicationDate, customer: {id: application.customer.id}, vehicle: {registration: application.vehicle.registration, vin: application.vehicle.vin, powerKw: application.vehicle.powerKw, firstRegistration: application.vehicle.firstRegistration}, certificate: application.certificate}" target="body"/>
+          <zeebe:input source="10" target="connectionTimeoutInSeconds"/>
+          <zeebe:input source="20" target="readTimeoutInSeconds"/>
+        </zeebe:ioMapping>
+        <zeebe:taskHeaders>
+          <zeebe:header key="resultExpression" value="={verification: response.body}"/>
+          <zeebe:header key="errorExpression" value="=if error.code = &quot;503&quot; then bpmnError(&quot;REGISTRY_UNAVAILABLE&quot;, &quot;vehicle register unavailable&quot;) else null"/>
+          <zeebe:header key="retryBackoff" value="PT2S"/>
+        </zeebe:taskHeaders>
       </bpmn:extensionElements>
       <bpmn:incoming>Flow_4</bpmn:incoming>
       <bpmn:outgoing>Flow_10</bpmn:outgoing>
     </bpmn:serviceTask>
+    <bpmn:boundaryEvent id="B_register" name="Register ni dosegljiv" attachedToRef="T_preveri">
+      <bpmn:extensionElements>
+        <zeebe:ioMapping>
+          <zeebe:output source="=&quot;registri&quot;" target="error"/>
+          <zeebe:output source="=null" target="verification"/>
+        </zeebe:ioMapping>
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_43</bpmn:outgoing>
+      <bpmn:errorEventDefinition id="B_register_def" errorRef="Error_registry_unavailable"/>
+    </bpmn:boundaryEvent>
     <bpmn:exclusiveGateway id="G_kasko" name="Kasko?" default="Flow_13">
       <bpmn:incoming>Flow_10</bpmn:incoming>
+      <bpmn:incoming>Flow_43</bpmn:incoming>
       <bpmn:outgoing>Flow_11</bpmn:outgoing>
       <bpmn:outgoing>Flow_13</bpmn:outgoing>
     </bpmn:exclusiveGateway>
@@ -172,7 +199,25 @@
     </bpmn:exclusiveGateway>
     <bpmn:serviceTask id="T_premija" name="Izračunaj&#10;premijo">
       <bpmn:extensionElements>
-        <zeebe:taskDefinition type="calculate-premium" retries="3"/>
+        <zeebe:taskDefinition type="io.camunda:http-json:1" retries="3"/>
+        <zeebe:ioMapping>
+          <zeebe:input source="noAuth" target="authentication.type"/>
+          <zeebe:input source="POST" target="method"/>
+          <zeebe:input source="http://premium:8080/api/v1/premiums/calculate" target="url"/>
+          <zeebe:input source="={&quot;Content-Type&quot;: &quot;application/json&quot;}" target="headers"/>
+          <zeebe:input source="=if verification = null then null else (verification.mismatches[item.field = &quot;powerKw&quot;].registerValue)[1]" target="registerPowerKw"/>
+          <zeebe:input source="=if verification = null then null else (verification.mismatches[item.field = &quot;firstRegistration&quot;].registerValue)[1]" target="registerFirstRegistration"/>
+          <zeebe:input source="=application.insurance.type = &quot;AO+KASKO&quot; and not(review != null and review.decision = &quot;brez_kaska&quot;)" target="withCasco"/>
+          <zeebe:input source="=if review = null then null else review.corrections.premiumClass" target="correctedPremiumClass"/>
+          <zeebe:input source="=if review = null then null else review.corrections.value" target="correctedValue"/>
+          <zeebe:input source="={calculationDate: application.applicationDate, driver: {birthDate: application.customer.birthDate, licenseDate: application.customer.licenseDate}, vehicle: {powerKw: if registerPowerKw = null then application.vehicle.powerKw else number(registerPowerKw), firstRegistration: if registerFirstRegistration = null then application.vehicle.firstRegistration else registerFirstRegistration}, premiumClass: if correctedPremiumClass != null then correctedPremiumClass else verification.premiumClass, casco: if withCasco then {sumInsured: if correctedValue != null then correctedValue else assessment.value, deductible: application.insurance.deductible} else null}" target="body"/>
+          <zeebe:input source="10" target="connectionTimeoutInSeconds"/>
+          <zeebe:input source="20" target="readTimeoutInSeconds"/>
+        </zeebe:ioMapping>
+        <zeebe:taskHeaders>
+          <zeebe:header key="resultExpression" value="={premium: response.body}"/>
+          <zeebe:header key="retryBackoff" value="PT2S"/>
+        </zeebe:taskHeaders>
       </bpmn:extensionElements>
       <bpmn:incoming>Flow_33</bpmn:incoming>
       <bpmn:outgoing>Flow_18</bpmn:outgoing>
@@ -236,6 +281,7 @@
     <bpmn:userTask id="U_pregled" name="Preglej primer&#10;in odloči">
       <bpmn:extensionElements>
         <zeebe:userTask/>
+        <zeebe:formDefinition formId="review"/>
         <zeebe:assignmentDefinition candidateGroups="tehnik"/>
       </bpmn:extensionElements>
       <bpmn:incoming>Flow_17</bpmn:incoming>
@@ -288,6 +334,7 @@
     <bpmn:sequenceFlow id="Flow_8" sourceRef="B_7dni" targetRef="E_zaprta"/>
     <bpmn:sequenceFlow id="Flow_9" sourceRef="LC_dop" targetRef="G_zdruzi_dop"/>
     <bpmn:sequenceFlow id="Flow_10" sourceRef="T_preveri" targetRef="G_kasko"/>
+    <bpmn:sequenceFlow id="Flow_43" name="S1" sourceRef="B_register" targetRef="G_kasko"/>
     <bpmn:sequenceFlow id="Flow_11" name="da" sourceRef="G_kasko" targetRef="A_ocena">
       <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=application.insurance.type = "AO+KASKO"</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
@@ -547,6 +594,21 @@
       <bpmndi:BPMNEdge id="Flow_9_di" bpmnElement="Flow_9">
         <di:waypoint x="651" y="140"/>
         <di:waypoint x="621" y="140"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="B_register_di" bpmnElement="B_register">
+        <dc:Bounds x="740" y="194" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="672" y="168" width="68" height="27"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_43_di" bpmnElement="Flow_43">
+        <di:waypoint x="758" y="194"/>
+        <di:waypoint x="758" y="180"/>
+        <di:waypoint x="830" y="180"/>
+        <di:waypoint x="830" y="225"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="790" y="164" width="16" height="14"/>
+        </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_10_di" bpmnElement="Flow_10">
         <di:waypoint x="775" y="250"/>

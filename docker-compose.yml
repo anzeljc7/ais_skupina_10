@@ -163,6 +163,23 @@ services:
         condition: service_healthy
     restart: "no"
 
+  # stand-ins for agents and services that do not exist yet (camunda/stubs/worker.py); replaced one by one
+  camunda-stubs:
+    build:
+      context: ./camunda/stubs
+    image: ais10/camunda-stubs:local
+    environment:
+      CLIENT_SECRET: ${CAMUNDA_AUTOMATION_CLIENT_SECRET:-automation-dev-secret}
+    volumes:
+      - ./test-cases/data/test_set.json:/data/test_set.json:ro
+    depends_on:
+      camunda-deploy:
+        condition: service_completed_successfully
+      registries:
+        condition: service_healthy
+    read_only: true
+    restart: unless-stopped
+
 volumes:
   postgres-data:
   camunda-data:

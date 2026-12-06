@@ -39,15 +39,15 @@ jobs:
       - run: docker compose build
 
   platform:
-    name: Platform smoke tests (Keycloak, Camunda)
+    name: Platform (Keycloak, Camunda, process end to end)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       # connectors start only after camunda-deploy has deployed the models successfully
-      - run: docker compose up --build -d --wait postgres keycloak camunda camunda-deploy connectors
+      - run: docker compose up --build -d --wait
       - run: bash infra/keycloak/smoke-test.sh
       - run: python3 infra/camunda/smoke_test.py
-      - name: DMN tables against the calculator
+      - name: DMN tables against the calculator, development applications end to end
         run: pip install pytest && python3 -m pytest -q camunda/tests
       - if: failure()
-        run: docker compose logs postgres keycloak camunda camunda-deploy connectors
+        run: docker compose logs

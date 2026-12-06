@@ -68,6 +68,7 @@ Zdravje je na upravljalskem portu 9000 (`/health/ready`), ki ni izpostavljen gos
 | --- | --- |
 | `camunda` | Zeebe (izvajanje procesa), Operate (nadzor instanc), Tasklist (naloge tehnika) in REST API `/v2` |
 | `connectors` | izvaja konektorje v modelih, npr. klice REST do storitev .NET |
+| `camunda-stubs` | nadomestki za agente in storitve, ki še ne obstajajo (`../camunda/stubs/`) |
 | `camunda-deploy` | enkraten vsebnik: ob vsakem `up` namesti modele iz mape `camunda/` (`camunda/deploy.sh`) in se ustavi; če namestitev ne uspe, se Connectors ne zaženejo in `up` vrne napako |
 
 - **Operate:** <http://localhost:8080/operate>, **Tasklist:** <http://localhost:8080/tasklist>. Nastavitve so v `camunda/application.yaml`.

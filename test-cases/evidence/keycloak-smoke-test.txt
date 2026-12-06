@@ -1,4 +1,4 @@
-# bash infra/keycloak/smoke-test.sh (2026-12-01)
+# bash infra/keycloak/smoke-test.sh (2026-12-06)
 ok   discovery: issuer is http://localhost:8180/realms/ais10
 ok   agents: client credentials issue a token
 ok   agents: token azp is agents

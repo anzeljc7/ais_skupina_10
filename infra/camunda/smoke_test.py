@@ -4,7 +4,7 @@
 
 Checks that the REST API requires a token, the model `underwriting` is deployed, a submitted application starts
 exactly one instance (a second submission with the same applicationId does not, test case V32) and the instance
-waits at the first task. Login to Operate and Tasklist goes through Keycloak: tehnik1 (role tehnik) gets access,
+runs through the first steps (stub workers, REST connector to Registries). Login to Operate and Tasklist goes through Keycloak: tehnik1 (role tehnik) gets access,
 stranka1 does not. The test instance is cancelled at the end. Standard library only.
 """
 from __future__ import annotations
@@ -123,7 +123,8 @@ def main() -> int:
 
     application_id = f"SMOKE-{uuid.uuid4().hex[:8]}"
     message = {"name": "application-received", "correlationKey": application_id,
-               "variables": {"applicationId": application_id}}
+               # testCase: the stub workers answer for test application V01 (camunda/stubs)
+               "variables": {"applicationId": application_id, "testCase": "V01"}}
     status, _ = call("POST", "/v2/messages/publication", message)
     check("start: message application-received is accepted", status == 200, str(status))
     call("POST", "/v2/messages/publication", message)  # same application submitted twice (V32)
@@ -140,9 +141,10 @@ def main() -> int:
 
     if keys:
         key = keys[0]
-        waiting = eventually(lambda: search("/v2/element-instances/search",
-                                            {"processInstanceKey": key, "elementId": "T_spis", "state": "ACTIVE"}))
-        check("flow: instance waits at the first task (T_spis, job type create-application)", bool(waiting))
+        verified = eventually(lambda: search("/v2/element-instances/search",
+                                             {"processInstanceKey": key, "elementId": "T_preveri", "state": "COMPLETED"}))
+        check("flow: instance runs through the first steps up to the verification (stubs and REST connector)",
+              bool(verified))
         status, _ = call("POST", f"/v2/process-instances/{key}/cancellation", {})
         check("cleanup: test instance is cancelled", status in (200, 204), str(status))
 

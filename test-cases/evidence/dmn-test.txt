@@ -1,4 +1,4 @@
-# python -m pytest -v camunda/tests (2026-12-01)
+# python -m pytest -v camunda/tests/test_rules.py (2026-12-06)
 camunda/tests/test_rules.py::test_every_case_with_registry_data_has_an_exported_verification PASSED
 camunda/tests/test_rules.py::test_dmn_matches_calculator[V01] PASSED
 camunda/tests/test_rules.py::test_dmn_matches_calculator[V02] PASSED
@@ -36,4 +36,4 @@ camunda/tests/test_rules.py::test_dmn_matches_calculator[V34] PASSED
 camunda/tests/test_rules.py::test_dmn_matches_calculator[V35] PASSED
 camunda/tests/test_rules.py::test_dmn_matches_calculator[V36] PASSED
 camunda/tests/test_rules.py::test_every_flag_is_covered_by_the_test_set PASSED
-============================= 37 passed in 2.31s ==============================
+============================= 37 passed in 2.43s ==============================

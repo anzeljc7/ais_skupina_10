@@ -1,0 +1,90 @@
+{
+  "id": "review",
+  "type": "default",
+  "executionPlatform": "Camunda Cloud",
+  "executionPlatformVersion": "8.10.0",
+  "schemaVersion": 16,
+  "components": [
+    {
+      "id": "summary",
+      "type": "text",
+      "text": "# Pregled vloge {{applicationId}}\n\n**Stranka:** {{application.customer.name}} ({{application.customer.id}}), rojena {{application.customer.birthDate}}, izpit {{application.customer.licenseDate}}\n\n**Vozilo:** {{application.vehicle.make}} {{application.vehicle.model}}, {{application.vehicle.registration}}, VIN {{application.vehicle.vin}}, {{application.vehicle.powerKw}} kW, prva registracija {{application.vehicle.firstRegistration}}\n\n**Zavarovanje:** {{application.insurance.type}}"
+    },
+    {
+      "id": "flags",
+      "type": "text",
+      "text": "## Zastavice (pravila {{rulesVersion}})\n\n{{#loop flags}}\n- **{{code}}**: {{reason}}\n{{/loop}}"
+    },
+    {
+      "id": "mismatches",
+      "type": "table",
+      "label": "Neskladja z registri (dokazi iz preverbe)",
+      "dataSource": "=if verification = null then [] else verification.mismatches",
+      "rowCount": 10,
+      "columns": [
+        { "label": "Polje", "key": "field" },
+        { "label": "V vlogi", "key": "applicationValue" },
+        { "label": "V registru", "key": "registerValue" },
+        { "label": "Vir", "key": "source" },
+        { "label": "Opomba", "key": "note" }
+      ]
+    },
+    {
+      "id": "assessment",
+      "type": "text",
+      "text": "## Ocena vozila (kasko)\n\n{{#if assessment}}Vrednost po katalogu: **{{assessment.value}} EUR**; poškodbe: {{assessment.damages}}; manjkajoči pogledi: {{assessment.missingViews}}; odstopanje kilometrov: {{assessment.kmDeviation}}{{/if}}{{#if error}}\n\n**Napaka agenta ali orodja:** {{error}}{{/if}}"
+    },
+    {
+      "id": "reviewGroup",
+      "type": "group",
+      "label": "Odločitev",
+      "path": "review",
+      "showOutline": true,
+      "components": [
+        {
+          "id": "decision",
+          "type": "radio",
+          "key": "decision",
+          "label": "Odločitev",
+          "validate": { "required": true },
+          "values": [
+            { "label": "Potrdi (po potrebi s popravki)", "value": "potrdi" },
+            { "label": "Ponudi samo AO (brez kaska)", "value": "brez_kaska" },
+            { "label": "Zahtevaj dopolnitev od stranke", "value": "zahtevaj_dopolnitev" },
+            { "label": "Zavrni neveljavno vlogo", "value": "zavrni_neveljavno" }
+          ]
+        },
+        {
+          "id": "correctionsGroup",
+          "type": "group",
+          "label": "Popravki (samo pri potrditvi; prazno pomeni brez popravka)",
+          "path": "corrections",
+          "conditional": { "hide": "=decision != \"potrdi\"" },
+          "components": [
+            {
+              "id": "premiumClass",
+              "type": "number",
+              "key": "premiumClass",
+              "label": "Premijski razred",
+              "validate": { "min": 1, "max": 20 }
+            },
+            {
+              "id": "value",
+              "type": "number",
+              "key": "value",
+              "label": "Vrednost vozila za kasko (EUR)",
+              "validate": { "min": 0 }
+            }
+          ]
+        },
+        {
+          "id": "comment",
+          "type": "textarea",
+          "key": "comment",
+          "label": "Utemeljitev odločitve",
+          "validate": { "required": true }
+        }
+      ]
+    }
+  ]
+}

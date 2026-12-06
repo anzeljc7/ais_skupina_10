@@ -1,0 +1,14 @@
+# python -m pytest -v camunda/tests/test_process.py (2026-12-06)
+camunda/tests/test_process.py::test_development_application[V01] PASSED
+camunda/tests/test_process.py::test_development_application[V04] PASSED
+camunda/tests/test_process.py::test_development_application[V09] PASSED
+camunda/tests/test_process.py::test_development_application[V14] PASSED
+camunda/tests/test_process.py::test_development_application[V15] PASSED
+camunda/tests/test_process.py::test_development_application[V18] PASSED
+camunda/tests/test_process.py::test_development_application[V21] PASSED
+camunda/tests/test_process.py::test_development_application[V23] PASSED
+camunda/tests/test_process.py::test_development_application[V26] PASSED
+camunda/tests/test_process.py::test_development_application[V30] PASSED
+camunda/tests/test_process.py::test_development_application[V33] PASSED
+camunda/tests/test_process.py::test_development_application[V34] PASSED
+======================== 12 passed in 80.46s (0:01:20) ========================

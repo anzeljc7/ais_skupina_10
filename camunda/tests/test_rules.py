@@ -14,11 +14,7 @@ Expected flags and route come from the calculator (underwriting.rules), which is
 from __future__ import annotations
 
 import json
-import os
 import sys
-import urllib.error
-import urllib.parse
-import urllib.request
 from decimal import Decimal
 from pathlib import Path
 
@@ -29,10 +25,6 @@ sys.path.insert(0, str(ROOT / "test-cases" / "calculator"))
 from underwriting.registries import Registries  # noqa: E402
 from underwriting.rules import RULES_VERSION, determine_facts, determine_flags, determine_route  # noqa: E402
 
-CAMUNDA_URL = os.environ.get("CAMUNDA_URL", "http://localhost:8080").rstrip("/")
-TOKEN_URL = os.environ.get("TOKEN_URL", "http://localhost:8180/realms/ais10/protocol/openid-connect/token")
-CLIENT_ID = os.environ.get("CLIENT_ID", "camunda-automation")
-CLIENT_SECRET = os.environ.get("CAMUNDA_AUTOMATION_CLIENT_SECRET", "automation-dev-secret")
 DATA = ROOT / "test-cases" / "data"
 TEST_SET = json.loads((DATA / "test_set.json").read_text(encoding="utf-8"))
 VERIFICATIONS = {v["case"]: v["expected"] for v in
@@ -68,27 +60,11 @@ def process_variables(case: dict, facts: dict) -> dict:
     return variables
 
 
-@pytest.fixture(scope="module")
-def token() -> str:
-    """The REST API of Camunda requires a token: client credentials of camunda-automation from Keycloak."""
-    form = urllib.parse.urlencode({"grant_type": "client_credentials", "client_id": CLIENT_ID,
-                                   "client_secret": CLIENT_SECRET}).encode()
-    try:
-        with urllib.request.urlopen(urllib.request.Request(TOKEN_URL, data=form), timeout=15) as response:
-            return json.loads(response.read())["access_token"]
-    except urllib.error.URLError as e:
-        pytest.fail(f"Keycloak not reachable at {TOKEN_URL} ({e}); run docker compose up --build -d --wait")
-
-
-def evaluate(decision_id: str, variables: dict, token: str) -> dict:
-    body = json.dumps({"decisionDefinitionId": decision_id, "variables": variables}).encode()
-    request = urllib.request.Request(f"{CAMUNDA_URL}/v2/decision-definitions/evaluation", data=body, method="POST",
-                                     headers={"Content-Type": "application/json", "Authorization": f"Bearer {token}"})
-    try:
-        with urllib.request.urlopen(request, timeout=15) as response:
-            return json.loads(response.read())
-    except urllib.error.URLError as e:
-        pytest.fail(f"Camunda not reachable at {CAMUNDA_URL} ({e}); run docker compose up --build -d --wait")
+def evaluate(camunda, decision_id: str, variables: dict) -> dict:
+    status, body = camunda.call("POST", "/v2/decision-definitions/evaluation",
+                                {"decisionDefinitionId": decision_id, "variables": variables})
+    assert status == 200, f"evaluation: HTTP {status} {body}"
+    return body
 
 
 def test_every_case_with_registry_data_has_an_exported_verification():
@@ -98,12 +74,12 @@ def test_every_case_with_registry_data_has_an_exported_verification():
 
 
 @pytest.mark.parametrize("case", EVALUATED, ids=[c["id"] for c in EVALUATED])
-def test_dmn_matches_calculator(case, token):
+def test_dmn_matches_calculator(case, camunda):
     facts = determine_facts(case, REGISTRIES)
     expected_flags = determine_flags(facts)
     expected_route = determine_route(expected_flags)
 
-    result = evaluate("route", process_variables(case, facts), token)
+    result = evaluate(camunda, "route", process_variables(case, facts))
     output = json.loads(result["output"]) if isinstance(result["output"], str) else result["output"]
 
     assert sorted(f["code"] for f in output["flags"]) == sorted(expected_flags)

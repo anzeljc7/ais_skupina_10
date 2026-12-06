@@ -6,9 +6,11 @@ Izvedljivi modeli procesa sklepanja. Ob vsakem `docker compose up` jih vsebnik `
 | --- | --- |
 | `sklepanje-TO-BE.bpmn` | proces TO-BE, id procesa `underwriting`; isti model je slika 2 v [konkretizaciji](../docs/documents/konkretizacija.md) |
 | `underwriting-rules.dmn` | tabeli DMN `flags` (Zastavice, COLLECT) in `route` (Pot, FIRST), različica `pravila-v1` |
-| `tests/` | testi tabel DMN proti kalkulatorju (pytest, v tekoči Camundi) |
+| `forms/review.form` | obrazec tehnika za nalogo »Preglej primer in odloči« |
+| `stubs/` | nadomestki za agente in storitve, ki še ne obstajajo (vsebnik `camunda-stubs`) |
+| `tests/` | testi v tekoči Camundi: tabeli DMN proti kalkulatorju (`test_rules.py`) in razvojne vloge skozi celoten proces (`test_process.py`) |
 
-Model urejaš v [Camunda Modeler](https://camunda.com/download/modeler/). Po spremembi poženi `docker compose up --build -d --wait` in se nova različica namesti. Če se spremeni diagram, ponovno izvozi `docs/bpmn/sklepanje-TO-BE.png`.
+Model urejaš v [Camunda Modeler](https://camunda.com/download/modeler/). Po spremembi poženi `docker compose up --build -d --wait` in se nova različica namesti. Če se spremeni diagram, ponovno izvozi `docs/bpmn/sklepanje-TO-BE.png` (zadnja sprememba diagrama: dogodek napake `B_register` na nalogi »Preveri podatke«).
 
 Model AS-IS (`docs/bpmn/sklepanje-AS-IS.bpmn`) ni izvedljiv in ostaja v `docs/`.
 
@@ -32,9 +34,9 @@ Vsako servisno nalogo izvede delavec, ki prevzame nalogo z danim tipom.
 | `T_spis` | Ustvari spis vloge | `create-application` | storitev Applications |
 | `A_sprejem` | Izlušči podatke, ugotovi manjkajoče | `agent-intake` | agent za sprejem |
 | `S_dop` | Pošlji zahtevo za dopolnitev | `request-supplement` | storitev Notifications |
-| `T_preveri` | Preveri podatke, zaznaj neskladja | `verify-application` | storitev Registries |
+| `T_preveri` | Preveri podatke, zaznaj neskladja | REST konektor `io.camunda:http-json:1` | storitev Registries, `POST /api/v1/verifications` |
 | `A_ocena` | Oceni vozilo na podlagi fotografij | `agent-vehicle-assessment` | agent za oceno vozila |
-| `T_premija` | Izračunaj premijo | `calculate-premium` | storitev Premium |
+| `T_premija` | Izračunaj premijo | REST konektor `io.camunda:http-json:1` | storitev Premium, `POST /api/v1/premiums/calculate` |
 | `A_utemelji` | Utemelji ponudbo | `agent-offer-justification` | agent za utemeljitev |
 | `T_ponudba` | Sestavi in preveri ponudbo | `create-offer` | storitev Offers |
 | `I_ponudba` | Ponudba poslana | `send-offer` | storitev Notifications |
@@ -43,9 +45,13 @@ Vsako servisno nalogo izvede delavec, ki prevzame nalogo z danim tipom.
 | `S_zavrni` | Obvesti stranko o zavrnitvi | `notify-rejection` | storitev Notifications |
 | `E_vodja` | Opozorilo vodji (24 h brez odločitve) | `notify-manager` | storitev Notifications |
 
-Naloge, ki kličejo storitve .NET, bodo izvedene z REST konektorjem Camunde (vsebnik `connectors`). Takrat se job type zamenja s tipom konektorja, zgornja tabela pa ostane opis koraka.
+Naloge, ki kličejo storitve .NET, izvede REST konektor Camunde (vsebnik `connectors`); zahtevek in rezultat sta zapisana v modelu (vhod `body`, glava `resultExpression`). Ko bodo Applications, Offers, Policies in Notifications izvedene, dobijo njihovi koraki konektor enako. Ostale naloge zdaj izvajajo nadomestki (glej spodaj).
 
-`D_pot` (Določi zastavice in pot) izvede Camunda sama s tabelo DMN `route` (zahteva tabelo `flags`). `U_pregled` (Preglej primer in odloči) je uporabniška naloga za skupino `tehnik` v Tasklistu.
+**Preverba** pošlje podatke iz `application` in rezultat zapiše v `verification`. Odziv 503 (nedosegljiv register, vloga V30) konektor pretvori v napako BPMN `REGISTRY_UNAVAILABLE`, ki jo ujame dogodek `B_register`: nastavi `error = "registri"` in `verification = null`, proces gre naprej do pravil in dobi zastavico S1.
+
+**Premija** sestavi zahtevek tako kot kalkulator: moč in prvo registracijo iz registra (iz `verification.mismatches`, če se razlikujeta od vloge), premijski razred iz evidence (`verification.premiumClass`) ali popravka tehnika (`review.corrections.premiumClass`), kasko samo pri `AO+KASKO`, če tehnik ni izbral `brez_kaska`, z zavarovalno vsoto iz ocene vozila ali popravka tehnika. Rezultat je v `premium`.
+
+`D_pot` (Določi zastavice in pot) izvede Camunda sama s tabelo DMN `route` (zahteva tabelo `flags`). `U_pregled` (Preglej primer in odloči) je uporabniška naloga za skupino `tehnik` v Tasklistu z obrazcem `review`: povzetek vloge, zastavice z razlogi, neskladja z dokazi in ocena vozila; tehnik izbere odločitev, po potrebi vnese popravka (premijski razred, vrednost vozila) in utemeljitev. Rezultat je `review` (`decision`, `corrections`, `comment`).
 
 ## Sporočila
 
@@ -89,13 +95,33 @@ Sprememba pragov ali vrstic je nova različica pravil: spremeni tudi `rulesVersi
 python -m pytest -q camunda/tests      # Camunda mora teči
 ```
 
+## Nadomestki (`stubs/`)
+
+Vsebnik `camunda-stubs` izvaja naloge, ki še nimajo izvajalca: `create-application`, `agent-intake`, `request-supplement`, `agent-vehicle-assessment`, `agent-offer-justification`, `create-offer`, `send-offer`, `issue-policy`, `send-policy`, `notify-rejection`, `notify-manager`. Vsak nadomestek zamenja pravi agent ali storitev z istim job type.
+
+- Agenta za sprejem in oceno vozila vrneta, kar za vlogo določa testni primer (`test-cases/data/test_set.json`, samo branje). Testni primer izbere spremenljivka `testCase` ali, če je ni, `applicationId` (npr. `V01`). Vrednost vozila agent za oceno dobi iz Registries (`/value-estimates`), kot jo bo dobil pravi agent prek orodja.
+- Pred zadnjim krogom dopolnitve testnega primera vrne agent za sprejem nepopolno vlogo, zato proces vpraša stranko.
+- Napaka agenta za sprejem iz testnega primera (V33) nastavi `error`; napaka agenta za oceno (V31) nastavi `error = "ocena"` brez ocene. Ko bodo agenti pravi, napake postanejo dogodki napake v modelu, tako kot pri preverbi.
+- Storitve (spis, ponudba, polica, obvestila) nalogo samo zaključijo.
+
+## Procesni test
+
+`tests/test_process.py` pošlje vsako razvojno vlogo (razen V13, ki potrebuje 7-dnevni časovnik) skozi celoten proces: odda vlogo, pošlje dopolnitve, zaključi nalogo tehnika z odločitvijo iz testnega primera in sprejme ponudbo. Primerja zastavice, pot, izid in premijo s pričakovanimi.
+
+```bash
+python -m pytest -q camunda/tests/test_process.py   # potreben je celoten sklad z nadomestki
+```
+
 ## Stanje
 
 | Del | Stanje |
 | --- | --- |
-| Model se namesti, instanca se zažene in čaka na prvi nalogi | izvedeno, `infra/camunda/smoke_test.py` |
+| Model se namesti, instanca se zažene, prijava prek Keycloaka | izvedeno, `infra/camunda/smoke_test.py` |
 | Tabeli DMN `flags` in `route` | izvedeno, `tests/test_rules.py`: 35 vlog se ujema s kalkulatorjem (V13 se zapre pred pravili) |
-| REST konektorji do Registries in Premium | načrtovano |
-| Nadomestki za agente in storitve, ki še ne obstajajo | načrtovano |
-| Obrazec za tehnika | načrtovano |
-| Zastavica S1 ob napaki agenta ali orodja (dogodek napake v modelu) | načrtovano |
+| REST konektorja do Registries in Premium | izvedeno |
+| Zastavica S1, ko register ni dosegljiv (dogodek napake `B_register`) | izvedeno |
+| Obrazec za tehnika | izvedeno (`forms/review.form`) |
+| Nadomestki za agente in storitve, ki še ne obstajajo | izvedeno (`stubs/`) |
+| Razvojne vloge skozi celoten proces | izvedeno, `tests/test_process.py`: 11 od 12 (V13 izvzeta), izid in premija na cent |
+| Zastavica S1 ob napaki pravega agenta (dogodki napake na agentnih nalogah) | z agenti |
+| V13 (stranka ne odgovori 7 dni) ter časovnika 24 h in 30 dni v testu | načrtovano |
