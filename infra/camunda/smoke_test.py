@@ -2,33 +2,54 @@
 
     python infra/camunda/smoke_test.py
 
-Checks that the cluster is up, the model `underwriting` is deployed, a submitted application starts exactly one
-instance (a second submission with the same applicationId does not, test case V32) and the instance waits at the
-first task. The test instance is cancelled at the end. Standard library only.
+Checks that the REST API requires a token, the model `underwriting` is deployed, a submitted application starts
+exactly one instance (a second submission with the same applicationId does not, test case V32) and the instance
+waits at the first task. Login to Operate and Tasklist goes through Keycloak: tehnik1 (role tehnik) gets access,
+stranka1 does not. The test instance is cancelled at the end. Standard library only.
 """
 from __future__ import annotations
 
+import html
+import http.cookiejar
 import json
 import os
+import re
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 import uuid
 
 BASE = os.environ.get("CAMUNDA_URL", "http://localhost:8080").rstrip("/")
+TOKEN_URL = os.environ.get("TOKEN_URL", "http://localhost:8180/realms/ais10/protocol/openid-connect/token")
+CLIENT_ID = os.environ.get("CLIENT_ID", "camunda-automation")
+CLIENT_SECRET = os.environ.get("CAMUNDA_AUTOMATION_CLIENT_SECRET", "automation-dev-secret")
+TEST_USER_PASSWORD = os.environ.get("TEST_USER_PASSWORD", "geslo-dev")
 PROCESS_ID = "underwriting"
 failures = 0
 
 
-def call(method: str, path: str, body: dict | None = None) -> tuple[int, dict | str]:
+def fetch_token() -> str:
+    form = urllib.parse.urlencode({"grant_type": "client_credentials", "client_id": CLIENT_ID,
+                                   "client_secret": CLIENT_SECRET}).encode()
+    with urllib.request.urlopen(urllib.request.Request(TOKEN_URL, data=form), timeout=15) as res:
+        return json.loads(res.read())["access_token"]
+
+
+TOKEN = ""
+
+
+def call(method: str, path: str, body: dict | None = None, token: str | None = None) -> tuple[int, dict | str]:
+    headers = {"Content-Type": "application/json", "Accept": "application/json"}
+    token = TOKEN if token is None else token
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
     data = None if body is None else json.dumps(body).encode()
-    req = urllib.request.Request(BASE + path, data=data, method=method,
-                                 headers={"Content-Type": "application/json", "Accept": "application/json"})
+    req = urllib.request.Request(BASE + path, data=data, method=method, headers=headers)
     try:
         with urllib.request.urlopen(req, timeout=15) as res:
-            raw = res.read().decode()
-            status = res.status
+            raw, status = res.read().decode(), res.status
     except urllib.error.HTTPError as e:
         raw, status = e.read().decode(), e.code
     try:
@@ -52,6 +73,35 @@ def eventually(fn, timeout: float = 30.0):
         time.sleep(1)
 
 
+class LocalhostIsSecure(http.cookiejar.DefaultCookiePolicy):
+    """Browsers send Secure cookies to http://localhost (a secure context); Python's cookiejar does not by default.
+    Keycloak marks its login cookies Secure, so without this the login fails with cookie_not_found."""
+
+    def return_ok_secure(self, cookie, request):
+        return True if urllib.parse.urlparse(request.get_full_url()).hostname == "localhost" else             super().return_ok_secure(cookie, request)
+
+
+def browser_login(username: str) -> dict:
+    """Logs in like a browser: Camunda -> Keycloak login form -> back to Camunda. Returns /v2/authentication/me."""
+    jar = http.cookiejar.CookieJar(policy=LocalhostIsSecure())
+    opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
+    with opener.open(f"{BASE}/operate", timeout=15) as res:  # redirected to the Keycloak login page
+        page = res.read().decode()
+    action = re.search(r'<form[^>]*id="kc-form-login"[^>]*action="([^"]+)"', page)
+    if not action:
+        return {}
+    form = urllib.parse.urlencode({"username": username, "password": TEST_USER_PASSWORD}).encode()
+    try:
+        opener.open(html.unescape(action.group(1)), data=form, timeout=15).read()
+    except urllib.error.HTTPError:
+        pass  # a user without access may end on an error page; /me below tells
+    try:
+        with opener.open(f"{BASE}/v2/authentication/me", timeout=15) as res:
+            return json.loads(res.read())
+    except urllib.error.HTTPError as e:
+        return {"status": e.code}
+
+
 def check(name: str, ok: bool, detail: str = "") -> None:
     global failures
     print(f"{'ok  ' if ok else 'FAIL'} {name}" + (f" ({detail})" if detail and not ok else ""))
@@ -59,8 +109,13 @@ def check(name: str, ok: bool, detail: str = "") -> None:
 
 
 def main() -> int:
+    global TOKEN
+    status, _ = call("GET", "/v2/topology", token="")
+    check("security: REST API without a token is rejected", status == 401, str(status))
+
+    TOKEN = fetch_token()
     status, topology = call("GET", "/v2/topology")
-    check("cluster: topology responds with at least one broker",
+    check(f"cluster: topology responds to client {CLIENT_ID} (token from Keycloak)",
           status == 200 and isinstance(topology, dict) and len(topology.get("brokers", [])) > 0, str(status))
 
     definitions = eventually(lambda: search("/v2/process-definitions/search", {"processDefinitionId": PROCESS_ID}))
@@ -80,7 +135,8 @@ def main() -> int:
     keys = eventually(instances)
     time.sleep(3)  # give a possible duplicate time to appear
     keys = instances()
-    check("start: one instance per application, a duplicate submission is ignored", len(keys) == 1, f"{len(keys)} instances")
+    check("start: one instance per application, a duplicate submission is ignored", len(keys) == 1,
+          f"{len(keys)} instances")
 
     if keys:
         key = keys[0]
@@ -90,9 +146,16 @@ def main() -> int:
         status, _ = call("POST", f"/v2/process-instances/{key}/cancellation", {})
         check("cleanup: test instance is cancelled", status in (200, 204), str(status))
 
-    for app in ("operate", "tasklist"):
-        status, _ = call("GET", f"/{app}")
-        check(f"ui: /{app} responds", status in (200, 302), str(status))
+    me = browser_login("tehnik1")
+    components = set(me.get("authorizedComponents", []))
+    check("login: tehnik1 logs in through Keycloak and may use Operate and Tasklist",
+          me.get("username") == "tehnik1" and bool(components & {"*", "tasklist"}) and bool(components & {"*", "operate"}),
+          json.dumps(me)[:200])
+
+    me = browser_login("stranka1")
+    check("login: stranka1 (role stranka) logs in but gets no role and no access to Operate or Tasklist",
+          me.get("username") == "stranka1" and not me.get("roles") and not me.get("authorizedComponents"),
+          json.dumps(me)[:200])
 
     print()
     print("All checks passed." if failures == 0 else f"{failures} check(s) failed.")

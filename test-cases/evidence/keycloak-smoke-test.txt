@@ -1,4 +1,4 @@
-# bash infra/keycloak/smoke-test.sh (2026-11-30)
+# bash infra/keycloak/smoke-test.sh (2026-12-01)
 ok   discovery: issuer is http://localhost:8180/realms/ais10
 ok   agents: client credentials issue a token
 ok   agents: token azp is agents
@@ -8,5 +8,8 @@ ok   customer-portal: password grant is disabled
 ok   customer-portal: public client has no service account
 ok   customer-portal: authorization code with PKCE shows login page
 ok   customer-portal: unknown redirect URI is rejected
+ok   connectors: token for Camunda (audience camunda, client_id claim)
+ok   camunda-automation: token for Camunda (audience camunda, client_id claim)
+ok   camunda: password grant is disabled (login only through the browser)
 
 All checks passed.

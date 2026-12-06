@@ -43,10 +43,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: docker compose up --build -d --wait postgres keycloak camunda connectors
-      - name: Deploy process models
-        run: docker compose run --rm camunda-deploy
+      # connectors start only after camunda-deploy has deployed the models successfully
+      - run: docker compose up --build -d --wait postgres keycloak camunda camunda-deploy connectors
       - run: bash infra/keycloak/smoke-test.sh
       - run: python3 infra/camunda/smoke_test.py
+      - name: DMN tables against the calculator
+        run: pip install pytest && python3 -m pytest -q camunda/tests
       - if: failure()
-        run: docker compose logs postgres keycloak camunda connectors
+        run: docker compose logs postgres keycloak camunda camunda-deploy connectors

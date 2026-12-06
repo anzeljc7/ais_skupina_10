@@ -4,7 +4,7 @@
 # Premium:    http://localhost:8082  (OpenAPI: /openapi/v1.json)
 # Keycloak:   http://localhost:8180  (realm ais10, admin console: /admin)
 # PostgreSQL: localhost:5433         (one database and login role per component)
-# Camunda:    http://localhost:8080  (Operate: /operate, Tasklist: /tasklist, REST API: /v2)
+# Camunda:    http://localhost:8080  (Operate: /operate, Tasklist: /tasklist, REST API: /v2; login via Keycloak)
 #
 # Passwords and secrets have development defaults below; override them in .env (see .env.example).
 
@@ -76,6 +76,9 @@ services:
       KC_LOG_CONSOLE_OUTPUT: json
       # placeholders in infra/keycloak/realm/ais10-realm.json
       AGENTS_CLIENT_SECRET: ${AGENTS_CLIENT_SECRET:-agents-dev-secret}
+      CAMUNDA_CLIENT_SECRET: ${CAMUNDA_CLIENT_SECRET:-camunda-dev-secret}
+      CONNECTORS_CLIENT_SECRET: ${CONNECTORS_CLIENT_SECRET:-connectors-dev-secret}
+      CAMUNDA_AUTOMATION_CLIENT_SECRET: ${CAMUNDA_AUTOMATION_CLIENT_SECRET:-automation-dev-secret}
       TEST_USER_PASSWORD: ${TEST_USER_PASSWORD:-geslo-dev}
     depends_on:
       postgres:
@@ -97,14 +100,17 @@ services:
       - "8080:8080"
     environment:
       CAMUNDA_DB_PASSWORD: ${CAMUNDA_DB_PASSWORD:-camunda-dev}
-      CAMUNDA_ADMIN_PASSWORD: ${CAMUNDA_ADMIN_PASSWORD:-admin-dev}
-      TEST_USER_PASSWORD: ${TEST_USER_PASSWORD:-geslo-dev}
+      # secret of the Keycloak client camunda (camunda.security.authentication.oidc.client-secret)
+      CAMUNDA_SECURITY_AUTHENTICATION_OIDC_CLIENTSECRET: ${CAMUNDA_CLIENT_SECRET:-camunda-dev-secret}
     volumes:
       # Zeebe state: deployed models, running instances, timers, open user tasks
       - camunda-data:/usr/local/camunda/data
       - ./infra/camunda/application.yaml:/usr/local/camunda/config/application.yaml:ro
     depends_on:
       postgres:
+        condition: service_healthy
+      # login and token validation (JWKS) go through the realm ais10
+      keycloak:
         condition: service_healthy
     mem_limit: 2g
     healthcheck:
@@ -121,11 +127,19 @@ services:
     image: camunda/connectors-bundle:8.10.5
     environment:
       CAMUNDA_CLIENT_MODE: self-managed
-      CAMUNDA_CLIENT_GRPC_ADDRESS: http://camunda:26500
-      CAMUNDA_CLIENT_REST_ADDRESS: http://camunda:8080
+      CAMUNDA_CLIENT_GRPCADDRESS: http://camunda:26500
+      CAMUNDA_CLIENT_RESTADDRESS: http://camunda:8080
+      CAMUNDA_CLIENT_AUTH_METHOD: oidc
+      CAMUNDA_CLIENT_AUTH_CLIENTID: connectors
+      CAMUNDA_CLIENT_AUTH_CLIENTSECRET: ${CONNECTORS_CLIENT_SECRET:-connectors-dev-secret}
+      CAMUNDA_CLIENT_AUTH_TOKENURL: http://keycloak:8080/realms/ais10/protocol/openid-connect/token
+      CAMUNDA_CLIENT_AUTH_AUDIENCE: camunda
     depends_on:
       camunda:
         condition: service_healthy
+      # `up --wait` does not check one-shot containers; this makes a failed model deployment fail `up`
+      camunda-deploy:
+        condition: service_completed_successfully
     mem_limit: 512m
     healthcheck:
       test: ["CMD-SHELL", "wget -q --spider http://localhost:8080/actuator/health/readiness"]
@@ -139,6 +153,8 @@ services:
   camunda-deploy:
     image: curlimages/curl:8.11.1
     entrypoint: ["sh", "/deploy.sh"]
+    environment:
+      CAMUNDA_AUTOMATION_CLIENT_SECRET: ${CAMUNDA_AUTOMATION_CLIENT_SECRET:-automation-dev-secret}
     volumes:
       - ./camunda:/models:ro
       - ./infra/camunda/deploy.sh:/deploy.sh:ro

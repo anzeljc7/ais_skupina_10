@@ -39,6 +39,9 @@ Gesla in skrivnosti imajo v `docker-compose.yml` razvojne privzete vrednosti. Za
 | Odjemalec | Tok | Vloge v žetonu |
 | --- | --- | --- |
 | `agents` | client credentials (zaupni odjemalec, skrivnost `AGENTS_CLIENT_SECRET`) | `agent` |
+| `camunda` | authorization code (zaupni odjemalec), prijava v Operate in Tasklist | `tehnik` |
+| `camunda-automation` | client credentials, namestitev modelov in testi | – (vloga v Camundi) |
+| `connectors` | client credentials, izvajalec konektorjev | – (vloga v Camundi) |
 | `customer-portal` | authorization code + PKCE S256 (javni odjemalec), preusmeritve samo na `http://localhost:4200/*` | `stranka` |
 
 Odjemalci imajo izklopljen »Full scope allowed«. V žeton gredo samo vloge, naštete v `scopeMappings`. Password grant (direct access grants) je izklopljen povsod.
@@ -65,11 +68,19 @@ Zdravje je na upravljalskem portu 9000 (`/health/ready`), ki ni izpostavljen gos
 | --- | --- |
 | `camunda` | Zeebe (izvajanje procesa), Operate (nadzor instanc), Tasklist (naloge tehnika) in REST API `/v2` |
 | `connectors` | izvaja konektorje v modelih, npr. klice REST do storitev .NET |
-| `camunda-deploy` | enkraten vsebnik: ob vsakem `up` namesti modele iz mape `camunda/` (`camunda/deploy.sh`) in se ustavi |
+| `camunda-deploy` | enkraten vsebnik: ob vsakem `up` namesti modele iz mape `camunda/` (`camunda/deploy.sh`) in se ustavi; če namestitev ne uspe, se Connectors ne zaženejo in `up` vrne napako |
 
-- **Operate:** <http://localhost:8080/operate>, **Tasklist:** <http://localhost:8080/tasklist>. Uporabnika: `admin` / `CAMUNDA_ADMIN_PASSWORD` (privzeto `admin-dev`) in `tehnik1` / `TEST_USER_PASSWORD` (privzeto `geslo-dev`). Nastavitve so v `camunda/application.yaml`.
-- **Prijava** je vgrajena (basic). Povezava z realmom `ais10` prek OIDC je odprta odločitev.
-- **REST API** (`http://localhost:8080/v2`) je brez prijave (`unprotectedApi: true`), da lahko skripte in testi nameščajo modele in zaganjajo instance. To velja samo za lokalno okolje.
+- **Operate:** <http://localhost:8080/operate>, **Tasklist:** <http://localhost:8080/tasklist>. Nastavitve so v `camunda/application.yaml`.
+- **Prijava je prek Keycloaka** (realm `ais10`, odjemalec `camunda`). Brskalnik preusmeri na `localhost:8180`, Camunda pa žetone in ključe bere prek `keycloak:8080`, zato v nastavitvah ni `issuer-uri`, ampak ločeni naslovi.
+- **Pravice:** vklopljene. Vloga realma `tehnik` se s pravilom `tehnik` preslika v vlogo Camunde `admin` (poenostavitev za prototip). Uporabnik z drugo vlogo (npr. `stranka1`) se prijavi, nima pa dostopa do nobene komponente. Testni uporabnik: `tehnik1` / `TEST_USER_PASSWORD` (privzeto `geslo-dev`).
+- **REST API** (`http://localhost:8080/v2`) zahteva žeton z občinstvom `camunda`. Strojni odjemalci v realmu: `camunda-automation` (vloga `admin`; namestitev modelov, testi) in `connectors` (vloga `connectors`). Camunda jih loči od ljudi po zahtevku `client_id`.
+
+```bash
+TOKEN=$(curl -s -X POST localhost:8180/realms/ais10/protocol/openid-connect/token \
+  -d grant_type=client_credentials -d client_id=camunda-automation -d client_secret=automation-dev-secret \
+  | sed -n 's/.*"access_token":"\([^"]*\)".*/\1/p')
+curl -H "Authorization: Bearer $TOKEN" localhost:8080/v2/topology
+```
 - **Podatki:** stanje Zeebe (nameščeni modeli, instance v teku, časovniki, odprte naloge) je v volumnu `camunda-data`, zgodovina za Operate in Tasklist pa v bazi `camunda` v PostgreSQL. Elasticsearch ni potreben.
 - **Modeli** so v mapi [`camunda/`](../camunda/README.md) v korenu repozitorija. Vir resnice je git; po `down -v` se ob naslednjem `up` namestijo znova.
 - Baza `camunda` se ustvari v `postgres/initdb/`, torej samo na praznem volumnu. Če imaš PostgreSQL iz časa pred Camundo, poženi enkrat `docker compose down -v`.

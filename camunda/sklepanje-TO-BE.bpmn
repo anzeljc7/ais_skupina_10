@@ -154,6 +154,7 @@
         <zeebe:ioMapping>
           <zeebe:output source="=routing.flags" target="flags"/>
           <zeebe:output source="=routing.route" target="route"/>
+          <zeebe:output source="=routing.rulesVersion" target="rulesVersion"/>
         </zeebe:ioMapping>
       </bpmn:extensionElements>
       <bpmn:incoming>Flow_14</bpmn:incoming>

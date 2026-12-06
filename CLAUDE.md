@@ -9,7 +9,7 @@ University project (AIS, group 10): agent-supported underwriting of motor insura
 - Requirements (process steps and exceptions, DMN flags, components, technologies, evaluation plan): `docs/documents/konkretizacija.md`. It is the specification; check it before designing a component.
 - Process model (executable, process id `underwriting`): `camunda/sklepanje-TO-BE.bpmn`; job types, messages and routing variables in `camunda/README.md`
 - Target architecture: `docs/diagrams/architecture.png`
-- Built so far: `Registries.Api`, `Premium.Api`, PostgreSQL, Keycloak
+- Built so far: `Registries.Api`, `Premium.Api`, PostgreSQL, Keycloak, Camunda (deployable process model, DMN tables)
 
 ## Rules
 
@@ -37,7 +37,7 @@ University project (AIS, group 10): agent-supported underwriting of motor insura
 | `test-cases/calculator/` | Python reference implementation (package `underwriting`): rules, tariff, registries |
 | `test-cases/data/` | 36 test applications, simulated registry data, `service_reference.json` |
 | `services/` | .NET 11 solution `Insurance.slnx` (`src/`, `tests/`, central package management) |
-| `camunda/` | executable models (BPMN, later DMN and forms), deployed on every `docker compose up` |
+| `camunda/` | executable models (BPMN process, DMN tables; forms later), deployed on every `docker compose up`; DMN tests in `camunda/tests/` |
 | `infra/` | PostgreSQL, Keycloak and Camunda configuration |
 | `docs/` | topic proposal, requirements (`documents/konkretizacija.md`), BPMN models, architecture diagram |
 
@@ -66,20 +66,22 @@ dotnet test services/Insurance.slnx --filter "FullyQualifiedName~VerificationSer
 docker compose up --build -d --wait   # Registries :8081, Premium :8082, Keycloak :8180, PostgreSQL :5433, Camunda :8080
 bash infra/keycloak/smoke-test.sh     # realm ais10 checks
 python infra/camunda/smoke_test.py    # Camunda: model deployed, application starts one instance
+python -m pytest -q camunda/tests     # DMN tables vs calculator, evaluated by the running Camunda
 docker compose down -v                # wipes Postgres; re-runs DB init and realm import
 ```
 
 Always use `--build`: without it compose reuses the existing image and runs stale code. After changing `infra/keycloak/realm/` or `infra/postgres/initdb/`, run `docker compose down -v` first; both run only on an empty database.
 
-CI (`.github/workflows/ci.yml`) runs pytest, `export_reference.py --check`, `dotnet test`, `docker compose build` and the Keycloak and Camunda smoke tests.
+CI (`.github/workflows/ci.yml`) runs pytest, `export_reference.py --check`, `dotnet test`, `docker compose build`, the Keycloak and Camunda smoke tests and the DMN tests.
 
 ## Invariants to respect when changing code
 
 - **Calculator first**: rules and tariff change in `test-cases/calculator` first (only with the user's explicit permission, see above), then `export_reference.py`, then the .NET service. Both .NET test projects replay `test-cases/data/service_reference.json` and compare to the cent.
 - **Registry data copy**: `Registries.Api/Data/*.json` must equal the files in `test-cases/data/` (`DataConsistencyTests`).
-- **Verification returns facts only**: no flags or routes in `Registries.Api`; those belong to DMN.
+- **Verification returns facts only**: no flags or routes in `Registries.Api`; those belong to DMN (`camunda/underwriting-rules.dmn`). DMN and `rules.py` must agree on all test cases (`camunda/tests`).
 - **Premium**: `decimal`, each part rounded once to the cent (half up), amounts as strings; young driver and vehicle age derived from dates in the service.
 - **Errors** are ProblemDetails (RFC 9457).
 - **Test case V30** depends on `Simulation:UnavailableRegistrations` in `docker-compose.yml` (simulated 503).
 - **Keycloak realm is code**: edit `infra/keycloak/realm/ais10-realm.json`, not the admin console. Issuer is `http://localhost:8180/realms/ais10`; containers use `http://keycloak:8080` for token and JWKS.
 - **PostgreSQL**: one database and login role per component, added in `infra/postgres/initdb/` (runs only on an empty volume).
+- **Camunda login is through Keycloak** (realm `ais10`, client `camunda`); the REST API needs a token with audience `camunda` (client `camunda-automation` for scripts and tests). Realm role `tehnik` maps to the Camunda role `admin`. Machine clients need the `client_id` claim mapper, otherwise Camunda treats them as users and denies access.

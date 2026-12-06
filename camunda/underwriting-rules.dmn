@@ -1,0 +1,422 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="https://www.omg.org/spec/DMN/20191111/MODEL/" xmlns:dmndi="https://www.omg.org/spec/DMN/20191111/DMNDI/" xmlns:dc="http://www.omg.org/spec/DMN/20180521/DC/" xmlns:di="http://www.omg.org/spec/DMN/20180521/DI/" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="underwriting-rules" name="Pravila sklepanja (pravila-v1)" namespace="http://example.org/ais/skupina10" modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.10.0">
+  <decision id="flags" name="Zastavice">
+    <description>Iz dejstev preverbe (Registries), ocene vozila in izhodov agentov določi zastavice. Vsaka vrstica doda eno zastavico. Referenčna izvedba: test-cases/calculator/underwriting/rules.py (determine_flags).</description>
+    <decisionTable id="flags_table" hitPolicy="COLLECT">
+      <input id="in_vehicleMatches" label="Vozilo v registru, VIN se ujema">
+        <inputExpression id="in_vehicleMatches_expr" typeRef="boolean"><text>verification.vehicleInRegister and verification.vinMatch</text></inputExpression>
+      </input>
+      <input id="in_applicantEligible" label="Vlagatelj je lastnik ali uporabnik">
+        <inputExpression id="in_applicantEligible_expr" typeRef="boolean"><text>verification.applicantEligible</text></inputExpression>
+      </input>
+      <input id="in_certificateMatch" label="Potrdilo se ujema z evidenco">
+        <inputExpression id="in_certificateMatch_expr" typeRef="boolean"><text>verification.certificateMatch</text></inputExpression>
+      </input>
+      <input id="in_technicalMatch" label="Moč in prva registracija se ujemata">
+        <inputExpression id="in_technicalMatch_expr" typeRef="boolean"><text>verification.technicalMatch</text></inputExpression>
+      </input>
+      <input id="in_photoRegistrationMatch" label="Oznaka na fotografiji se ujema">
+        <inputExpression id="in_photoRegistrationMatch_expr" typeRef="boolean"><text>assessment.photoRegistrationMatch</text></inputExpression>
+      </input>
+      <input id="in_kmDeviation" label="Odstopanje kilometrov (delež)">
+        <inputExpression id="in_kmDeviation_expr" typeRef="number"><text>assessment.kmDeviation</text></inputExpression>
+      </input>
+      <input id="in_claims3Years" label="Škode v zadnjih 3 letih">
+        <inputExpression id="in_claims3Years_expr" typeRef="number"><text>verification.claimsHistory.claims3Years</text></inputExpression>
+      </input>
+      <input id="in_vehicleValue" label="Vrednost vozila (EUR)">
+        <inputExpression id="in_vehicleValue_expr" typeRef="number"><text>assessment.value</text></inputExpression>
+      </input>
+      <input id="in_damageCount" label="Število zaznanih poškodb">
+        <inputExpression id="in_damageCount_expr" typeRef="number"><text>count(assessment.damages)</text></inputExpression>
+      </input>
+      <input id="in_casco" label="Kasko">
+        <inputExpression id="in_casco_expr" typeRef="boolean"><text>application.insurance.type = "AO+KASKO"</text></inputExpression>
+      </input>
+      <input id="in_vehicleAge" label="Starost vozila (leta)">
+        <inputExpression id="in_vehicleAge_expr" typeRef="number"><text>verification.vehicleAge</text></inputExpression>
+      </input>
+      <input id="in_certificateForeignOrUnrecorded" label="Potrdilo tuje ali brez zapisa">
+        <inputExpression id="in_certificateForeignOrUnrecorded_expr" typeRef="boolean"><text>verification.certificateForeignOrUnrecorded</text></inputExpression>
+      </input>
+      <input id="in_confidence" label="Zanesljivost agenta">
+        <inputExpression id="in_confidence_expr" typeRef="number"><text>confidence</text></inputExpression>
+      </input>
+      <input id="in_missingViewCount" label="Manjkajoči pogledi vozila">
+        <inputExpression id="in_missingViewCount_expr" typeRef="number"><text>count(assessment.missingViews)</text></inputExpression>
+      </input>
+      <input id="in_error" label="Napaka agenta ali orodja">
+        <inputExpression id="in_error_expr" typeRef="string"><text>error</text></inputExpression>
+      </input>
+      <input id="in_supplementRound" label="Krogi dopolnitev">
+        <inputExpression id="in_supplementRound_expr" typeRef="number"><text>supplementRound</text></inputExpression>
+      </input>
+      <input id="in_missingCount" label="Manjkajoči podatki">
+        <inputExpression id="in_missingCount_expr" typeRef="number"><text>count(missing)</text></inputExpression>
+      </input>
+      <output id="out_code" label="Zastavica" name="code" typeRef="string"/>
+      <output id="out_reason" label="Razlog" name="reason" typeRef="string"/>
+      <rule id="rule_N1">
+        <description>N1: vozila ni v registru ali se VIN ne ujema</description>
+        <inputEntry id="rule_N1_vehicleMatches"><text>false</text></inputEntry>
+        <inputEntry id="rule_N1_applicantEligible"><text>-</text></inputEntry>
+        <inputEntry id="rule_N1_certificateMatch"><text>-</text></inputEntry>
+        <inputEntry id="rule_N1_technicalMatch"><text>-</text></inputEntry>
+        <inputEntry id="rule_N1_photoRegistrationMatch"><text>-</text></inputEntry>
+        <inputEntry id="rule_N1_kmDeviation"><text>-</text></inputEntry>
+        <inputEntry id="rule_N1_claims3Years"><text>-</text></inputEntry>
+        <inputEntry id="rule_N1_vehicleValue"><text>-</text></inputEntry>
+        <inputEntry id="rule_N1_damageCount"><text>-</text></inputEntry>
+        <inputEntry id="rule_N1_casco"><text>-</text></inputEntry>
+        <inputEntry id="rule_N1_vehicleAge"><text>-</text></inputEntry>
+        <inputEntry id="rule_N1_certificateForeignOrUnrecorded"><text>-</text></inputEntry>
+        <inputEntry id="rule_N1_confidence"><text>-</text></inputEntry>
+        <inputEntry id="rule_N1_missingViewCount"><text>-</text></inputEntry>
+        <inputEntry id="rule_N1_error"><text>-</text></inputEntry>
+        <inputEntry id="rule_N1_supplementRound"><text>-</text></inputEntry>
+        <inputEntry id="rule_N1_missingCount"><text>-</text></inputEntry>
+        <outputEntry id="rule_N1_code"><text>"N1"</text></outputEntry>
+        <outputEntry id="rule_N1_reason"><text>"vozila ni v registru ali se VIN ne ujema"</text></outputEntry>
+      </rule>
+      <rule id="rule_N2">
+        <description>N2: vlagatelj ni lastnik niti vpisani uporabnik vozila</description>
+        <inputEntry id="rule_N2_vehicleMatches"><text>-</text></inputEntry>
+        <inputEntry id="rule_N2_applicantEligible"><text>false</text></inputEntry>
+        <inputEntry id="rule_N2_certificateMatch"><text>-</text></inputEntry>
+        <inputEntry id="rule_N2_technicalMatch"><text>-</text></inputEntry>
+        <inputEntry id="rule_N2_photoRegistrationMatch"><text>-</text></inputEntry>
+        <inputEntry id="rule_N2_kmDeviation"><text>-</text></inputEntry>
+        <inputEntry id="rule_N2_claims3Years"><text>-</text></inputEntry>
+        <inputEntry id="rule_N2_vehicleValue"><text>-</text></inputEntry>
+        <inputEntry id="rule_N2_damageCount"><text>-</text></inputEntry>
+        <inputEntry id="rule_N2_casco"><text>-</text></inputEntry>
+        <inputEntry id="rule_N2_vehicleAge"><text>-</text></inputEntry>
+        <inputEntry id="rule_N2_certificateForeignOrUnrecorded"><text>-</text></inputEntry>
+        <inputEntry id="rule_N2_confidence"><text>-</text></inputEntry>
+        <inputEntry id="rule_N2_missingViewCount"><text>-</text></inputEntry>
+        <inputEntry id="rule_N2_error"><text>-</text></inputEntry>
+        <inputEntry id="rule_N2_supplementRound"><text>-</text></inputEntry>
+        <inputEntry id="rule_N2_missingCount"><text>-</text></inputEntry>
+        <outputEntry id="rule_N2_code"><text>"N2"</text></outputEntry>
+        <outputEntry id="rule_N2_reason"><text>"vlagatelj ni lastnik niti vpisani uporabnik vozila"</text></outputEntry>
+      </rule>
+      <rule id="rule_N3">
+        <description>N3: potrdilo o škodnem dogajanju se ne ujema z evidenco</description>
+        <inputEntry id="rule_N3_vehicleMatches"><text>-</text></inputEntry>
+        <inputEntry id="rule_N3_applicantEligible"><text>-</text></inputEntry>
+        <inputEntry id="rule_N3_certificateMatch"><text>false</text></inputEntry>
+        <inputEntry id="rule_N3_technicalMatch"><text>-</text></inputEntry>
+        <inputEntry id="rule_N3_photoRegistrationMatch"><text>-</text></inputEntry>
+        <inputEntry id="rule_N3_kmDeviation"><text>-</text></inputEntry>
+        <inputEntry id="rule_N3_claims3Years"><text>-</text></inputEntry>
+        <inputEntry id="rule_N3_vehicleValue"><text>-</text></inputEntry>
+        <inputEntry id="rule_N3_damageCount"><text>-</text></inputEntry>
+        <inputEntry id="rule_N3_casco"><text>-</text></inputEntry>
+        <inputEntry id="rule_N3_vehicleAge"><text>-</text></inputEntry>
+        <inputEntry id="rule_N3_certificateForeignOrUnrecorded"><text>-</text></inputEntry>
+        <inputEntry id="rule_N3_confidence"><text>-</text></inputEntry>
+        <inputEntry id="rule_N3_missingViewCount"><text>-</text></inputEntry>
+        <inputEntry id="rule_N3_error"><text>-</text></inputEntry>
+        <inputEntry id="rule_N3_supplementRound"><text>-</text></inputEntry>
+        <inputEntry id="rule_N3_missingCount"><text>-</text></inputEntry>
+        <outputEntry id="rule_N3_code"><text>"N3"</text></outputEntry>
+        <outputEntry id="rule_N3_reason"><text>"potrdilo o škodnem dogajanju se ne ujema z evidenco"</text></outputEntry>
+      </rule>
+      <rule id="rule_N4">
+        <description>N4: moč motorja ali datum prve registracije se ne ujemata z registrom</description>
+        <inputEntry id="rule_N4_vehicleMatches"><text>-</text></inputEntry>
+        <inputEntry id="rule_N4_applicantEligible"><text>-</text></inputEntry>
+        <inputEntry id="rule_N4_certificateMatch"><text>-</text></inputEntry>
+        <inputEntry id="rule_N4_technicalMatch"><text>false</text></inputEntry>
+        <inputEntry id="rule_N4_photoRegistrationMatch"><text>-</text></inputEntry>
+        <inputEntry id="rule_N4_kmDeviation"><text>-</text></inputEntry>
+        <inputEntry id="rule_N4_claims3Years"><text>-</text></inputEntry>
+        <inputEntry id="rule_N4_vehicleValue"><text>-</text></inputEntry>
+        <inputEntry id="rule_N4_damageCount"><text>-</text></inputEntry>
+        <inputEntry id="rule_N4_casco"><text>-</text></inputEntry>
+        <inputEntry id="rule_N4_vehicleAge"><text>-</text></inputEntry>
+        <inputEntry id="rule_N4_certificateForeignOrUnrecorded"><text>-</text></inputEntry>
+        <inputEntry id="rule_N4_confidence"><text>-</text></inputEntry>
+        <inputEntry id="rule_N4_missingViewCount"><text>-</text></inputEntry>
+        <inputEntry id="rule_N4_error"><text>-</text></inputEntry>
+        <inputEntry id="rule_N4_supplementRound"><text>-</text></inputEntry>
+        <inputEntry id="rule_N4_missingCount"><text>-</text></inputEntry>
+        <outputEntry id="rule_N4_code"><text>"N4"</text></outputEntry>
+        <outputEntry id="rule_N4_reason"><text>"moč motorja ali datum prve registracije se ne ujemata z registrom"</text></outputEntry>
+      </rule>
+      <rule id="rule_N5">
+        <description>N5: registrska oznaka na fotografiji ni enaka oznaki v vlogi</description>
+        <inputEntry id="rule_N5_vehicleMatches"><text>-</text></inputEntry>
+        <inputEntry id="rule_N5_applicantEligible"><text>-</text></inputEntry>
+        <inputEntry id="rule_N5_certificateMatch"><text>-</text></inputEntry>
+        <inputEntry id="rule_N5_technicalMatch"><text>-</text></inputEntry>
+        <inputEntry id="rule_N5_photoRegistrationMatch"><text>false</text></inputEntry>
+        <inputEntry id="rule_N5_kmDeviation"><text>-</text></inputEntry>
+        <inputEntry id="rule_N5_claims3Years"><text>-</text></inputEntry>
+        <inputEntry id="rule_N5_vehicleValue"><text>-</text></inputEntry>
+        <inputEntry id="rule_N5_damageCount"><text>-</text></inputEntry>
+        <inputEntry id="rule_N5_casco"><text>-</text></inputEntry>
+        <inputEntry id="rule_N5_vehicleAge"><text>-</text></inputEntry>
+        <inputEntry id="rule_N5_certificateForeignOrUnrecorded"><text>-</text></inputEntry>
+        <inputEntry id="rule_N5_confidence"><text>-</text></inputEntry>
+        <inputEntry id="rule_N5_missingViewCount"><text>-</text></inputEntry>
+        <inputEntry id="rule_N5_error"><text>-</text></inputEntry>
+        <inputEntry id="rule_N5_supplementRound"><text>-</text></inputEntry>
+        <inputEntry id="rule_N5_missingCount"><text>-</text></inputEntry>
+        <outputEntry id="rule_N5_code"><text>"N5"</text></outputEntry>
+        <outputEntry id="rule_N5_reason"><text>"registrska oznaka na fotografiji ni enaka oznaki v vlogi"</text></outputEntry>
+      </rule>
+      <rule id="rule_N6">
+        <description>N6: odčitani kilometri odstopajo od navedenih za več kot 10 %</description>
+        <inputEntry id="rule_N6_vehicleMatches"><text>-</text></inputEntry>
+        <inputEntry id="rule_N6_applicantEligible"><text>-</text></inputEntry>
+        <inputEntry id="rule_N6_certificateMatch"><text>-</text></inputEntry>
+        <inputEntry id="rule_N6_technicalMatch"><text>-</text></inputEntry>
+        <inputEntry id="rule_N6_photoRegistrationMatch"><text>-</text></inputEntry>
+        <inputEntry id="rule_N6_kmDeviation"><text>&gt; 0.10</text></inputEntry>
+        <inputEntry id="rule_N6_claims3Years"><text>-</text></inputEntry>
+        <inputEntry id="rule_N6_vehicleValue"><text>-</text></inputEntry>
+        <inputEntry id="rule_N6_damageCount"><text>-</text></inputEntry>
+        <inputEntry id="rule_N6_casco"><text>-</text></inputEntry>
+        <inputEntry id="rule_N6_vehicleAge"><text>-</text></inputEntry>
+        <inputEntry id="rule_N6_certificateForeignOrUnrecorded"><text>-</text></inputEntry>
+        <inputEntry id="rule_N6_confidence"><text>-</text></inputEntry>
+        <inputEntry id="rule_N6_missingViewCount"><text>-</text></inputEntry>
+        <inputEntry id="rule_N6_error"><text>-</text></inputEntry>
+        <inputEntry id="rule_N6_supplementRound"><text>-</text></inputEntry>
+        <inputEntry id="rule_N6_missingCount"><text>-</text></inputEntry>
+        <outputEntry id="rule_N6_code"><text>"N6"</text></outputEntry>
+        <outputEntry id="rule_N6_reason"><text>"odčitani kilometri odstopajo od navedenih za več kot 10 %"</text></outputEntry>
+      </rule>
+      <rule id="rule_T1">
+        <description>T1: tri ali več škod v zadnjih treh letih</description>
+        <inputEntry id="rule_T1_vehicleMatches"><text>-</text></inputEntry>
+        <inputEntry id="rule_T1_applicantEligible"><text>-</text></inputEntry>
+        <inputEntry id="rule_T1_certificateMatch"><text>-</text></inputEntry>
+        <inputEntry id="rule_T1_technicalMatch"><text>-</text></inputEntry>
+        <inputEntry id="rule_T1_photoRegistrationMatch"><text>-</text></inputEntry>
+        <inputEntry id="rule_T1_kmDeviation"><text>-</text></inputEntry>
+        <inputEntry id="rule_T1_claims3Years"><text>&gt;= 3</text></inputEntry>
+        <inputEntry id="rule_T1_vehicleValue"><text>-</text></inputEntry>
+        <inputEntry id="rule_T1_damageCount"><text>-</text></inputEntry>
+        <inputEntry id="rule_T1_casco"><text>-</text></inputEntry>
+        <inputEntry id="rule_T1_vehicleAge"><text>-</text></inputEntry>
+        <inputEntry id="rule_T1_certificateForeignOrUnrecorded"><text>-</text></inputEntry>
+        <inputEntry id="rule_T1_confidence"><text>-</text></inputEntry>
+        <inputEntry id="rule_T1_missingViewCount"><text>-</text></inputEntry>
+        <inputEntry id="rule_T1_error"><text>-</text></inputEntry>
+        <inputEntry id="rule_T1_supplementRound"><text>-</text></inputEntry>
+        <inputEntry id="rule_T1_missingCount"><text>-</text></inputEntry>
+        <outputEntry id="rule_T1_code"><text>"T1"</text></outputEntry>
+        <outputEntry id="rule_T1_reason"><text>"tri ali več škod v zadnjih treh letih"</text></outputEntry>
+      </rule>
+      <rule id="rule_T2">
+        <description>T2: vrednost vozila nad 40.000 EUR</description>
+        <inputEntry id="rule_T2_vehicleMatches"><text>-</text></inputEntry>
+        <inputEntry id="rule_T2_applicantEligible"><text>-</text></inputEntry>
+        <inputEntry id="rule_T2_certificateMatch"><text>-</text></inputEntry>
+        <inputEntry id="rule_T2_technicalMatch"><text>-</text></inputEntry>
+        <inputEntry id="rule_T2_photoRegistrationMatch"><text>-</text></inputEntry>
+        <inputEntry id="rule_T2_kmDeviation"><text>-</text></inputEntry>
+        <inputEntry id="rule_T2_claims3Years"><text>-</text></inputEntry>
+        <inputEntry id="rule_T2_vehicleValue"><text>&gt; 40000</text></inputEntry>
+        <inputEntry id="rule_T2_damageCount"><text>-</text></inputEntry>
+        <inputEntry id="rule_T2_casco"><text>-</text></inputEntry>
+        <inputEntry id="rule_T2_vehicleAge"><text>-</text></inputEntry>
+        <inputEntry id="rule_T2_certificateForeignOrUnrecorded"><text>-</text></inputEntry>
+        <inputEntry id="rule_T2_confidence"><text>-</text></inputEntry>
+        <inputEntry id="rule_T2_missingViewCount"><text>-</text></inputEntry>
+        <inputEntry id="rule_T2_error"><text>-</text></inputEntry>
+        <inputEntry id="rule_T2_supplementRound"><text>-</text></inputEntry>
+        <inputEntry id="rule_T2_missingCount"><text>-</text></inputEntry>
+        <outputEntry id="rule_T2_code"><text>"T2"</text></outputEntry>
+        <outputEntry id="rule_T2_reason"><text>"vrednost vozila nad 40.000 EUR"</text></outputEntry>
+      </rule>
+      <rule id="rule_T3">
+        <description>T3: na fotografijah je zaznana poškodba</description>
+        <inputEntry id="rule_T3_vehicleMatches"><text>-</text></inputEntry>
+        <inputEntry id="rule_T3_applicantEligible"><text>-</text></inputEntry>
+        <inputEntry id="rule_T3_certificateMatch"><text>-</text></inputEntry>
+        <inputEntry id="rule_T3_technicalMatch"><text>-</text></inputEntry>
+        <inputEntry id="rule_T3_photoRegistrationMatch"><text>-</text></inputEntry>
+        <inputEntry id="rule_T3_kmDeviation"><text>-</text></inputEntry>
+        <inputEntry id="rule_T3_claims3Years"><text>-</text></inputEntry>
+        <inputEntry id="rule_T3_vehicleValue"><text>-</text></inputEntry>
+        <inputEntry id="rule_T3_damageCount"><text>&gt; 0</text></inputEntry>
+        <inputEntry id="rule_T3_casco"><text>-</text></inputEntry>
+        <inputEntry id="rule_T3_vehicleAge"><text>-</text></inputEntry>
+        <inputEntry id="rule_T3_certificateForeignOrUnrecorded"><text>-</text></inputEntry>
+        <inputEntry id="rule_T3_confidence"><text>-</text></inputEntry>
+        <inputEntry id="rule_T3_missingViewCount"><text>-</text></inputEntry>
+        <inputEntry id="rule_T3_error"><text>-</text></inputEntry>
+        <inputEntry id="rule_T3_supplementRound"><text>-</text></inputEntry>
+        <inputEntry id="rule_T3_missingCount"><text>-</text></inputEntry>
+        <outputEntry id="rule_T3_code"><text>"T3"</text></outputEntry>
+        <outputEntry id="rule_T3_reason"><text>"na fotografijah je zaznana poškodba"</text></outputEntry>
+      </rule>
+      <rule id="rule_T4">
+        <description>T4: vozilo je starejše od 10 let</description>
+        <inputEntry id="rule_T4_vehicleMatches"><text>-</text></inputEntry>
+        <inputEntry id="rule_T4_applicantEligible"><text>-</text></inputEntry>
+        <inputEntry id="rule_T4_certificateMatch"><text>-</text></inputEntry>
+        <inputEntry id="rule_T4_technicalMatch"><text>-</text></inputEntry>
+        <inputEntry id="rule_T4_photoRegistrationMatch"><text>-</text></inputEntry>
+        <inputEntry id="rule_T4_kmDeviation"><text>-</text></inputEntry>
+        <inputEntry id="rule_T4_claims3Years"><text>-</text></inputEntry>
+        <inputEntry id="rule_T4_vehicleValue"><text>-</text></inputEntry>
+        <inputEntry id="rule_T4_damageCount"><text>-</text></inputEntry>
+        <inputEntry id="rule_T4_casco"><text>true</text></inputEntry>
+        <inputEntry id="rule_T4_vehicleAge"><text>&gt; 10</text></inputEntry>
+        <inputEntry id="rule_T4_certificateForeignOrUnrecorded"><text>-</text></inputEntry>
+        <inputEntry id="rule_T4_confidence"><text>-</text></inputEntry>
+        <inputEntry id="rule_T4_missingViewCount"><text>-</text></inputEntry>
+        <inputEntry id="rule_T4_error"><text>-</text></inputEntry>
+        <inputEntry id="rule_T4_supplementRound"><text>-</text></inputEntry>
+        <inputEntry id="rule_T4_missingCount"><text>-</text></inputEntry>
+        <outputEntry id="rule_T4_code"><text>"T4"</text></outputEntry>
+        <outputEntry id="rule_T4_reason"><text>"vozilo je starejše od 10 let"</text></outputEntry>
+      </rule>
+      <rule id="rule_T5">
+        <description>T5: tuje potrdilo ali potrdilo brez zapisa v evidenci</description>
+        <inputEntry id="rule_T5_vehicleMatches"><text>-</text></inputEntry>
+        <inputEntry id="rule_T5_applicantEligible"><text>-</text></inputEntry>
+        <inputEntry id="rule_T5_certificateMatch"><text>-</text></inputEntry>
+        <inputEntry id="rule_T5_technicalMatch"><text>-</text></inputEntry>
+        <inputEntry id="rule_T5_photoRegistrationMatch"><text>-</text></inputEntry>
+        <inputEntry id="rule_T5_kmDeviation"><text>-</text></inputEntry>
+        <inputEntry id="rule_T5_claims3Years"><text>-</text></inputEntry>
+        <inputEntry id="rule_T5_vehicleValue"><text>-</text></inputEntry>
+        <inputEntry id="rule_T5_damageCount"><text>-</text></inputEntry>
+        <inputEntry id="rule_T5_casco"><text>-</text></inputEntry>
+        <inputEntry id="rule_T5_vehicleAge"><text>-</text></inputEntry>
+        <inputEntry id="rule_T5_certificateForeignOrUnrecorded"><text>true</text></inputEntry>
+        <inputEntry id="rule_T5_confidence"><text>-</text></inputEntry>
+        <inputEntry id="rule_T5_missingViewCount"><text>-</text></inputEntry>
+        <inputEntry id="rule_T5_error"><text>-</text></inputEntry>
+        <inputEntry id="rule_T5_supplementRound"><text>-</text></inputEntry>
+        <inputEntry id="rule_T5_missingCount"><text>-</text></inputEntry>
+        <outputEntry id="rule_T5_code"><text>"T5"</text></outputEntry>
+        <outputEntry id="rule_T5_reason"><text>"tuje potrdilo ali potrdilo brez zapisa v evidenci"</text></outputEntry>
+      </rule>
+      <rule id="rule_Z1">
+        <description>Z1: zanesljivost agenta pod 0,80 ali neveljavna oblika ključnega polja</description>
+        <inputEntry id="rule_Z1_vehicleMatches"><text>-</text></inputEntry>
+        <inputEntry id="rule_Z1_applicantEligible"><text>-</text></inputEntry>
+        <inputEntry id="rule_Z1_certificateMatch"><text>-</text></inputEntry>
+        <inputEntry id="rule_Z1_technicalMatch"><text>-</text></inputEntry>
+        <inputEntry id="rule_Z1_photoRegistrationMatch"><text>-</text></inputEntry>
+        <inputEntry id="rule_Z1_kmDeviation"><text>-</text></inputEntry>
+        <inputEntry id="rule_Z1_claims3Years"><text>-</text></inputEntry>
+        <inputEntry id="rule_Z1_vehicleValue"><text>-</text></inputEntry>
+        <inputEntry id="rule_Z1_damageCount"><text>-</text></inputEntry>
+        <inputEntry id="rule_Z1_casco"><text>-</text></inputEntry>
+        <inputEntry id="rule_Z1_vehicleAge"><text>-</text></inputEntry>
+        <inputEntry id="rule_Z1_certificateForeignOrUnrecorded"><text>-</text></inputEntry>
+        <inputEntry id="rule_Z1_confidence"><text>&lt; 0.80</text></inputEntry>
+        <inputEntry id="rule_Z1_missingViewCount"><text>-</text></inputEntry>
+        <inputEntry id="rule_Z1_error"><text>-</text></inputEntry>
+        <inputEntry id="rule_Z1_supplementRound"><text>-</text></inputEntry>
+        <inputEntry id="rule_Z1_missingCount"><text>-</text></inputEntry>
+        <outputEntry id="rule_Z1_code"><text>"Z1"</text></outputEntry>
+        <outputEntry id="rule_Z1_reason"><text>"zanesljivost agenta pod 0,80 ali neveljavna oblika ključnega polja"</text></outputEntry>
+      </rule>
+      <rule id="rule_Z2">
+        <description>Z2: fotografije so nezadostne</description>
+        <inputEntry id="rule_Z2_vehicleMatches"><text>-</text></inputEntry>
+        <inputEntry id="rule_Z2_applicantEligible"><text>-</text></inputEntry>
+        <inputEntry id="rule_Z2_certificateMatch"><text>-</text></inputEntry>
+        <inputEntry id="rule_Z2_technicalMatch"><text>-</text></inputEntry>
+        <inputEntry id="rule_Z2_photoRegistrationMatch"><text>-</text></inputEntry>
+        <inputEntry id="rule_Z2_kmDeviation"><text>-</text></inputEntry>
+        <inputEntry id="rule_Z2_claims3Years"><text>-</text></inputEntry>
+        <inputEntry id="rule_Z2_vehicleValue"><text>-</text></inputEntry>
+        <inputEntry id="rule_Z2_damageCount"><text>-</text></inputEntry>
+        <inputEntry id="rule_Z2_casco"><text>-</text></inputEntry>
+        <inputEntry id="rule_Z2_vehicleAge"><text>-</text></inputEntry>
+        <inputEntry id="rule_Z2_certificateForeignOrUnrecorded"><text>-</text></inputEntry>
+        <inputEntry id="rule_Z2_confidence"><text>-</text></inputEntry>
+        <inputEntry id="rule_Z2_missingViewCount"><text>&gt; 0</text></inputEntry>
+        <inputEntry id="rule_Z2_error"><text>-</text></inputEntry>
+        <inputEntry id="rule_Z2_supplementRound"><text>-</text></inputEntry>
+        <inputEntry id="rule_Z2_missingCount"><text>-</text></inputEntry>
+        <outputEntry id="rule_Z2_code"><text>"Z2"</text></outputEntry>
+        <outputEntry id="rule_Z2_reason"><text>"fotografije so nezadostne"</text></outputEntry>
+      </rule>
+      <rule id="rule_S1">
+        <description>S1: agent ali orodje ni uspelo</description>
+        <inputEntry id="rule_S1_vehicleMatches"><text>-</text></inputEntry>
+        <inputEntry id="rule_S1_applicantEligible"><text>-</text></inputEntry>
+        <inputEntry id="rule_S1_certificateMatch"><text>-</text></inputEntry>
+        <inputEntry id="rule_S1_technicalMatch"><text>-</text></inputEntry>
+        <inputEntry id="rule_S1_photoRegistrationMatch"><text>-</text></inputEntry>
+        <inputEntry id="rule_S1_kmDeviation"><text>-</text></inputEntry>
+        <inputEntry id="rule_S1_claims3Years"><text>-</text></inputEntry>
+        <inputEntry id="rule_S1_vehicleValue"><text>-</text></inputEntry>
+        <inputEntry id="rule_S1_damageCount"><text>-</text></inputEntry>
+        <inputEntry id="rule_S1_casco"><text>-</text></inputEntry>
+        <inputEntry id="rule_S1_vehicleAge"><text>-</text></inputEntry>
+        <inputEntry id="rule_S1_certificateForeignOrUnrecorded"><text>-</text></inputEntry>
+        <inputEntry id="rule_S1_confidence"><text>-</text></inputEntry>
+        <inputEntry id="rule_S1_missingViewCount"><text>-</text></inputEntry>
+        <inputEntry id="rule_S1_error"><text>not(null)</text></inputEntry>
+        <inputEntry id="rule_S1_supplementRound"><text>-</text></inputEntry>
+        <inputEntry id="rule_S1_missingCount"><text>-</text></inputEntry>
+        <outputEntry id="rule_S1_code"><text>"S1"</text></outputEntry>
+        <outputEntry id="rule_S1_reason"><text>"agent ali orodje ni uspelo"</text></outputEntry>
+      </rule>
+      <rule id="rule_D1">
+        <description>D1: vloga po treh krogih dopolnitev ni popolna</description>
+        <inputEntry id="rule_D1_vehicleMatches"><text>-</text></inputEntry>
+        <inputEntry id="rule_D1_applicantEligible"><text>-</text></inputEntry>
+        <inputEntry id="rule_D1_certificateMatch"><text>-</text></inputEntry>
+        <inputEntry id="rule_D1_technicalMatch"><text>-</text></inputEntry>
+        <inputEntry id="rule_D1_photoRegistrationMatch"><text>-</text></inputEntry>
+        <inputEntry id="rule_D1_kmDeviation"><text>-</text></inputEntry>
+        <inputEntry id="rule_D1_claims3Years"><text>-</text></inputEntry>
+        <inputEntry id="rule_D1_vehicleValue"><text>-</text></inputEntry>
+        <inputEntry id="rule_D1_damageCount"><text>-</text></inputEntry>
+        <inputEntry id="rule_D1_casco"><text>-</text></inputEntry>
+        <inputEntry id="rule_D1_vehicleAge"><text>-</text></inputEntry>
+        <inputEntry id="rule_D1_certificateForeignOrUnrecorded"><text>-</text></inputEntry>
+        <inputEntry id="rule_D1_confidence"><text>-</text></inputEntry>
+        <inputEntry id="rule_D1_missingViewCount"><text>-</text></inputEntry>
+        <inputEntry id="rule_D1_error"><text>-</text></inputEntry>
+        <inputEntry id="rule_D1_supplementRound"><text>&gt;= 3</text></inputEntry>
+        <inputEntry id="rule_D1_missingCount"><text>&gt; 0</text></inputEntry>
+        <outputEntry id="rule_D1_code"><text>"D1"</text></outputEntry>
+        <outputEntry id="rule_D1_reason"><text>"vloga po treh krogih dopolnitev ni popolna"</text></outputEntry>
+      </rule>
+    </decisionTable>
+  </decision>
+  <decision id="route" name="Pot">
+    <description>Brez zastavic SAMODEJNO, sicer PREGLED. Vrne tudi zastavice (prazen seznam, če jih ni; COLLECT brez zadetkov vrne null) in različico pravil, ki jo zapiše ponudba. Referenčna izvedba: rules.py (determine_route).</description>
+    <informationRequirement id="route_requires_flags"><requiredDecision href="#flags"/></informationRequirement>
+    <decisionTable id="route_table" hitPolicy="FIRST">
+      <input id="in_flagCount" label="Število zastavic">
+        <inputExpression id="in_flagCount_expr" typeRef="number"><text>if flags = null then 0 else count(flags)</text></inputExpression>
+      </input>
+      <output id="out_route" label="Pot" name="route" typeRef="string"/>
+      <output id="out_flags" label="Zastavice" name="flags" typeRef="Any"/>
+      <output id="out_rulesVersion" label="Različica pravil" name="rulesVersion" typeRef="string"/>
+      <rule id="rule_review">
+        <inputEntry id="rule_review_count"><text>&gt; 0</text></inputEntry>
+        <outputEntry id="rule_review_route"><text>"PREGLED"</text></outputEntry>
+        <outputEntry id="rule_review_flags"><text>if flags = null then [] else flags</text></outputEntry>
+        <outputEntry id="rule_review_version"><text>"pravila-v1"</text></outputEntry>
+      </rule>
+      <rule id="rule_automatic">
+        <inputEntry id="rule_automatic_count"><text>-</text></inputEntry>
+        <outputEntry id="rule_automatic_route"><text>"SAMODEJNO"</text></outputEntry>
+        <outputEntry id="rule_automatic_flags"><text>if flags = null then [] else flags</text></outputEntry>
+        <outputEntry id="rule_automatic_version"><text>"pravila-v1"</text></outputEntry>
+      </rule>
+    </decisionTable>
+  </decision>
+  <dmndi:DMNDI>
+    <dmndi:DMNDiagram id="DMNDiagram_rules">
+      <dmndi:DMNShape id="DMNShape_flags" dmnElementRef="flags"><dc:Bounds height="80" width="180" x="160" y="260"/></dmndi:DMNShape>
+      <dmndi:DMNShape id="DMNShape_route" dmnElementRef="route"><dc:Bounds height="80" width="180" x="160" y="80"/></dmndi:DMNShape>
+      <dmndi:DMNEdge id="DMNEdge_route_flags" dmnElementRef="route_requires_flags"><di:waypoint x="250" y="260"/><di:waypoint x="250" y="160"/></dmndi:DMNEdge>
+    </dmndi:DMNDiagram>
+  </dmndi:DMNDI>
+</definitions>

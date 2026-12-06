@@ -1,32 +1,51 @@
 # Camunda 8 orchestration cluster (Zeebe, Operate, Tasklist) for local development.
 # Mounted into the container as /usr/local/camunda/config/application.yaml.
-# Based on the official Docker Compose distribution (camunda-distributions, camunda-8.10, application-postgresql.yaml).
+# Based on the official Docker Compose distribution (camunda-distributions, camunda-8.10).
 camunda:
   system:
     cpu-thread-count: "3"
     io-thread-count: "3"
   security:
     authentication:
-      # built-in users for Operate and Tasklist; OIDC via the Keycloak realm ais10 is an open decision
-      method: basic
-      # REST API without credentials: model deployment, smoke and process tests. Local development only.
-      unprotectedApi: true
+      # login through the Keycloak realm ais10 (client camunda)
+      method: oidc
+      unprotectedApi: false
+      oidc:
+        client-id: camunda
+        # client-secret comes from CAMUNDA_SECURITY_AUTHENTICATION_OIDC_CLIENTSECRET (docker-compose.yml)
+        # No issuer-uri on purpose: the browser reaches Keycloak at localhost:8180, this container at keycloak:8080.
+        # Tokens are issued as http://localhost:8180/realms/ais10 either way (KC_HOSTNAME).
+        authorization-uri: http://localhost:8180/realms/ais10/protocol/openid-connect/auth
+        token-uri: http://keycloak:8080/realms/ais10/protocol/openid-connect/token
+        jwk-set-uri: http://keycloak:8080/realms/ais10/protocol/openid-connect/certs
+        redirect-uri: http://localhost:8080/sso-callback
+        # every client used with Camunda adds this audience (protocol mapper audience-camunda in the realm)
+        audiences:
+          - camunda
+        scope:
+          - openid
+          - profile
+        username-claim: preferred_username
+        # present only in service-account tokens, so machine clients are told apart from people
+        client-id-claim: client_id
     authorizations:
-      enabled: false
+      enabled: true
     initialization:
-      users:
-        - username: admin
-          password: ${CAMUNDA_ADMIN_PASSWORD:admin-dev}
-          name: Administrator
-          email: admin@ais10.test
-        - username: tehnik1
-          password: ${TEST_USER_PASSWORD:geslo-dev}
-          name: Tina Tehnik
-          email: tehnik1@ais10.test
+      mappingRules:
+        # realm role tehnik (visible in tokens of client camunda through its scope mapping)
+        - mappingRuleId: tehnik
+          claimName: $.realm_access.roles
+          claimValue: tehnik
       defaultRoles:
+        # Simplification for the prototype: the technician gets the admin role (Operate and Tasklist).
         admin:
-          users:
-            - admin
+          mappingRules:
+            - tehnik
+          clients:
+            - camunda-automation
+        connectors:
+          clients:
+            - connectors
   data:
     # history for Operate and Tasklist lives in our PostgreSQL (database camunda), not in Elasticsearch
     secondary-storage:

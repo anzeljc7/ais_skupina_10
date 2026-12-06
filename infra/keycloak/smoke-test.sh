@@ -49,5 +49,17 @@ auth=$(curl -s -o /dev/null -w '%{http_code}' "$REALM_URL/protocol/openid-connec
 auth=$(curl -s -o /dev/null -w '%{http_code}' "$REALM_URL/protocol/openid-connect/auth?client_id=customer-portal&response_type=code&redirect_uri=http%3A%2F%2Fevil.example%2F&scope=openid&code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM&code_challenge_method=S256")
 [ "$auth" = "400" ]; check "customer-portal: unknown redirect URI is rejected" $?
 
+for client in connectors camunda-automation; do
+  secret_var=$(echo "${client}_CLIENT_SECRET" | tr 'a-z-' 'A-Z_')
+  default_secret=$([ "$client" = connectors ] && echo connectors-dev-secret || echo automation-dev-secret)
+  response=$(token_response "$client" -d grant_type=client_credentials -d "client_secret=${!secret_var:-$default_secret}")
+  payload=$(jwt_payload "$(sed -nE 's/.*"access_token":"([^"]+)".*/\1/p' <<<"$response")" 2>/dev/null || true)
+  grep -q '"aud":"camunda"' <<<"$payload" && grep -q "\"client_id\":\"$client\"" <<<"$payload"
+  check "$client: token for Camunda (audience camunda, client_id claim)" $?
+done
+
+response=$(token_response camunda -d grant_type=password -d username=tehnik1 -d "password=$PASSWORD")
+grep -q '"error"' <<<"$response"; check "camunda: password grant is disabled (login only through the browser)" $?
+
 echo
 if [ "$failures" -eq 0 ]; then echo "All checks passed."; else echo "$failures check(s) failed."; exit 1; fi
