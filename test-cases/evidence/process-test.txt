@@ -11,4 +11,9 @@ camunda/tests/test_process.py::test_development_application[V26] PASSED
 camunda/tests/test_process.py::test_development_application[V30] PASSED
 camunda/tests/test_process.py::test_development_application[V33] PASSED
 camunda/tests/test_process.py::test_development_application[V34] PASSED
-======================== 12 passed in 80.46s (0:01:20) ========================
+camunda/tests/test_process.py::test_application_closes_when_the_customer_does_not_answer_in_7_days PASSED
+camunda/tests/test_process.py::test_underwriter_rejects_invalid_application PASSED
+camunda/tests/test_process.py::test_underwriter_requests_supplement PASSED
+camunda/tests/test_process.py::test_manager_is_alerted_after_24_hours_without_a_decision PASSED
+camunda/tests/test_process.py::test_offer_expires_after_30_days PASSED
+======================== 17 passed in 93.18s (0:01:33) ========================

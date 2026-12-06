@@ -10,7 +10,7 @@ Izvedljivi modeli procesa sklepanja. Ob vsakem `docker compose up` jih vsebnik `
 | `stubs/` | nadomestki za agente in storitve, ki še ne obstajajo (vsebnik `camunda-stubs`) |
 | `tests/` | testi v tekoči Camundi: tabeli DMN proti kalkulatorju (`test_rules.py`) in razvojne vloge skozi celoten proces (`test_process.py`) |
 
-Model urejaš v [Camunda Modeler](https://camunda.com/download/modeler/). Po spremembi poženi `docker compose up --build -d --wait` in se nova različica namesti. Če se spremeni diagram, ponovno izvozi `docs/bpmn/sklepanje-TO-BE.png` (zadnja sprememba diagrama: dogodek napake `B_register` na nalogi »Preveri podatke«).
+Model urejaš v [Camunda Modeler](https://camunda.com/download/modeler/). Po spremembi poženi `docker compose up --build -d --wait` in se nova različica namesti. Če se spremeni diagram, ponovno izvozi `docs/bpmn/sklepanje-TO-BE.png` (zadnja sprememba diagrama: dogodek napake »Register ni dosegljiv« na nalogi »Preveri podatke« z opombo »Zastavica S1: vlogo pregleda tehnik«).
 
 Model AS-IS (`docs/bpmn/sklepanje-AS-IS.bpmn`) ni izvedljiv in ostaja v `docs/`.
 
@@ -106,7 +106,19 @@ Vsebnik `camunda-stubs` izvaja naloge, ki še nimajo izvajalca: `create-applicat
 
 ## Procesni test
 
-`tests/test_process.py` pošlje vsako razvojno vlogo (razen V13, ki potrebuje 7-dnevni časovnik) skozi celoten proces: odda vlogo, pošlje dopolnitve, zaključi nalogo tehnika z odločitvijo iz testnega primera in sprejme ponudbo. Primerja zastavice, pot, izid in premijo s pričakovanimi.
+`tests/test_process.py` pošlje vseh 12 razvojnih vlog skozi celoten proces: odda vlogo, pošlje dopolnitve, zaključi nalogo tehnika z odločitvijo iz testnega primera in sprejme ponudbo. Primerja zastavice, pot, izid in premijo s pričakovanimi.
+
+Poti, ki jih nobena razvojna vloga ne prehodi (imajo jih samo zadržane vloge), test preveri tako, da razvojni vlogi da drugačno odločitev tehnika ali stranke; testni podatki se ne spremenijo:
+
+| Pot | Kot zadržana vloga | Preverjeno na |
+| --- | --- | --- |
+| tehnik zavrne neveljavno vlogo | V16 | V15 z odločitvijo `zavrni_neveljavno` |
+| tehnik zahteva dopolnitev | V17, V20 | V15 z odločitvijo `zahtevaj_dopolnitev` |
+| stranka ne odgovori 7 dni | V13 | V09 brez odgovora na zahtevo za dopolnitev |
+| tehnik ne odloči v 24 urah (opozorilo vodji) | – | V15 |
+| stranka ne sprejme ponudbe v 30 dneh | – | V01 |
+
+Časovnike test sproži s premikom ure Camunde (`PUT /v2/clock`) in jo po vsakem testu ponastavi. Premik ure je v tej sliki Camunde dovoljen; to je primerno samo za lokalno okolje in CI.
 
 ```bash
 python -m pytest -q camunda/tests/test_process.py   # potreben je celoten sklad z nadomestki
@@ -119,9 +131,9 @@ python -m pytest -q camunda/tests/test_process.py   # potreben je celoten sklad 
 | Model se namesti, instanca se zažene, prijava prek Keycloaka | izvedeno, `infra/camunda/smoke_test.py` |
 | Tabeli DMN `flags` in `route` | izvedeno, `tests/test_rules.py`: 35 vlog se ujema s kalkulatorjem (V13 se zapre pred pravili) |
 | REST konektorja do Registries in Premium | izvedeno |
-| Zastavica S1, ko register ni dosegljiv (dogodek napake `B_register`) | izvedeno |
+| Zastavica S1, ko register ni dosegljiv (dogodek napake »Register ni dosegljiv« z opombo na diagramu) | izvedeno |
 | Obrazec za tehnika | izvedeno (`forms/review.form`) |
 | Nadomestki za agente in storitve, ki še ne obstajajo | izvedeno (`stubs/`) |
-| Razvojne vloge skozi celoten proces | izvedeno, `tests/test_process.py`: 11 od 12 (V13 izvzeta), izid in premija na cent |
+| Razvojne vloge skozi celoten proces | izvedeno, `tests/test_process.py`: vseh 12, izid in premija na cent |
+| Zavrnitev, dopolnitev po pregledu, časovniki 7 dni, 24 ur in 30 dni | izvedeno, `tests/test_process.py` |
 | Zastavica S1 ob napaki pravega agenta (dogodki napake na agentnih nalogah) | z agenti |
-| V13 (stranka ne odgovori 7 dni) ter časovnika 24 h in 30 dni v testu | načrtovano |
