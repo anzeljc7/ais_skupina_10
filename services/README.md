@@ -1,18 +1,19 @@
 # Mikrostoritve zavarovalnice (.NET)
 
-Dve storitvi, ki sta v dokumentu [»Konkretizacija problema, ciljev in tehničnih zahtev«](../docs/documents/konkretizacija.md) (razdelek 6.1) navedeni kot izvedeni:
+Storitve iz dokumenta [»Konkretizacija problema, ciljev in tehničnih zahtev«](../docs/documents/konkretizacija.md) (razdelka 4.2 in 6.1), ki so že izvedene:
 
 | Storitev | Vloga v procesu TO-BE | Podatki | Port (Compose) |
 | --- | --- | --- | --- |
 | `Registries.Api` | simulirani registri (register vozil, evidenca škodnega dogajanja, katalog vrednosti) in **korak 4: preverba podatkov** | JSON v `src/Registries.Api/Data/`, samo branje, brez baze | 8081 |
 | `Premium.Api` | **korak 8: izračun premije** po tarifi `tarifa-v1` | brez stanja, brez baze | 8082 |
+| `Applications.Api` | **korak 1: spis vloge**: oddaje in dopolnitve stranke z dokumenti, spis, izluščeni podatki, dnevnik dogodkov | PostgreSQL (baza `applications`), dokumenti v `bytea` | 8083 |
 
 Imena v kodi, poti API in polja JSON so v angleščini. Vrednosti šifrantov (`dobro`, `odlicno`, `slabse`, `tarifa-v1`) ostanejo slovenske, kot v modelu procesa in tabelah DMN.
 
 ## Zagon
 
 ```bash
-# testi (iz mape services/)
+# testi (iz mape services/); Applications.Tests zaženejo PostgreSQL v vsebniku (Testcontainers), zato mora teči Docker
 dotnet test Insurance.slnx
 
 # vsebniki (iz korena repozitorija)
@@ -68,11 +69,41 @@ Odziv: `{ "mtpl": "225.50", "casco": "632.40", "total": "857.90", "breakdown": {
 - Mladega voznika (mlajši od 24 let ali izpit manj kot 3 leta) in starost vozila storitev izračuna sama iz datumov, zato ju odjemalec ne more podtakniti.
 - `premiumClass` je neobvezen; brez njega velja začetni razred 14. `casco` izpustimo pri ponudbi samo za AO.
 
+### Applications (`http://localhost:8083`)
+
+Spis vloge. Stranka (zdaj testni harness, pozneje vmesnik Angular) najprej odda dokumente, proces pa v koraku »Ustvari spis vloge« odpre spis.
+
+| Metoda | Pot | Opis |
+| --- | --- | --- |
+| POST | `/api/v1/applications` | oddaja: `multipart/form-data`, en del na dokument, ime dela je reža (spodaj); glava `Idempotency-Key` je obvezna; neobvezno polje `externalReference` (npr. `V04`) |
+| GET | `/api/v1/applications?externalReference=…` | seznam vlog, najnovejše najprej |
+| GET | `/api/v1/applications/{id}` | spis: stanje, metapodatki dokumentov, trenutni različici izluščenih podatkov in ocene vozila |
+| POST | `/api/v1/applications/{id}/supplements` | dopolnitev stranke (naslednji krog), enaka oblika in `Idempotency-Key` |
+| POST | `/api/v1/applications/{id}/case-file` | korak procesa »Ustvari spis vloge«: stanje `ODDANA` → `V_OBRAVNAVI`; ponoven klic ne spremeni ničesar |
+| GET | `/api/v1/applications/{id}/documents?kind=&round=` | metapodatki dokumentov, brez vsebine |
+| GET | `/api/v1/applications/{id}/documents/{documentId}/content` | vsebina dokumenta, kot je bil oddan; `ETag` je SHA-256 |
+| GET | `/api/v1/applications/{id}/events?after=` | dnevnik dogodkov vloge po vrsti |
+
+Reže (imena delov): `vloga`, `prometno_dovoljenje`, `potrdilo_o_skodnem_dogajanju`, `foto_spredaj`, `foto_zadaj`, `foto_levo`, `foto_desno`, `foto_stevec`, `sporocilo`, `priloga`. `vloga` in `sporocilo` sta lahko tudi navadno besedilo. Dovoljeni tipi: PDF, JPEG, PNG, besedilo; največ 10 MB na datoteko in 50 MB na oddajo.
+
+- **Idempotentnost:** isti `Idempotency-Key` z enako vsebino vrne obstoječo vlogo (200, brez novega dogodka; vloga V32), z drugačno vsebino 409.
+- **Dnevnik dogodkov:** `ApplicationSubmitted`, `SupplementReceived`, `CaseFileCreated`. Vsaka sprememba in njen dogodek se zapišeta v isti transakciji; tabela `events` je hkrati »outbox« za poznejše pošiljanje v Kafko (`published_at`).
+- **Shema** je v `src/Applications.Api/Data/Migrations/` (navadni skripti SQL), ki se ob zagonu izvedejo po vrsti, vsak enkrat. Uporabljenega skripta ne spreminjaj, dodaj nov `0002_…`.
+- **Klicatelj:** neobvezna glava `X-Actor` (npr. `camunda`, `agent-intake`) se zapiše v dnevnik; pozneje bo prišel iz žetona.
+
+```bash
+curl -X POST localhost:8083/api/v1/applications -H "Idempotency-Key: demo-1" \
+  -F vloga=@test-documents/development/V01/submission/vloga.txt \
+  -F prometno_dovoljenje=@test-documents/development/V01/submission/prometno_dovoljenje.pdf \
+  -F potrdilo_o_skodnem_dogajanju=@test-documents/development/V01/submission/potrdilo_o_skodnem_dogajanju.pdf
+```
+
 ## Testi
 
 | Projekt | Kaj preverja |
 | --- | --- |
 | `Premium.Tests` | 25 ročno izračunanih premij, meje lestvic, zaokroževanje, neveljavni vhodi, API (200/400, OpenAPI, zdravje) in **premije vseh 32 ponudb testne zbirke na cent** proti kalkulatorju |
+| `Applications.Tests` | oddaja z dokumenti vloge V04 (vsebina bajt za bajtom, SHA-256), idempotentnost in konflikt ključa, dopolnitve po krogih, odprtje spisa, dnevnik dogodkov, validacija (400/404), migracije sheme; proti pravemu PostgreSQL 18.7 v vsebniku |
 | `Registries.Tests` | ročno izračunane vrednosti in okna škod, vsaka vrsta neskladja posebej, API (200/400/404/503), **35 škodnih dogajanj, 34 preverb in 14 ocen vrednosti** proti kalkulatorju ter enakost kopije podatkov z `test-cases/data` |
 
 Referenčni primeri so v `test-cases/data/service_reference.json`. Izvozi jih kalkulator v Pythonu (`python test-cases/calculator/export_reference.py`), test pytest pa preveri, da je datoteka aktualna. Zahtevki se v testih pošljejo točno tako, kot so izvoženi, zato je preverjena tudi pogodba REST.

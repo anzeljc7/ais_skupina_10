@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <!-- test naming uses underscores; no ConfigureAwait in tests; inline arrays in theories -->
+    <NoWarn>$(NoWarn);CA1707;CA2007;CA1861;CA2234</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="Testcontainers.PostgreSql" />
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Applications.Api\Applications.Api.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- real customer documents of development application V04 (read only; test-documents/ is protected) -->
+    <None Include="..\..\..\test-documents\development\V04\submission\*" LinkBase="TestDocuments\V04" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+</Project>
