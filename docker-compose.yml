@@ -2,6 +2,7 @@
 #   docker compose up --build -d --wait
 # Registries: http://localhost:8081  (OpenAPI: /openapi/v1.json)
 # Premium:    http://localhost:8082  (OpenAPI: /openapi/v1.json)
+# Applications: http://localhost:8083 (OpenAPI: /openapi/v1.json; only on 127.0.0.1, it holds customer documents)
 # Keycloak:   http://localhost:8180  (realm ais10, admin console: /admin)
 # PostgreSQL: localhost:5433         (one database and login role per component)
 # Camunda:    http://localhost:8080  (Operate: /operate, Tasklist: /tasklist, REST API: /v2; login via Keycloak)
@@ -35,6 +36,25 @@ services:
     read_only: true
     restart: unless-stopped
 
+  applications:
+    build:
+      context: ./services
+      dockerfile: src/Applications.Api/Dockerfile
+    image: ais10/applications:local
+    ports:
+      - "127.0.0.1:8083:8080"
+    environment:
+      Logging__Console__FormatterName: json
+      ConnectionStrings__Applications: Host=postgres;Port=5432;Database=applications;Username=applications;Password=${APPLICATIONS_DB_PASSWORD:-applications-dev}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    read_only: true
+    tmpfs:
+      # ASP.NET Core buffers multipart parts over 64 KB to temporary files
+      - /tmp
+    restart: unless-stopped
+
   postgres:
     image: postgres:18.7-alpine
     ports:
@@ -46,6 +66,7 @@ services:
       # read by infra/postgres/initdb/01-create-databases.sh
       KEYCLOAK_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:-keycloak-dev}
       CAMUNDA_DB_PASSWORD: ${CAMUNDA_DB_PASSWORD:-camunda-dev}
+      APPLICATIONS_DB_PASSWORD: ${APPLICATIONS_DB_PASSWORD:-applications-dev}
     volumes:
       - postgres-data:/var/lib/postgresql
       - ./infra/postgres/initdb:/docker-entrypoint-initdb.d:ro

@@ -1,0 +1,16 @@
+# Build context: services/ (see docker-compose.yml in the repository root)
+FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
+WORKDIR /src
+COPY Directory.Build.props Directory.Packages.props ./
+COPY src/Applications.Api/Applications.Api.csproj src/Applications.Api/
+RUN dotnet restore src/Applications.Api/Applications.Api.csproj
+COPY src/Applications.Api/ src/Applications.Api/
+RUN dotnet publish src/Applications.Api/Applications.Api.csproj -c Release -o /app --no-restore
+
+FROM mcr.microsoft.com/dotnet/aspnet:11.0
+WORKDIR /app
+COPY --from=build /app .
+USER $APP_UID
+EXPOSE 8080
+HEALTHCHECK --interval=10s --timeout=3s --start-period=10s --retries=5 CMD ["dotnet", "Applications.Api.dll", "--health-check"]
+ENTRYPOINT ["dotnet", "Applications.Api.dll"]

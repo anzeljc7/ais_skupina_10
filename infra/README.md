@@ -19,7 +19,9 @@ Gesla in skrivnosti imajo v `docker-compose.yml` razvojne privzete vrednosti. Za
 ## PostgreSQL
 
 - Skripte v `postgres/initdb/` se izvedejo **samo ob prvem zagonu**, ko je volumen `postgres-data` prazen. Po spremembi skripte: `docker compose down -v` (pobriše vse podatke).
-- Nova storitev z bazo (npr. `Applications.Api`) dobi svojo vlogo in bazo v `01-create-databases.sh` in geslo v okoljski spremenljivki. Superuporabnika `postgres` storitve ne uporabljajo.
+- Baze in vloge: `keycloak`, `camunda` in `applications` (spis vloge, dokumenti, dnevnik dogodkov; geslo `APPLICATIONS_DB_PASSWORD`). Shemo vsaka komponenta ustvari sama.
+- Nova storitev z bazo dobi svojo vlogo in bazo v `01-create-databases.sh` in geslo v okoljski spremenljivki. Superuporabnika `postgres` storitve ne uporabljajo.
+- Ker se skripte izvedejo samo na praznem volumnu, po dodani bazi (zadnja: `applications`) enkrat poženi `docker compose down -v`. To pobriše tudi stanje Keycloaka in Camunde; oboje se ob naslednjem `up` postavi znova.
 - Port na gostitelju je 5433, ker 5432 pogosto zaseda lokalno nameščen PostgreSQL. Spremeniš ga s `POSTGRES_HOST_PORT`.
 
 ## Keycloak
