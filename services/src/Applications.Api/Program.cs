@@ -20,6 +20,7 @@ builder.Services.AddSingleton(sp => NpgsqlDataSource.Create(
     ?? throw new InvalidOperationException("Connection string 'Applications' is not configured (ConnectionStrings__Applications).")));
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<ApplicationStore>();
+builder.Services.AddSingleton<RecordStore>();
 builder.Services.AddSingleton<SchemaMigrator>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<SchemaMigrator>());
 
@@ -39,6 +40,7 @@ app.MapApiDocs();
 app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false });
 app.MapHealthChecks("/health/ready");
 app.MapApplicationEndpoints();
+app.MapRecordEndpoints();
 
 await app.RunAsync();
 return 0;

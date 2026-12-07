@@ -83,11 +83,14 @@ Spis vloge. Stranka (zdaj testni harness, pozneje vmesnik Angular) najprej odda 
 | GET | `/api/v1/applications/{id}/documents?kind=&round=` | metapodatki dokumentov, brez vsebine |
 | GET | `/api/v1/applications/{id}/documents/{documentId}/content` | vsebina dokumenta, kot je bil oddan; `ETag` je SHA-256 |
 | GET | `/api/v1/applications/{id}/events?after=` | dnevnik dogodkov vloge po vrsti |
+| PUT / GET | `/api/v1/applications/{id}/extraction` | izluščeni podatki (agent za sprejem); GET vrne zadnjo različico ali `?version=` |
+| PUT / GET | `/api/v1/applications/{id}/vehicle-assessment` | ocena vozila (agent za oceno vozila); enako kot zgoraj |
 
 Reže (imena delov): `vloga`, `prometno_dovoljenje`, `potrdilo_o_skodnem_dogajanju`, `foto_spredaj`, `foto_zadaj`, `foto_levo`, `foto_desno`, `foto_stevec`, `sporocilo`, `priloga`. `vloga` in `sporocilo` sta lahko tudi navadno besedilo. Dovoljeni tipi: PDF, JPEG, PNG, besedilo; največ 10 MB na datoteko in 50 MB na oddajo.
 
 - **Idempotentnost:** isti `Idempotency-Key` z enako vsebino vrne obstoječo vlogo (200, brez novega dogodka; vloga V32), z drugačno vsebino 409.
-- **Dnevnik dogodkov:** `ApplicationSubmitted`, `SupplementReceived`, `CaseFileCreated`. Vsaka sprememba in njen dogodek se zapišeta v isti transakciji; tabela `events` je hkrati »outbox« za poznejše pošiljanje v Kafko (`published_at`).
+- **Zapisi agentov** (izluščeni podatki, ocena vozila) se samo dodajajo, z različicami. Zapis z enako vsebino kot trenutna različica je brez učinka (`changed: false`, brez dogodka), zato ponovljen klic orodja ne ustvari dvojnika. Izluščeni podatki imajo obliko spremenljivke procesa `application` (`applicationDate`, `customer`, `vehicle`, `insurance`, `certificate`) ter `missing` in `confidence`; vrednost `null` pomeni »manjka«. Stanje vozila je `odlicno`, `dobro` ali `slabse`, pogledi `spredaj`, `zadaj`, `levo`, `desno`, `stevec`.
+- **Dnevnik dogodkov:** `ApplicationSubmitted`, `SupplementReceived`, `CaseFileCreated`, `ExtractedDataRecorded`, `VehicleAssessmentRecorded`. Vsaka sprememba in njen dogodek se zapišeta v isti transakciji; tabela `events` je hkrati »outbox« za poznejše pošiljanje v Kafko (`published_at`).
 - **Shema** je v `src/Applications.Api/Data/Migrations/` (navadni skripti SQL), ki se ob zagonu izvedejo po vrsti, vsak enkrat. Uporabljenega skripta ne spreminjaj, dodaj nov `0002_…`.
 - **Klicatelj:** neobvezna glava `X-Actor` (npr. `camunda`, `agent-intake`) se zapiše v dnevnik; pozneje bo prišel iz žetona.
 
@@ -103,7 +106,7 @@ curl -X POST localhost:8083/api/v1/applications -H "Idempotency-Key: demo-1" \
 | Projekt | Kaj preverja |
 | --- | --- |
 | `Premium.Tests` | 25 ročno izračunanih premij, meje lestvic, zaokroževanje, neveljavni vhodi, API (200/400, OpenAPI, zdravje) in **premije vseh 32 ponudb testne zbirke na cent** proti kalkulatorju |
-| `Applications.Tests` | oddaja z dokumenti vloge V04 (vsebina bajt za bajtom, SHA-256), idempotentnost in konflikt ključa, dopolnitve po krogih, odprtje spisa, dnevnik dogodkov, validacija (400/404), migracije sheme; proti pravemu PostgreSQL 18.7 v vsebniku |
+| `Applications.Tests` | oddaja z dokumenti vloge V04 (vsebina bajt za bajtom, SHA-256), idempotentnost in konflikt ključa, dopolnitve po krogih, odprtje spisa, dnevnik dogodkov, izluščeni podatki in ocena vozila z različicami, validacija (400/404), migracije sheme; proti pravemu PostgreSQL 18.7 v vsebniku |
 | `Registries.Tests` | ročno izračunane vrednosti in okna škod, vsaka vrsta neskladja posebej, API (200/400/404/503), **35 škodnih dogajanj, 34 preverb in 14 ocen vrednosti** proti kalkulatorju ter enakost kopije podatkov z `test-cases/data` |
 
 Referenčni primeri so v `test-cases/data/service_reference.json`. Izvozi jih kalkulator v Pythonu (`python test-cases/calculator/export_reference.py`), test pytest pa preveri, da je datoteka aktualna. Zahtevki se v testih pošljejo točno tako, kot so izvoženi, zato je preverjena tudi pogodba REST.

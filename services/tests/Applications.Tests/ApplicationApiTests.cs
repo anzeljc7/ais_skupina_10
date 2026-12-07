@@ -260,7 +260,8 @@ public sealed class ApplicationApiTests : IDisposable
 
         Assert.Equal("Applications API", (string?)document["info"]!["title"]);
         foreach (var path in new[] { Url, $"{Url}/{{id}}", $"{Url}/{{id}}/supplements", $"{Url}/{{id}}/case-file",
-                     $"{Url}/{{id}}/documents", $"{Url}/{{id}}/documents/{{documentId}}/content", $"{Url}/{{id}}/events" })
+                     $"{Url}/{{id}}/documents", $"{Url}/{{id}}/documents/{{documentId}}/content", $"{Url}/{{id}}/events",
+                     $"{Url}/{{id}}/extraction", $"{Url}/{{id}}/vehicle-assessment" })
         {
             Assert.NotNull(document["paths"]![path]);
         }
