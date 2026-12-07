@@ -161,6 +161,9 @@ services:
       # `up --wait` does not check one-shot containers; this makes a failed model deployment fail `up`
       camunda-deploy:
         condition: service_completed_successfully
+      # the process step "Ustvari spis vloge" calls Applications
+      applications:
+        condition: service_healthy
     mem_limit: 512m
     healthcheck:
       test: ["CMD-SHELL", "wget -q --spider http://localhost:8080/actuator/health/readiness"]

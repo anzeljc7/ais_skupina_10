@@ -25,6 +25,8 @@ from pathlib import Path
 
 import pytest
 
+import applications
+
 ROOT = Path(__file__).resolve().parents[2]
 TEST_SET = {c["id"]: c for c in json.loads((ROOT / "test-cases" / "data" / "test_set.json").read_text(encoding="utf-8"))}
 DEVELOPMENT = [c for c in TEST_SET.values() if c["split"] == "razvojni"]
@@ -80,8 +82,17 @@ class Run:
         self.review = review or (review_of(case) if case["steps"].get("technician") else None)
         self.no_answer = not customer_answers
         self.wait_for_decision, self.let_offer_expire = wait_for_decision, let_offer_expire
-        self.application_id = f"{case['id']}-{uuid.uuid4().hex[:8]}"
+        self.application_id: str | None = None  # given by Applications on submission
         self.instance_key: str | None = None
+        self.documents = 0  # documents uploaded to Applications
+        self.supplement_rounds = 0  # supplement rounds with documents
+
+    def submit(self, idempotency_key: str | None = None) -> None:
+        """The customer submits the case's documents to Applications (step before the process starts)."""
+        status, application = applications.submit(self.case["id"], idempotency_key)
+        assert status in (200, 201), f"submission: HTTP {status} {application}"
+        self.application_id = application["id"]
+        self.documents = len(application["documents"])
 
     def publish(self, name: str, variables: dict | None = None) -> None:
         status, body = self.camunda.call("POST", "/v2/messages/publication", {
@@ -90,6 +101,8 @@ class Run:
 
     def outcome(self) -> tuple[str, dict]:
         """Returns (outcome, process variables)."""
+        if self.application_id is None:
+            self.submit()
         self.publish("application-received", {"applicationId": self.application_id, "testCase": self.case["id"]})
         handled, reviewed, alerted = set(), False, False
         deadline = time.monotonic() + TIMEOUT
@@ -127,6 +140,12 @@ class Run:
                     if self.no_answer:
                         move_clock(self.camunda, SUPPLEMENT_TIMEOUT)
                     else:
+                        # the customer uploads the next supplement folder of the case, if it has one, and answers
+                        sent = applications.supplement(self.application_id, self.case["id"],
+                                                       self.supplement_rounds + 1)
+                        if sent:
+                            self.documents += sent
+                            self.supplement_rounds += 1
                         self.publish("supplement-received")
                     handled.add(element_key)
                 elif element_id == "G_odziv":  # the offer waits for the customer
@@ -170,11 +189,48 @@ def assert_matches_test_case(case: dict, outcome: str, variables: dict) -> None:
         assert premium["tariff"] == "tarifa-v1"
 
 
+def assert_application_file(run: Run) -> None:
+    """Applications holds the case file the process opened: all uploaded documents and the events in order."""
+    application = applications.get(f"/api/v1/applications/{run.application_id}")
+    events = applications.get(f"/api/v1/applications/{run.application_id}/events")["items"]
+    assert application["status"] == "V_OBRAVNAVI"
+    assert application["externalReference"] == run.case["id"]
+    assert len(application["documents"]) == run.documents
+    assert [e["type"] for e in events] == (["ApplicationSubmitted", "CaseFileCreated"]
+                                           + ["SupplementReceived"] * run.supplement_rounds)
+    assert events[1]["actor"] == "camunda"
+
+
 @pytest.mark.parametrize("case", DEVELOPMENT, ids=[c["id"] for c in DEVELOPMENT])
 def test_development_application(camunda, case):
-    """All 12 development applications."""
-    outcome, variables = Run(camunda, case).outcome()
+    """All 12 development applications, with their real documents in Applications."""
+    run = Run(camunda, case)
+    outcome, variables = run.outcome()
     assert_matches_test_case(case, outcome, variables)
+    assert_application_file(run)
+    assert variables["caseFile"]["status"] == "V_OBRAVNAVI"
+
+
+def test_duplicate_submission_creates_one_application_and_one_instance(camunda):
+    """Path of held-out V32 (submitted twice), on development application V01."""
+    key = f"V01-dup-{uuid.uuid4().hex}"
+    first_status, first = applications.submit("V01", key)
+    second_status, second = applications.submit("V01", key)
+    assert (first_status, second_status) == (201, 200)
+    assert first["id"] == second["id"]
+
+    run = Run(camunda, TEST_SET["V01"])
+    run.application_id = first["id"]
+    run.publish("application-received", {"applicationId": run.application_id, "testCase": "V01"})
+    run.publish("application-received", {"applicationId": run.application_id, "testCase": "V01"})
+    time.sleep(5)
+    instances = {v["processInstanceKey"] for v in camunda.search(
+        "variables", {"name": "applicationId", "value": json.dumps(run.application_id)})}
+    events = applications.get(f"/api/v1/applications/{run.application_id}/events")["items"]
+    for key_ in instances:
+        camunda.call("POST", f"/v2/process-instances/{key_}/cancellation", {})
+    assert len(instances) == 1
+    assert [e["type"] for e in events].count("ApplicationSubmitted") == 1
 
 
 def test_application_closes_when_the_customer_does_not_answer_in_7_days(camunda):

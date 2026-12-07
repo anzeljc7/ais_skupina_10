@@ -62,8 +62,8 @@ def http(method: str, url: str, body: dict | None = None, auth: bool = False) ->
 # --- agent stubs --------------------------------------------------------------------------------------------
 
 def case_of(variables: dict) -> dict:
-    """Test case by `testCase` (set by the process test, so repeated runs get unique applicationIds) or by
-    applicationId (an application submitted by hand with a test case id, e.g. V01)."""
+    """Test case by `testCase`, set by whoever submits a test application (camunda/tests/applications.py).
+    The applicationId is the id Applications gave the submission, so it cannot name the test case."""
     case_id = variables.get("testCase") or variables.get("applicationId", "")
     case = CASES.get(case_id)
     if case is None:
@@ -142,7 +142,6 @@ def no_output(variables: dict) -> dict:
 
 
 HANDLERS = {
-    "create-application": no_output,
     "agent-intake": agent_intake,
     "request-supplement": no_output,
     "agent-vehicle-assessment": agent_vehicle_assessment,

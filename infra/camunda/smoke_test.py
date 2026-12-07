@@ -22,6 +22,7 @@ import urllib.request
 import uuid
 
 BASE = os.environ.get("CAMUNDA_URL", "http://localhost:8080").rstrip("/")
+APPLICATIONS_URL = os.environ.get("APPLICATIONS_URL", "http://localhost:8083").rstrip("/")
 TOKEN_URL = os.environ.get("TOKEN_URL", "http://localhost:8180/realms/ais10/protocol/openid-connect/token")
 CLIENT_ID = os.environ.get("CLIENT_ID", "camunda-automation")
 CLIENT_SECRET = os.environ.get("CAMUNDA_AUTOMATION_CLIENT_SECRET", "automation-dev-secret")
@@ -102,6 +103,21 @@ def browser_login(username: str) -> dict:
         return {"status": e.code}
 
 
+def create_application() -> tuple[int, str]:
+    """A minimal submission (text of the application only) to Applications; the process opens its case file."""
+    boundary = f"----smoke{uuid.uuid4().hex}"
+    crlf = "\r\n"
+    body = (f'--{boundary}{crlf}Content-Disposition: form-data; name="vloga"{crlf}{crlf}'
+            f"Smoke test: prosim za ponudbo AO.{crlf}--{boundary}--{crlf}").encode()
+    req = urllib.request.Request(f"{APPLICATIONS_URL}/api/v1/applications", data=body, method="POST", headers={
+        "Content-Type": f"multipart/form-data; boundary={boundary}", "Idempotency-Key": f"smoke-{uuid.uuid4().hex}"})
+    try:
+        with urllib.request.urlopen(req, timeout=15) as res:
+            return res.status, json.loads(res.read())["id"]
+    except urllib.error.HTTPError as e:
+        return e.code, ""
+
+
 def check(name: str, ok: bool, detail: str = "") -> None:
     global failures
     print(f"{'ok  ' if ok else 'FAIL'} {name}" + (f" ({detail})" if detail and not ok else ""))
@@ -121,7 +137,8 @@ def main() -> int:
     definitions = eventually(lambda: search("/v2/process-definitions/search", {"processDefinitionId": PROCESS_ID}))
     check(f"model: process '{PROCESS_ID}' is deployed", bool(definitions))
 
-    application_id = f"SMOKE-{uuid.uuid4().hex[:8]}"
+    status, application_id = create_application()
+    check("applications: submission is accepted (201)", status == 201, str(status))
     message = {"name": "application-received", "correlationKey": application_id,
                # testCase: the stub workers answer for test application V01 (camunda/stubs)
                "variables": {"applicationId": application_id, "testCase": "V01"}}

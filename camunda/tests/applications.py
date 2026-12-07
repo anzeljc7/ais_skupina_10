@@ -1,0 +1,119 @@
+"""Submits a test application's documents to Applications, the way the customer portal will, and starts the process.
+
+Used by the process test; also runnable by hand (the whole stack must run):
+
+    python camunda/tests/applications.py V04
+
+Documents are read (never written) from test-documents/development/<case>/submission and supplement_<n>. The file name
+gives the document slot: foto_spredaj_2.jpg -> foto_spredaj. Held-out applications are refused unless --held-out is
+given: they are for the final evaluation only. Standard library only.
+"""
+from __future__ import annotations
+
+import json
+import mimetypes
+import os
+import re
+import sys
+import urllib.error
+import urllib.request
+import uuid
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+APPLICATIONS_URL = os.environ.get("APPLICATIONS_URL", "http://localhost:8083").rstrip("/")
+MEDIA_TYPES = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".pdf": "application/pdf", ".txt": "text/plain"}
+
+
+def case_folder(case_id: str, held_out: bool = False) -> Path:
+    for split in ("development", "held-out") if held_out else ("development",):
+        folder = ROOT / "test-documents" / split / case_id
+        if folder.is_dir():
+            return folder
+    raise FileNotFoundError(f"{case_id}: no folder in test-documents/development"
+                            + ("" if held_out else " (held-out applications need --held-out)"))
+
+
+def files_of(folder: Path) -> list[tuple[str, str, str, bytes]]:
+    """(slot, file name, media type, content) for every file in the folder."""
+    files = []
+    for path in sorted(folder.iterdir()):
+        if path.is_file():
+            slot = re.sub(r"_\d+$", "", path.stem)
+            media_type = MEDIA_TYPES.get(path.suffix.lower()) or mimetypes.guess_type(path.name)[0] or "application/octet-stream"
+            files.append((slot, path.name, media_type, path.read_bytes()))
+    return files
+
+
+def multipart(files: list[tuple[str, str, str, bytes]], fields: dict[str, str]) -> tuple[bytes, str]:
+    boundary = f"----ais10{uuid.uuid4().hex}"
+    parts = []
+    for name, value in fields.items():
+        parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"\r\n\r\n{value}\r\n'.encode())
+    for slot, file_name, media_type, content in files:
+        parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{slot}"; filename="{file_name}"\r\n'
+                     f"Content-Type: {media_type}\r\n\r\n".encode() + content + b"\r\n")
+    parts.append(f"--{boundary}--\r\n".encode())
+    return b"".join(parts), f"multipart/form-data; boundary={boundary}"
+
+
+def post(path: str, files, fields: dict[str, str], idempotency_key: str) -> tuple[int, dict]:
+    body, content_type = multipart(files, fields)
+    request = urllib.request.Request(f"{APPLICATIONS_URL}{path}", data=body, method="POST", headers={
+        "Content-Type": content_type, "Idempotency-Key": idempotency_key, "X-Actor": "stranka"})
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:
+            return response.status, json.loads(response.read())
+    except urllib.error.HTTPError as e:
+        return e.code, json.loads(e.read() or b"{}")
+
+
+def get(path: str) -> dict:
+    with urllib.request.urlopen(f"{APPLICATIONS_URL}{path}", timeout=30) as response:
+        return json.loads(response.read())
+
+
+def submit(case_id: str, idempotency_key: str | None = None, held_out: bool = False) -> tuple[int, dict]:
+    """Submits the case's submission folder; returns (HTTP status, application)."""
+    files = files_of(case_folder(case_id, held_out) / "submission")
+    return post("/api/v1/applications", files, {"externalReference": case_id},
+                idempotency_key or f"{case_id}-{uuid.uuid4().hex}")
+
+
+def supplement(application_id: str, case_id: str, round_: int, held_out: bool = False) -> int:
+    """Uploads supplement_<round> of the case if it exists; returns the number of files sent (0: no such folder)."""
+    folder = case_folder(case_id, held_out) / f"supplement_{round_}"
+    if not folder.is_dir():
+        return 0
+    files = files_of(folder)
+    status, body = post(f"/api/v1/applications/{application_id}/supplements", files, {},
+                        f"{application_id}-supplement-{round_}")
+    if status not in (200, 201):
+        raise RuntimeError(f"supplement {round_} of {case_id}: HTTP {status} {body}")
+    return len(files)
+
+
+def main() -> int:
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    if len(args) != 1:
+        print(__doc__)
+        return 2
+    case_id, held_out = args[0], "--held-out" in sys.argv
+    status, application = submit(case_id, held_out=held_out)
+    if status not in (200, 201):
+        print(f"submission failed: HTTP {status} {application}")
+        return 1
+    print(f"{case_id}: application {application['id']} with {len(application['documents'])} documents")
+
+    sys.path.insert(0, str(Path(__file__).parent))
+    from conftest import Camunda  # noqa: PLC0415 - only needed when run by hand
+
+    status, body = Camunda().call("POST", "/v2/messages/publication", {
+        "name": "application-received", "correlationKey": application["id"],
+        "variables": {"applicationId": application["id"], "testCase": case_id}})
+    print(f"process started (HTTP {status})" if status == 200 else f"process not started: HTTP {status} {body}")
+    return 0 if status == 200 else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

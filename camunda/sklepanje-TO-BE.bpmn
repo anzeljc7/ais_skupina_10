@@ -79,7 +79,20 @@
     </bpmn:startEvent>
     <bpmn:serviceTask id="T_spis" name="Ustvari spis&#10;vloge">
       <bpmn:extensionElements>
-        <zeebe:taskDefinition type="create-application" retries="3" />
+        <zeebe:taskDefinition type="io.camunda:http-json:1" retries="3" />
+        <zeebe:ioMapping>
+          <zeebe:input source="noAuth" target="authentication.type" />
+          <zeebe:input source="POST" target="method" />
+          <zeebe:input source="=&#34;http://applications:8080/api/v1/applications/&#34; + applicationId + &#34;/case-file&#34;" target="url" />
+          <zeebe:input source="={&#34;Content-Type&#34;: &#34;application/json&#34;, &#34;X-Actor&#34;: &#34;camunda&#34;}" target="headers" />
+          <zeebe:input source="={}" target="body" />
+          <zeebe:input source="10" target="connectionTimeoutInSeconds" />
+          <zeebe:input source="20" target="readTimeoutInSeconds" />
+        </zeebe:ioMapping>
+        <zeebe:taskHeaders>
+          <zeebe:header key="resultExpression" value="={caseFile: {status: response.body.status, documents: for d in response.body.documents return {id: d.id, round: d.round, kind: d.kind, view: d.view}}}" />
+          <zeebe:header key="retryBackoff" value="PT2S" />
+        </zeebe:taskHeaders>
       </bpmn:extensionElements>
       <bpmn:incoming>Flow_1</bpmn:incoming>
       <bpmn:outgoing>Flow_2</bpmn:outgoing>
