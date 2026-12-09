@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="sl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Zavarovalnica AIS · Moj AIS (mock)</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- App shell. In Angular: AppComponent with <app-header>, <router-outlet> and <app-footer>.
+       data-auth="user" is shown only when signed in, data-auth="guest" only to guests. -->
+  <header class="topbar" id="topbar">
+    <div class="container topbar-inner">
+      <a class="brand" href="#/" data-action="nav-home">
+        <span class="brand-mark" id="brand-mark"></span>
+        <span class="brand-name">Zavarovalnica AIS</span>
+      </a>
+      <nav class="nav" aria-label="Glavni meni" data-auth="user">
+        <a href="#/" data-nav="pregled" data-action="nav-home">Pregled</a>
+        <a href="#/sporocila" data-nav="sporocila" data-action="nav-inbox">Sporočila <span class="badge" id="unread" hidden></span></a>
+      </nav>
+      <div class="topbar-right">
+        <a class="btn primary small hide-sm" id="header-cta" href="#/nova" data-action="nav-new-application" data-auth="user">Zavaruj vozilo</a>
+        <button class="btn small" data-action="login" data-auth="guest">Prijava</button>
+        <div class="user" data-auth="user">
+          <button class="user-btn" data-action="toggle-user-menu" aria-haspopup="menu" aria-label="Uporabniški meni"><span class="avatar" id="avatar"></span><span id="user-name"></span></button>
+          <div class="menu" id="user-menu" role="menu" hidden>
+            <div class="menu-head"><b id="menu-name"></b><small id="menu-email"></small></div>
+            <button role="menuitem" data-action="logout">Odjava</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+  <div class="banner" id="reconnect" role="status" hidden>Povezava je bila prekinjena. Ponovno se povezujemo, podatki se bodo osvežili sami.</div>
+
+  <main id="view"></main>
+
+  <footer class="footer">Zavarovalnica AIS je izmišljena. Študijski prototip AIS, skupina 10; vsi podatki so izmišljeni.</footer>
+
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+  <div class="modal-backdrop" id="modal" hidden></div>
+
+  <!-- Mock only: demo tools that raise the server events the backend will push over SignalR. Not part of the Angular app. -->
+  <button class="dev-toggle" id="sim-toggle" data-action="toggle-simulator" title="Demo orodja (samo mock)" hidden><i id="live-dot"></i>Demo</button>
+  <aside class="dev" id="sim" hidden aria-label="Demo orodja"></aside>
+
+  <script src="mock-data.js"></script>
+  <script src="realtime.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
