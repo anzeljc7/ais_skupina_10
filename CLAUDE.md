@@ -38,6 +38,7 @@ University project (AIS, group 10): agent-supported underwriting of motor insura
 | `test-cases/data/` | 36 test applications, simulated registry data, `service_reference.json` |
 | `services/` | .NET 11 solution `Insurance.slnx` (`src/`, `tests/`, central package management); `Applications.Tests` start PostgreSQL with Testcontainers, so `dotnet test` needs Docker |
 | `camunda/` | executable models (BPMN, DMN, `forms/`), deployed on every `docker compose up`; `stubs/` stand-in workers for agents and services not built yet; `tests/` DMN and end-to-end process tests |
+| `frontend/mock/` | clickable customer portal prototype (plain HTML/CSS/JS, fake SignalR hub), to be rebuilt in Angular; `actions.md` lists every customer action with its planned REST call and SignalR event; served on :5175 (`.claude/launch.json`) |
 | `infra/` | PostgreSQL, Keycloak and Camunda configuration |
 | `docs/` | topic proposal, requirements (`documents/konkretizacija.md`), BPMN models, architecture diagram |
 
