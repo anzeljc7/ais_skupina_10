@@ -4,8 +4,26 @@
     {
       "name": "frontend-mock",
       "runtimeExecutable": "python",
-      "runtimeArgs": ["-m", "http.server", "5175", "--bind", "127.0.0.1", "--directory", "frontend/mock"],
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "5175",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "frontend/mock"
+      ],
       "port": 5175
+    },
+    {
+      "name": "portal",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "frontend/portal",
+        "start"
+      ],
+      "port": 4200
     }
   ]
 }

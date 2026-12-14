@@ -1,0 +1,157 @@
+@let draft = d();
+<div class="container">
+  <a class="back" routerLink="/" data-action="cancel-new-application" (click)="cancel()"><app-icon name="back" />Prekliči</a>
+  <h1 style="margin-bottom:22px">Zavarujte vozilo</h1>
+  <div class="wizard">
+    <div>
+      <div class="wiz-progress">
+        <span class="label">Korak {{ draft.step }} od 4 · {{ title() }}</span>
+        <div class="bar"><i [style.width.%]="draft.step * 25"></i></div>
+      </div>
+      <section class="card">
+        @switch (draft.step) {
+          @case (1) {
+            <h2>Kakšno zavarovanje želite?</h2>
+            <p class="muted">Izbiro lahko pred oddajo še spremenite.</p>
+            <div class="options" role="radiogroup" aria-label="Vrsta zavarovanja">
+              <label class="option" [class.on]="!casco()">
+                <input type="radio" name="type" value="AO" data-action="choose-insurance-type" [checked]="!casco()" (change)="setType('AO')" />
+                <span class="radio"></span><b>Obvezno zavarovanje (AO)</b>
+                <span class="muted small">Krije škodo, ki jo z vozilom povzročite drugim.</span>
+                <ul><li><app-icon name="check" />Zakonsko obvezno za vsako vozilo</li><li><app-icon name="check" />Fotografije vozila niso potrebne</li></ul>
+              </label>
+              <label class="option" [class.on]="casco()">
+                <input type="radio" name="type" value="AO+KASKO" data-action="choose-insurance-type" [checked]="casco()" (change)="setType('AO+KASKO')" />
+                <span class="radio"></span><b>AO in kasko</b>
+                <span class="muted small">Krije tudi škodo na vašem vozilu.</span>
+                <ul><li><app-icon name="check" />Priporočljivo za novejša vozila</li><li><app-icon name="check" />Potrebnih je 5 fotografij vozila</li></ul>
+              </label>
+            </div>
+            @if (casco()) {
+              <div style="margin-top:26px">
+                <h3>Franšiza pri kasku</h3>
+                <p class="muted small" style="margin:4px 0 12px">Franšiza je del škode, ki ga krijete sami. Višja franšiza pomeni nižjo premijo.</p>
+                <div class="segmented" role="radiogroup" aria-label="Franšiza">
+                  @for (v of [0, 1, 2]; track v) {
+                    <label class="option" [class.on]="draft.deductible === v">
+                      <input type="radio" name="ded" [value]="v" data-action="choose-deductible" [checked]="draft.deductible === v" (change)="setDeductible($any(v))" />
+                      <span class="radio"></span><b>{{ v }} %</b>
+                      <span class="muted small">{{ ['brez franšize', 'priporočeno', 'najnižja premija'][v] }}</span>
+                    </label>
+                  }
+                </div>
+              </div>
+            }
+          }
+          @case (2) {
+            <h2>Povejte nam o vozilu</h2>
+            <p class="muted">S svojimi besedami napišite, za katero vozilo želite zavarovanje in od kdaj. Ostale podatke preberemo iz dokumentov.</p>
+            <label class="field"><span>Vaše sporočilo</span>
+              <textarea data-action="enter-application-text" maxlength="4000" [value]="draft.text" (input)="setText($any($event.target).value)"
+                placeholder="Npr. Prosim za zavarovanje za mojo Škodo Fabio, LJ 77-DEM, od 1. 1. 2027."></textarea>
+            </label>
+            <div class="examples"><span class="muted small" style="align-self:center">Dodaj:</span>
+              @for (t of examples; track t) {
+                <button type="button" data-action="add-text-example" (click)="addExample(t)">{{ t }}</button>
+              }
+            </div>
+          }
+          @case (3) {
+            <h2>Dokumenti{{ casco() ? ' in fotografije' : '' }}</h2>
+            <p class="muted">Fotografirate lahko kar s telefonom. Sprejmemo PDF, JPG ali PNG do 10 MB.</p>
+            <div class="group-title first"><h3>Dokumenti</h3></div>
+            <div class="uploads">
+              <app-upload-slot [def]="docs.prometno_dovoljenje" [file]="draft.files.prometno_dovoljenje"
+                (picked)="pick('prometno_dovoljenje', $event)" (removed)="remove('prometno_dovoljenje')" />
+              <app-upload-slot [def]="docs.potrdilo_o_skodnem_dogajanju" [file]="draft.files.potrdilo_o_skodnem_dogajanju"
+                (picked)="pick('potrdilo_o_skodnem_dogajanju', $event)" (removed)="remove('potrdilo_o_skodnem_dogajanju')" />
+            </div>
+            @if (casco()) {
+              <div class="group-title"><h3>Fotografije vozila</h3><span class="muted small">{{ photosDone() }} od 5</span></div>
+              <p class="muted small" style="margin-top:-4px">Celotno vozilo naj bo v kadru, pri dnevni svetlobi. Na fotografiji števca naj bo vidno stanje kilometrov.</p>
+              <div class="photos">
+                @for (p of photos; track p.slot) {
+                  <app-photo-tile [def]="p" [file]="draft.files[p.slot]" (picked)="pick(p.slot, $event)" (removed)="remove(p.slot)" />
+                }
+              </div>
+            }
+            <div class="group-title"><h3>Druga priloga <span class="tag opt">neobvezno</span></h3></div>
+            <div class="uploads">
+              <app-upload-slot [def]="docs.priloga" [file]="draft.files.priloga" (picked)="pick('priloga', $event)" (removed)="remove('priloga')" />
+            </div>
+          }
+          @case (4) {
+            <h2>Preverite in oddajte</h2>
+            <p class="muted">
+              @if (signedIn()) { O vsakem koraku obdelave vas obvestimo v portalu. }
+              @else { Ob oddaji se prijavite ali ustvarite račun, da boste lahko spremljali vlogo in prejeli ponudbo. }
+            </p>
+            <dl class="summary">
+              <div class="block"><dt>Zavarovanje</dt>
+                <dd>{{ casco() ? 'AO in kasko, franšiza ' + draft.deductible + ' %' : 'Obvezno zavarovanje (AO)' }}</dd>
+                <button type="button" class="btn link" data-action="wizard-edit-step" (click)="go(1)">Uredi</button></div>
+              <div class="block"><dt>Vaše sporočilo</dt><dd>{{ draft.text }}</dd>
+                <button type="button" class="btn link" data-action="wizard-edit-step" (click)="go(2)">Uredi</button></div>
+              <div class="block"><dt>Dokumenti</dt>
+                <dd><div class="files">@for (f of summaryFiles(); track f) {<span>{{ f }}</span>}</div></dd>
+                <button type="button" class="btn link" data-action="wizard-edit-step" (click)="go(3)">Uredi</button></div>
+            </dl>
+            @if (!draft.files.potrdilo_o_skodnem_dogajanju) {
+              <div class="notice warn"><app-icon name="alert" /><div>Potrdila o škodnem dogajanju niste dodali. Vlogo lahko oddate tudi brez njega, vendar vas bomo zanj prosili pozneje.</div></div>
+            }
+            @if (missingPhotos()) {
+              <div class="notice warn"><app-icon name="alert" /><div>Manjka še {{ missingPhotos() }} od 5 fotografij vozila. Za kasko jih potrebujemo, zato vas bomo zanje prosili pozneje.</div></div>
+            }
+            <label class="confirm">
+              <input type="checkbox" data-action="confirm-truthful" [checked]="draft.truthful" (change)="setTruthful($any($event.target).checked)" />
+              <span>Potrjujem, da so podatki resnični in da sem lastnik ali vpisani uporabnik vozila.</span>
+            </label>
+          }
+        }
+        <div class="wiz-nav">
+          @if (draft.step > 1) {
+            <button type="button" class="btn" data-action="wizard-back" (click)="go(draft.step - 1)"><app-icon name="back" />Nazaj</button>
+          } @else {
+            <span></span>
+          }
+          @if (draft.step < 4) {
+            <button type="button" class="btn primary" data-action="wizard-next" [disabled]="!canProceed()" (click)="go(draft.step + 1)">Naprej<app-icon name="chevron" /></button>
+          } @else {
+            <button type="button" class="btn primary big" data-action="submit-application" [disabled]="!canSubmit() || submitting()" (click)="submit()">
+              {{ submitting() ? 'Oddajamo …' : 'Oddaj vlogo' }}</button>
+          }
+        </div>
+      </section>
+    </div>
+    <aside class="card aside">
+      <h3>Kaj potrebujete</h3>
+      <ul>
+        <li><app-icon name="file" /><span><b>Prometno dovoljenje</b><br /><span class="muted small">PDF, sken ali fotografija</span></span></li>
+        <li><app-icon name="file" /><span><b>Potrdilo o škodnem dogajanju</b><br /><span class="muted small">dobite ga pri dosedanji zavarovalnici</span></span></li>
+        @if (casco()) {
+          <li><app-icon name="camera" /><span><b>5 fotografij vozila</b><br /><span class="muted small">spredaj, zadaj, levo, desno in števec</span></span></li>
+        }
+      </ul>
+      <p class="note">Podatkov o vozilu in vozniku vam ni treba prepisovati, preberemo jih iz dokumentov.</p>
+      @if (!signedIn()) {
+        <p class="note" style="margin-top:12px">Prijava za izpolnjevanje ni potrebna. Račun ustvarite ob oddaji; vloga ostane izpolnjena.</p>
+      }
+    </aside>
+  </div>
+</div>
+
+@if (authPrompt()) {
+  <app-dialog (closed)="authPrompt.set(false)">
+    <h2>Za oddajo se prijavite ali ustvarite račun</h2>
+    <p class="muted">Vloga ostane izpolnjena. Z računom spremljate obdelavo, odgovorite na morebitno dopolnitev ter prejmete ponudbo in polico.</p>
+    <div style="display:grid;gap:10px;margin:20px 0 6px">
+      <button type="button" class="btn primary big" data-action="register-and-submit" (click)="registerAndSubmit()">Ustvari račun in oddaj vlogo</button>
+      <button type="button" class="btn big" data-action="login-and-submit" (click)="loginAndSubmit()">Imam račun, prijava in oddaja</button>
+    </div>
+    <p class="small muted" style="margin:10px 0 0">Za račun potrebujete e-pošto in geslo. Podatkov o vozilu ne vpisujete znova.</p>
+    @if (authError()) {<p class="error-note" role="alert">{{ authError() }}</p>}
+    <div class="actions" style="justify-content:flex-end;margin-top:16px">
+      <button type="button" class="btn" data-action="cancel-auth-submit" (click)="authPrompt.set(false)">Nazaj na vlogo</button>
+    </div>
+  </app-dialog>
+}

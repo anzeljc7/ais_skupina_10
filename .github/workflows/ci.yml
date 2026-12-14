@@ -31,6 +31,23 @@ jobs:
           dotnet-version: "11.0.x"
       - run: dotnet test services/Insurance.slnx --logger "console;verbosity=normal"
 
+  portal:
+    name: Customer portal (Angular build, Vitest)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend/portal
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/portal/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - run: npm test -- --watch=false
+
   containers:
     name: Docker images build
     runs-on: ubuntu-latest

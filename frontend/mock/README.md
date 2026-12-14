@@ -1,6 +1,6 @@
 # Mock portala za stranko
 
-Klikabilen prototip vmesnika za stranko, iz katerega bomo naredili aplikacijo v Angularju. Navaden HTML, CSS in JavaScript, brez knjižnic in brez povezave z zaledjem: podatki so vzorčni, klici API se samo izpišejo v konzolo brskalnika (`[api] POST /api/v1/applications …`).
+Klikabilen prototip vmesnika za stranko. Aplikacija v Angularju, narejena po njem, je v [`../portal`](../portal); mock ostaja kot referenca za videz in akcije. Navaden HTML, CSS in JavaScript, brez knjižnic in brez povezave z zaledjem: podatki so vzorčni, klici API se samo izpišejo v konzolo brskalnika (`[api] POST /api/v1/applications …`).
 
 | Datoteka | Vsebina |
 | --- | --- |

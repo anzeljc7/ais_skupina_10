@@ -2,6 +2,8 @@
 
 Katalog vsega, kar stranka v portalu lahko naredi, kot je prikazano v klikabilnem mocku (`index.html`). Vsak element, ki nekaj naredi, ima v mocku atribut `data-action` z oznako iz stolpca **Akcija**, zato se mock in ta seznam ujemata.
 
+Izvedba v Angularju je v [`../portal`](../portal); oznake `data-action` so tam na istih elementih. Prijava je prava (Keycloak), vse ostale klice zaenkrat odgovarja simulator v brskalniku (`portal/src/app/core/sim`), dokler storitve iz razdelka 6 ne obstajajo.
+
 Portal je namenjen **stranki** (konkretizacija, razdelka 3.5 in 4.2: oddaja vloge in simuliran nabiralnik). Zavarovalni tehnik dela v Camunda Tasklistu z obrazcem `review` in v portalu nima zaslonov.
 
 Oznake stanja API: **obstaja** (že izveden endpoint), **načrtovano** (storitev ali endpoint še ne obstaja).
@@ -32,7 +34,7 @@ Gost (brez računa) lahko vidi začetno stran in izpolni ves čarovnik. Ob »Odd
 
 - **Zakaj ne oddaja brez računa:** po oddaji vse poteka kasneje (dopolnitev v 7 dneh, ponudba 30 dni, polica), prave e-pošte ne pošiljamo, dokumenti vsebujejo osebne podatke, sprejem ponudbe pa je sklenitev pogodbe.
 - **Osnutek med preusmeritvijo:** prijava v Keycloaku zapusti aplikacijo, zato Angular osnutek pred preusmeritvijo shrani v `sessionStorage` (datoteke v IndexedDB) in ga po vrnitvi odda.
-- **Keycloak:** registracija je v realmu `ais10` zdaj izklopljena (`registrationAllowed: false`); za pravo registracijo jo je treba vklopiti v `infra/keycloak/realm/ais10-realm.json` (nato `docker compose down -v`). Potrditev e-pošte ostane izklopljena, ker e-pošte ne pošiljamo. V mocku registracija prijavi novo stranko brez vlog.
+- **Keycloak:** registracija je v realmu `ais10` vklopljena (`registrationAllowed: true`); portal jo odpre s parametrom `prompt=create`. Nova stranka dobi vlogo `stranka` prek privzetih vlog (`default-roles-ais10`). Potrditev e-pošte je izklopljena, ker e-pošte ne pošiljamo. V mocku registracija prijavi novo stranko brez vlog.
 
 ## 3. Akcije po zaslonih
 
@@ -41,7 +43,7 @@ Gost (brez računa) lahko vidi začetno stran in izpolni ves čarovnik. Ob »Odd
 | Akcija | Kaj naredi | Klic | Stanje API |
 | --- | --- | --- | --- |
 | `login` | »Prijava« na začetni strani in v glavi za goste: preusmeritev na Keycloak (realm `ais10`, `customer-portal`, PKCE), po vrnitvi naloži vloge in sporočila, odpre povezavo SignalR; gost v čarovniku ostane v čarovniku z osnutkom | Keycloak `/protocol/openid-connect/auth`, nato `GET /api/v1/me/applications`, `GET /api/v1/me/messages`, WebSocket `/hubs/customer` | Keycloak obstaja; ostalo načrtovano |
-| `register` | »Ustvarite ga«: registracija nove stranke, nato kot `login` | Keycloak `/protocol/openid-connect/registrations` | registracija v realmu izklopljena (glej »Gost«) |
+| `register` | »Ustvarite ga«: registracija nove stranke, nato kot `login` | Keycloak `/protocol/openid-connect/auth?prompt=create` | obstaja |
 | `logout` | zapre povezavo SignalR, odjava iz Keycloaka | Keycloak `/protocol/openid-connect/logout` | obstaja |
 | `toggle-user-menu` | meni uporabnika (ime, e-pošta, odjava) | – | – |
 | `nav-home`, `nav-inbox` | glavni meni: Pregled, Sporočila (značka s številom neprebranih) | – | – |
@@ -70,11 +72,11 @@ Kartice »Čaka na vas« pokažejo, kaj manjka in do kdaj, ali ceno in koliko dn
 | 2 | `add-text-example` | doda pogost stavek (npr. »Zavarovanje naj velja od …«) | – | – |
 | 3 | `upload-document` | naloži datoteko ali jo povleci v režo; reže `prometno_dovoljenje` (obvezno), `potrdilo_o_skodnem_dogajanju` (priporočeno), pri kasku ploščice `foto_spredaj`, `foto_zadaj`, `foto_levo`, `foto_desno`, `foto_stevec`, ter `priloga` | – (pošlje se ob oddaji) | – |
 | 3 | `remove-document` | odstrani datoteko ali fotografijo | – | – |
-| 3 | `fill-sample-documents` | **samo mock**: napolni reže z vzorčnimi datotekami | – | – |
+| 3 | `fill-sample-documents` | **samo mock**: napolni reže z vzorčnimi datotekami (v portalu se naložijo prave datoteke) | – | – |
 | 4 | `wizard-edit-step` | »Uredi« pri povzetku skoči na korak 1, 2 ali 3 | – | – |
 | 4 | `confirm-truthful` | potrditev, da so podatki resnični in da je stranka lastnik ali vpisani uporabnik vozila; brez nje oddaja ni mogoča | – | – |
 | 4 | `submit-application` | oddaja; opozori, če manjka potrdilo ali fotografije (to vodi v dopolnitev); gostu odpre okno za prijavo | `POST /api/v1/applications` (multipart, glava `Idempotency-Key`, deli po režah, žeton stranke) | obstaja (zdaj brez žetona) |
-| 4 (gost) | `register-and-submit` | »Ustvari račun in oddaj vlogo«: registracija v Keycloaku, nato oddaja osnutka | Keycloak `/registrations`, nato `POST /api/v1/applications` | registracija izklopljena |
+| 4 (gost) | `register-and-submit` | »Ustvari račun in oddaj vlogo«: registracija v Keycloaku, nato oddaja osnutka | Keycloak `/auth?prompt=create`, nato `POST /api/v1/applications` | obstaja (oddaja zaenkrat v simulatorju) |
 | 4 (gost) | `login-and-submit` | »Imam račun, prijava in oddaja«: prijava, nato oddaja osnutka | Keycloak `/auth`, nato `POST /api/v1/applications` | obstaja |
 | 4 (gost) | `cancel-auth-submit` | zapre okno, osnutek ostane | – | – |
 | vsi | `wizard-next`, `wizard-back`, `cancel-new-application` | premikanje po čarovniku, preklic | – | – |
@@ -190,6 +192,7 @@ connection.onreconnected(() => { status.set('Connected'); store.reload(); });
 | vloge prijavljene stranke (`/api/v1/me/applications`) | Applications | vloga potrebuje lastnika (`sub` iz žetona) in preverjanje žetona; zdaj ga Applications nima |
 | ime vozila po izluščenju | Applications | povzetek vozila iz zapisa izluščenih podatkov v odgovoru in v `ApplicationUpdated` |
 | oddaja zažene proces | Applications | po oddaji objavi `application-received` (zdaj to naredi testni skript) |
+| vrsta zavarovanja in franšiza | Applications | oddaja ju zdaj ne sprejema (samo dokumente po režah); polji ali zapis v besedilo `vloga` |
 | dopolnitev obvesti proces | Applications | po `POST …/supplements` objavi `supplement-received` |
 | ponudba, sprejem, PDF ponudbe | Offers | sprejem s `termsAccepted` objavi `offer-accepted` procesu |
 | polica v PDF | Policies | |

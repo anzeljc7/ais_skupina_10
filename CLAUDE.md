@@ -9,7 +9,7 @@ University project (AIS, group 10): agent-supported underwriting of motor insura
 - Requirements (process steps and exceptions, DMN flags, components, technologies, evaluation plan): `docs/documents/konkretizacija.md`. It is the specification; check it before designing a component.
 - Process model (executable, process id `underwriting`): `camunda/sklepanje-TO-BE.bpmn`; job types, messages and routing variables in `camunda/README.md`
 - Target architecture: `docs/diagrams/architecture.png`
-- Built so far: `Registries.Api`, `Premium.Api`, `Applications.Api` (application file, documents, records, event log), PostgreSQL, Keycloak, Camunda (process runs end to end: DMN, REST connectors to Applications, Registries and Premium, technician form; agents and Offers/Policies/Notifications are stubs in `camunda/stubs/`)
+- Built so far: `Registries.Api`, `Premium.Api`, `Applications.Api` (application file, documents, records, event log), PostgreSQL, Keycloak, Camunda (process runs end to end: DMN, REST connectors to Applications, Registries and Premium, technician form; agents and Offers/Policies/Notifications are stubs in `camunda/stubs/`), customer portal in Angular (`frontend/portal`: real Keycloak login, data from an in-browser simulator)
 
 ## Rules
 
@@ -38,7 +38,8 @@ University project (AIS, group 10): agent-supported underwriting of motor insura
 | `test-cases/data/` | 36 test applications, simulated registry data, `service_reference.json` |
 | `services/` | .NET 11 solution `Insurance.slnx` (`src/`, `tests/`, central package management); `Applications.Tests` start PostgreSQL with Testcontainers, so `dotnet test` needs Docker |
 | `camunda/` | executable models (BPMN, DMN, `forms/`), deployed on every `docker compose up`; `stubs/` stand-in workers for agents and services not built yet; `tests/` DMN and end-to-end process tests |
-| `frontend/mock/` | clickable customer portal prototype (plain HTML/CSS/JS, fake SignalR hub), to be rebuilt in Angular; `actions.md` lists every customer action with its planned REST call and SignalR event; served on :5175 (`.claude/launch.json`) |
+| `frontend/portal/` | customer portal, Angular 22 (standalone, signals, zoneless, Vitest); data services are abstract classes in `src/app/core/api/apis.ts`, today all provided by the simulator in `src/app/core/sim/`; served on :4200 (Keycloak redirect URI) |
+| `frontend/mock/` | clickable prototype the portal was built from (plain HTML/CSS/JS); `actions.md` lists every customer action with its planned REST call and SignalR event; served on :5175 (`.claude/launch.json`) |
 | `infra/` | PostgreSQL, Keycloak and Camunda configuration |
 | `docs/` | topic proposal, requirements (`documents/konkretizacija.md`), BPMN models, architecture diagram |
 
@@ -61,6 +62,14 @@ dotnet test services/Insurance.slnx
 dotnet test services/Insurance.slnx --filter "FullyQualifiedName~VerificationServiceTests"
 ```
 
+**Customer portal** (run from `frontend/portal/`)
+
+```bash
+npm start                                # http://localhost:4200, needs Keycloak (docker compose)
+npm test -- --watch=false                # Vitest unit tests
+npm run build
+```
+
 **Containers**
 
 ```bash
@@ -73,7 +82,7 @@ docker compose down -v                # wipes Postgres; re-runs DB init and real
 
 Always use `--build`: without it compose reuses the existing image and runs stale code. After changing `infra/keycloak/realm/` or `infra/postgres/initdb/`, run `docker compose down -v` first; both run only on an empty database.
 
-CI (`.github/workflows/ci.yml`) runs pytest, `export_reference.py --check`, `dotnet test`, `docker compose build`, the Keycloak and Camunda smoke tests and the DMN tests.
+CI (`.github/workflows/ci.yml`) runs pytest, the portal build and tests, `export_reference.py --check`, `dotnet test`, `docker compose build`, the Keycloak and Camunda smoke tests and the DMN tests.
 
 ## Invariants to respect when changing code
 
@@ -88,4 +97,5 @@ CI (`.github/workflows/ci.yml`) runs pytest, `export_reference.py --check`, `dot
 - **Applications**: documents live in PostgreSQL (`bytea`); schema changes only as a new SQL script `services/src/Applications.Api/Data/Migrations/NNNN_*.sql`, never edit an applied one. Every state change and its event are written in one transaction (the `events` table is the outbox for a later Kafka dispatcher). Agent records (extraction, vehicle assessment) are append-only and versioned; same content is a no-op. Submissions require `Idempotency-Key`. Bound to 127.0.0.1 and without tokens until the MCP servers come.
 - **Test applications enter through Applications**: submit with `camunda/tests/applications.py` (development cases only), then the process starts with `applicationId` = the returned id and `testCase` = the case id the stubs read.
 - **Stubs are placeholders, not features**: `camunda/stubs/worker.py` answers job types from the test case data; replace a stub by implementing the same job type, never add logic to it.
+- **Portal data goes through `core/api/apis.ts`**: components (except the demo panel) and `ApplicationStore` never call HTTP or the simulator directly. When a backend service exists, add its HTTP implementation and swap the provider in `core/sim/provide.ts`; keep `data-action` attributes in sync with `frontend/mock/actions.md`. The demo panel exists only while `environment.simulator` is on.
 - **Camunda login is through Keycloak** (realm `ais10`, client `camunda`); the REST API needs a token with audience `camunda` (client `camunda-automation` for scripts and tests). Realm role `tehnik` maps to the Camunda role `admin`. Machine clients need the `client_id` claim mapper, otherwise Camunda treats them as users and denies access.
