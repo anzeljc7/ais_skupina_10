@@ -28,7 +28,7 @@ Gesla in skrivnosti imajo v `docker-compose.yml` razvojne privzete vrednosti. Za
 
 `keycloak/Dockerfile` z ukazom `kc.sh build` vgradi nastavitve za čas gradnje (baza `postgres`, endpointa za zdravje in metrike). Zažene se s `start --optimized --import-realm`. Realm se uvozi iz `keycloak/realm/ais10-realm.json`. Če realm v bazi že obstaja, se uvoz preskoči.
 
-**Vir resnice je datoteka JSON, ne administratorska konzola.** Spremembe naredi v datoteki in realm ponovno uvozi z `docker compose down -v && docker compose up --build -d --wait`. Skrivnosti so v datoteki zapisane kot `${AGENTS_CLIENT_SECRET}` in `${TEST_USER_PASSWORD}`, Keycloak pa jih ob uvozu prebere iz okolja.
+**Vir resnice je datoteka JSON, ne administratorska konzola.** Spremembe naredi v datoteki in realm ponovno uvozi z `docker compose down -v && docker compose up --build -d --wait`. Skrivnosti so v datoteki zapisane kot `${AGENT_INTAKE_CLIENT_SECRET}` in `${TEST_USER_PASSWORD}`, Keycloak pa jih ob uvozu prebere iz okolja.
 
 ### Realm `ais10`
 
@@ -40,7 +40,9 @@ Gesla in skrivnosti imajo v `docker-compose.yml` razvojne privzete vrednosti. Za
 
 | Odjemalec | Tok | Vloge v žetonu |
 | --- | --- | --- |
-| `agents` | client credentials (zaupni odjemalec, skrivnost `AGENTS_CLIENT_SECRET`) | `agent` |
+| `agent-intake` | client credentials, agent za sprejem (skrivnost `AGENT_INTAKE_CLIENT_SECRET`) | `agent` |
+| `agent-assessment` | client credentials, agent za oceno vozila (`AGENT_ASSESSMENT_CLIENT_SECRET`) | `agent` |
+| `agent-justification` | client credentials, agent za utemeljitev ponudbe (`AGENT_JUSTIFICATION_CLIENT_SECRET`) | `agent` |
 | `camunda` | authorization code (zaupni odjemalec), prijava v Operate in Tasklist | `tehnik` |
 | `camunda-automation` | client credentials, namestitev modelov in testi | – (vloga v Camundi) |
 | `connectors` | client credentials, izvajalec konektorjev | – (vloga v Camundi) |
@@ -52,8 +54,22 @@ Testna uporabnika: `tehnik1` (vloga `tehnik`) in `stranka1` (vloga `stranka`), g
 
 ```bash
 curl -s -X POST localhost:8180/realms/ais10/protocol/openid-connect/token \
-  -d grant_type=client_credentials -d client_id=agents -d client_secret=agents-dev-secret
+  -d grant_type=client_credentials -d client_id=agent-intake -d client_secret=agent-intake-dev-secret
 ```
+
+### Pravice agentov na strežnikih MCP
+
+Vsak agent ima svojega odjemalca. Pravice za orodja so **vloge odjemalcev** (client roles) `mcp-applications` in `mcp-registries`, ki predstavljata strežnika MCP:
+
+| Agent | Vloge `mcp-applications` | Vloge `mcp-registries` |
+| --- | --- | --- |
+| `agent-intake` | `documents:read`, `extraction:write` | – |
+| `agent-assessment` | `extraction:read`, `photos:read`, `assessment:write` | `value:read` |
+| `agent-justification` | `extraction:read`, `premium:read`, `justification:write` | – |
+
+- V žetonu so v `resource_access.<strežnik>.roles`; strežnik mora biti naveden tudi v `aud`. Oboje doda Keycloak sam.
+- Vloga mora biti v realmu na dveh mestih: pri servisnem računu agenta (`clientRoles`) in v `clientScopeMappings`. Če manjka na enem, je ni v žetonu.
+- Realm namenoma ne našteva svojih `clientScopes`: če jih, Keycloak ob uvozu ne ustvari vgrajenih (`basic`, `roles` …) in prijava v Camundo ne deluje.
 
 ### Naslovi znotraj omrežja Docker
 

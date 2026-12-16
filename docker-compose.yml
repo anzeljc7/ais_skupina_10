@@ -96,7 +96,9 @@ services:
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin-dev}
       KC_LOG_CONSOLE_OUTPUT: json
       # placeholders in infra/keycloak/realm/ais10-realm.json
-      AGENTS_CLIENT_SECRET: ${AGENTS_CLIENT_SECRET:-agents-dev-secret}
+      AGENT_INTAKE_CLIENT_SECRET: ${AGENT_INTAKE_CLIENT_SECRET:-agent-intake-dev-secret}
+      AGENT_ASSESSMENT_CLIENT_SECRET: ${AGENT_ASSESSMENT_CLIENT_SECRET:-agent-assessment-dev-secret}
+      AGENT_JUSTIFICATION_CLIENT_SECRET: ${AGENT_JUSTIFICATION_CLIENT_SECRET:-agent-justification-dev-secret}
       CAMUNDA_CLIENT_SECRET: ${CAMUNDA_CLIENT_SECRET:-camunda-dev-secret}
       CONNECTORS_CLIENT_SECRET: ${CONNECTORS_CLIENT_SECRET:-connectors-dev-secret}
       CAMUNDA_AUTOMATION_CLIENT_SECRET: ${CAMUNDA_AUTOMATION_CLIENT_SECRET:-automation-dev-secret}

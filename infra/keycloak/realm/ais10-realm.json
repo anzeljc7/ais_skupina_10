@@ -16,18 +16,80 @@
       { "name": "stranka", "description": "Stranka: odda vlogo, dopolni podatke, prejme ponudbo" },
       { "name": "tehnik", "description": "Zavarovalni tehnik: pregleda primere z zastavicami in odloči" },
       { "name": "agent", "description": "Agent (Python, LangGraph): kliče storitve in strežnike MCP" }
-    ]
+    ],
+    "client": {
+      "mcp-applications": [
+        { "name": "documents:read", "description": "Branje dokumentov vloge" },
+        { "name": "extraction:read", "description": "Branje izluščenih podatkov" },
+        { "name": "extraction:write", "description": "Zapis izluščenih podatkov" },
+        { "name": "photos:read", "description": "Branje fotografij vozila" },
+        { "name": "assessment:write", "description": "Zapis ocene vozila" },
+        { "name": "premium:read", "description": "Branje zapisa premije" },
+        { "name": "justification:write", "description": "Zapis utemeljitve ponudbe" }
+      ],
+      "mcp-registries": [
+        { "name": "value:read", "description": "Ocena vrednosti vozila po katalogu" }
+      ]
+    }
   },
   "clients": [
     {
-      "clientId": "agents",
-      "name": "Agenti",
-      "description": "Stroj-stroj: agenti pridobijo žeton s client credentials",
+      "clientId": "mcp-applications",
+      "name": "Strežnik MCP mcp-applications",
+      "description": "Samo občinstvo žetonov in vloge za orodja; žetonov ne zahteva",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "bearerOnly": true
+    },
+    {
+      "clientId": "mcp-registries",
+      "name": "Strežnik MCP mcp-registries",
+      "description": "Samo občinstvo žetonov in vloge za orodja; žetonov ne zahteva",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "bearerOnly": true
+    },
+    {
+      "clientId": "agent-intake",
+      "name": "Agent za sprejem",
+      "description": "Stroj-stroj: žeton s client credentials",
       "enabled": true,
       "protocol": "openid-connect",
       "publicClient": false,
       "clientAuthenticatorType": "client-secret",
-      "secret": "${AGENTS_CLIENT_SECRET}",
+      "secret": "${AGENT_INTAKE_CLIENT_SECRET}",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "frontchannelLogout": false,
+      "fullScopeAllowed": false
+    },
+    {
+      "clientId": "agent-assessment",
+      "name": "Agent za oceno vozila",
+      "description": "Stroj-stroj: žeton s client credentials",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${AGENT_ASSESSMENT_CLIENT_SECRET}",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "frontchannelLogout": false,
+      "fullScopeAllowed": false
+    },
+    {
+      "clientId": "agent-justification",
+      "name": "Agent za utemeljitev ponudbe",
+      "description": "Stroj-stroj: žeton s client credentials",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${AGENT_JUSTIFICATION_CLIENT_SECRET}",
       "serviceAccountsEnabled": true,
       "standardFlowEnabled": false,
       "implicitFlowEnabled": false,
@@ -148,16 +210,43 @@
     }
   ],
   "scopeMappings": [
-    { "client": "agents", "roles": ["agent"] },
+    { "client": "agent-intake", "roles": ["agent"] },
+    { "client": "agent-assessment", "roles": ["agent"] },
+    { "client": "agent-justification", "roles": ["agent"] },
     { "client": "customer-portal", "roles": ["stranka"] },
     { "client": "camunda", "roles": ["tehnik"] }
   ],
+  "clientScopeMappings": {
+    "mcp-applications": [
+      { "client": "agent-intake", "roles": ["documents:read", "extraction:write"] },
+      { "client": "agent-assessment", "roles": ["extraction:read", "photos:read", "assessment:write"] },
+      { "client": "agent-justification", "roles": ["extraction:read", "premium:read", "justification:write"] }
+    ],
+    "mcp-registries": [
+      { "client": "agent-assessment", "roles": ["value:read"] }
+    ]
+  },
   "users": [
     {
-      "username": "service-account-agents",
+      "username": "service-account-agent-intake",
       "enabled": true,
-      "serviceAccountClientId": "agents",
-      "realmRoles": ["agent"]
+      "serviceAccountClientId": "agent-intake",
+      "realmRoles": ["agent"],
+      "clientRoles": {"mcp-applications": ["documents:read", "extraction:write"]}
+    },
+    {
+      "username": "service-account-agent-assessment",
+      "enabled": true,
+      "serviceAccountClientId": "agent-assessment",
+      "realmRoles": ["agent"],
+      "clientRoles": {"mcp-applications": ["extraction:read", "photos:read", "assessment:write"], "mcp-registries": ["value:read"]}
+    },
+    {
+      "username": "service-account-agent-justification",
+      "enabled": true,
+      "serviceAccountClientId": "agent-justification",
+      "realmRoles": ["agent"],
+      "clientRoles": {"mcp-applications": ["extraction:read", "premium:read", "justification:write"]}
     },
     { "username": "service-account-connectors", "enabled": true, "serviceAccountClientId": "connectors" },
     { "username": "service-account-camunda-automation", "enabled": true, "serviceAccountClientId": "camunda-automation" },

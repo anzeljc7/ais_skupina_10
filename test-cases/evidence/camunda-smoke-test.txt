@@ -1,4 +1,4 @@
-# python infra/camunda/smoke_test.py (2026-12-07)
+# python infra/camunda/smoke_test.py (2026-12-13)
 ok   security: REST API without a token is rejected
 ok   cluster: topology responds to client camunda-automation (token from Keycloak)
 ok   model: process 'underwriting' is deployed

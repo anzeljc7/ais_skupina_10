@@ -5,7 +5,6 @@ set -euo pipefail
 
 KC_URL="${KC_URL:-http://localhost:8180}"
 REALM_URL="$KC_URL/realms/ais10"
-SECRET="${AGENTS_CLIENT_SECRET:-agents-dev-secret}"
 PASSWORD="${TEST_USER_PASSWORD:-geslo-dev}"
 failures=0
 
@@ -27,15 +26,40 @@ token_response() { # client_id, extra form fields...
 discovery=$(curl -sf "$REALM_URL/.well-known/openid-configuration")
 grep -q "\"issuer\":\"$REALM_URL\"" <<<"$discovery"; check "discovery: issuer is $REALM_URL" $?
 
-response=$(token_response agents -d grant_type=client_credentials -d "client_secret=$SECRET")
-token=$(sed -nE 's/.*"access_token":"([^"]+)".*/\1/p' <<<"$response")
-[ -n "$token" ]; check "agents: client credentials issue a token" $?
-payload=$(jwt_payload "$token" 2>/dev/null || true)
-grep -q '"azp":"agents"' <<<"$payload"; check "agents: token azp is agents" $?
-grep -qE '"realm_access":\{"roles":\[[^]]*"agent"' <<<"$payload"; check "agents: token carries realm role agent" $?
+# --- agents: one client per agent; permissions for MCP tools are client roles of the MCP servers ---
+sorted() { tr ' ,' '\n\n' <<<"$1" | tr -d '"' | sort | xargs; }
 
-response=$(token_response agents -d grant_type=client_credentials -d client_secret=wrong)
-grep -q '"error":"unauthorized_client"' <<<"$response"; check "agents: wrong secret is rejected" $?
+roles_for() { # token payload, MCP server
+  sed -nE "s/.*\"$2\":\{\"roles\":\[([^]]*)\].*/\1/p" <<<"$1"
+}
+
+check_agent() { # client_id, mcp-applications roles, mcp-registries roles (may be empty)
+  local client=$1 secret_var response payload audience result
+  secret_var=$(echo "${client}_CLIENT_SECRET" | tr 'a-z-' 'A-Z_')
+  response=$(token_response "$client" -d grant_type=client_credentials -d "client_secret=${!secret_var:-$client-dev-secret}")
+  payload=$(jwt_payload "$(sed -nE 's/.*"access_token":"([^"]+)".*/\1/p' <<<"$response")" 2>/dev/null || true)
+
+  { grep -q "\"azp\":\"$client\"" <<<"$payload" && grep -qE '"realm_access":\{"roles":\["agent"\]\}' <<<"$payload"; } && result=0 || result=1
+  check "$client: token has azp $client and only the realm role agent" $result
+
+  # exact match: an additional role fails too
+  [ "$(sorted "$(roles_for "$payload" mcp-applications)")" = "$(sorted "$2")" ] && result=0 || result=1
+  check "$client: roles for mcp-applications are exactly: $2" $result
+  [ "$(sorted "$(roles_for "$payload" mcp-registries)")" = "$(sorted "$3")" ] && result=0 || result=1
+  check "$client: roles for mcp-registries are exactly: ${3:-none}" $result
+
+  audience=$(sed -nE 's/.*"aud":(\[[^]]*\]|"[^"]*").*/\1/p' <<<"$payload" | tr -d '[]')
+  [ "$(sorted "$audience")" = "$(sorted "mcp-applications${3:+ mcp-registries}")" ] && result=0 || result=1
+  check "$client: token audience is exactly: mcp-applications${3:+, mcp-registries}" $result
+
+  response=$(token_response "$client" -d grant_type=client_credentials -d client_secret=wrong)
+  grep -q '"error":"unauthorized_client"' <<<"$response" && result=0 || result=1
+  check "$client: wrong secret is rejected" $result
+}
+
+check_agent agent-intake "documents:read extraction:write" ""
+check_agent agent-assessment "extraction:read photos:read assessment:write" "value:read"
+check_agent agent-justification "extraction:read premium:read justification:write" ""
 
 response=$(token_response customer-portal -d grant_type=password -d username=stranka1 -d "password=$PASSWORD")
 grep -q '"error":"unauthorized_client"' <<<"$response"; check "customer-portal: password grant is disabled" $?

@@ -1,9 +1,20 @@
-# bash infra/keycloak/smoke-test.sh (2026-12-06)
+# bash infra/keycloak/smoke-test.sh (2026-12-13)
 ok   discovery: issuer is http://localhost:8180/realms/ais10
-ok   agents: client credentials issue a token
-ok   agents: token azp is agents
-ok   agents: token carries realm role agent
-ok   agents: wrong secret is rejected
+ok   agent-intake: token has azp agent-intake and only the realm role agent
+ok   agent-intake: roles for mcp-applications are exactly: documents:read extraction:write
+ok   agent-intake: roles for mcp-registries are exactly: none
+ok   agent-intake: token audience is exactly: mcp-applications
+ok   agent-intake: wrong secret is rejected
+ok   agent-assessment: token has azp agent-assessment and only the realm role agent
+ok   agent-assessment: roles for mcp-applications are exactly: extraction:read photos:read assessment:write
+ok   agent-assessment: roles for mcp-registries are exactly: value:read
+ok   agent-assessment: token audience is exactly: mcp-applications, mcp-registries
+ok   agent-assessment: wrong secret is rejected
+ok   agent-justification: token has azp agent-justification and only the realm role agent
+ok   agent-justification: roles for mcp-applications are exactly: extraction:read premium:read justification:write
+ok   agent-justification: roles for mcp-registries are exactly: none
+ok   agent-justification: token audience is exactly: mcp-applications
+ok   agent-justification: wrong secret is rejected
 ok   customer-portal: password grant is disabled
 ok   customer-portal: public client has no service account
 ok   customer-portal: authorization code with PKCE shows login page
