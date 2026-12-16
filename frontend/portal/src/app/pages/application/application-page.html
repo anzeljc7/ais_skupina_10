@@ -1,0 +1,83 @@
+<div class="container narrow">
+  <a class="back" routerLink="/" data-action="nav-home"><app-icon name="back" />Pregled</a>
+  @if (app(); as a) {
+    <div class="detail-head">
+      <div><h1>{{ name() }}</h1>
+        <div class="vehicle"><app-plate [registration]="a.vehicle.registration" /><span class="muted">{{ cover() }}</span></div></div>
+      <app-status-pill [status]="a.status" />
+    </div>
+    <app-progress-steps [status]="a.status" />
+
+    @if (justSubmitted()) {
+      <div class="notice ok"><app-icon name="check" /><div><b>Hvala, vlogo smo prejeli.</b> Obdelava se je že začela. Stran lahko zaprete; ko bo ponudba pripravljena, vas obvestimo v Sporočilih.</div></div>
+    }
+
+    @switch (a.status) {
+      @case ('CAKA_DOPOLNITEV') {
+        @if (a.supplement) {<app-supplement-card [app]="a" />}
+      }
+      @case ('PONUDBA') {<app-offer-card [app]="a" />}
+      @case ('POTEKLA') {
+        @if (a.offer) {<app-offer-card [app]="a" [open]="false" />}
+      }
+      @case ('SPREJETA') {
+        <section class="card main-card"><h2>Hvala, ponudbo ste sprejeli</h2>
+          <p class="lead2">Izdajamo vašo polico. Ko bo pripravljena, jo najdete tukaj in v Sporočilih.</p>
+          <ul class="checklist">
+            <li class="done"><span class="mark"><app-icon name="check" /></span>Ponudba sprejeta</li>
+            <li class="now"><span class="mark"></span>Izdajamo polico …</li>
+          </ul></section>
+      }
+      @case ('SKLENJENO') {
+        <section class="card main-card">
+          @if (a.policy && a.offer) {
+            <div class="notice ok"><app-icon name="shield" /><div><b>Vaše vozilo je zavarovano.</b> Polica velja od {{ a.policy.validFrom | date }} do {{ a.policy.validTo | date }}.</div></div>
+            <dl class="facts" style="margin-bottom:22px"><dt>Polica</dt><dd>{{ a.policy.number }}</dd><dt>Zavarovanje</dt><dd>{{ cover() }}</dd>
+              <dt>Velja</dt><dd>{{ a.policy.validFrom | date }} – {{ a.policy.validTo | date }}</dd><dt>Letna premija</dt><dd>{{ a.offer.total | money }}</dd></dl>
+          }
+          <div class="actions">
+            <button type="button" class="btn primary big" data-action="download-policy" (click)="downloads.policy(a.id)"><app-icon name="download" />Prenesi polico (PDF)</button>
+            <button type="button" class="btn" data-action="download-offer" (click)="downloads.offer(a.id)">Ponudba v PDF</button>
+          </div>
+          <p class="small muted" style="margin:16px 0 0">Plačilo premije ni del prototipa.</p>
+        </section>
+      }
+      @case ('ZAVRNJENA') {
+        <section class="card main-card"><h2>Vloge ne moremo obravnavati</h2>
+          <div class="notice bad"><app-icon name="alert" /><div>{{ a.rejection?.reason }}</div></div>
+          <a class="btn primary" routerLink="/nova" data-action="nav-new-application">Oddaj novo vlogo</a></section>
+      }
+      @case ('ZAPRTA') {
+        <section class="card main-card"><h2>Vloga je zaprta</h2>
+          <p class="lead2">Dopolnitve v roku nismo prejeli, zato smo vlogo zaprli. Novo vlogo lahko oddate kadar koli.</p>
+          <a class="btn primary" routerLink="/nova" data-action="nav-new-application">Oddaj novo vlogo</a></section>
+      }
+      @default {<app-processing-card [app]="a" />}
+    }
+
+    <section class="card" style="margin-top:16px">
+      <app-more [key]="'docs-' + a.id" action="show-documents" [title]="'Oddani dokumenti (' + documents().length + ')'">
+        <ul class="doc-list">
+          @for (d of documents(); track d.id) {
+            <li><app-icon [name]="d.kind === 'fotografija' ? 'camera' : 'file'" />
+              <div class="grow">{{ docLabel(d) }}<small>{{ d.fileName }} · {{ d.sizeBytes | size }}{{ d.round ? ' · dopolnitev' : '' }}</small></div>
+              <button type="button" class="btn small" data-action="download-document" [attr.aria-label]="'Prenesi ' + d.fileName"
+                (click)="downloads.document(a.id, d.id)"><app-icon name="download" /></button></li>
+          }
+        </ul>
+      </app-more>
+      <app-more [key]="'hist-' + a.id" action="show-history" title="Zgodovina vloge">
+        <ol class="timeline">
+          @for (h of history(); track h.at + h.text) {
+            <li [class.fresh]="h.fresh"><time>{{ h.at | date: 'time' }}</time><span>{{ h.text }}</span></li>
+          }
+        </ol>
+      </app-more>
+      <div class="meta-line">Številka vloge {{ a.reference }} · oddana {{ a.createdAt | date: 'time' }}</div>
+    </section>
+  } @else if (store.loaded()) {
+    <div class="card empty">Vloge ni. <a routerLink="/">Nazaj na pregled</a></div>
+  } @else {
+    <div class="loading">Nalagamo vlogo …</div>
+  }
+</div>

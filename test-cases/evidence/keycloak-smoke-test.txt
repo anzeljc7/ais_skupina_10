@@ -1,4 +1,4 @@
-# bash infra/keycloak/smoke-test.sh (2026-12-13)
+# bash infra/keycloak/smoke-test.sh (2026-12-14)
 ok   discovery: issuer is http://localhost:8180/realms/ais10
 ok   agent-intake: token has azp agent-intake and only the realm role agent
 ok   agent-intake: roles for mcp-applications are exactly: documents:read extraction:write
@@ -18,6 +18,7 @@ ok   agent-justification: wrong secret is rejected
 ok   customer-portal: password grant is disabled
 ok   customer-portal: public client has no service account
 ok   customer-portal: authorization code with PKCE shows login page
+ok   customer-portal: registration page (prompt=create) is enabled
 ok   customer-portal: unknown redirect URI is rejected
 ok   connectors: token for Camunda (audience camunda, client_id claim)
 ok   camunda-automation: token for Camunda (audience camunda, client_id claim)

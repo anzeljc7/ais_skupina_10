@@ -3,7 +3,9 @@
   "displayName": "AIS skupina 10 – zavarovalnica",
   "enabled": true,
   "sslRequired": "external",
-  "registrationAllowed": false,
+  "registrationAllowed": true,
+  "registrationEmailAsUsername": false,
+  "verifyEmail": false,
   "loginWithEmailAllowed": true,
   "duplicateEmailsAllowed": false,
   "resetPasswordAllowed": false,
@@ -15,7 +17,15 @@
     "realm": [
       { "name": "stranka", "description": "Stranka: odda vlogo, dopolni podatke, prejme ponudbo" },
       { "name": "tehnik", "description": "Zavarovalni tehnik: pregleda primere z zastavicami in odloči" },
-      { "name": "agent", "description": "Agent (Python, LangGraph): kliče storitve in strežnike MCP" }
+      { "name": "agent", "description": "Agent (Python, LangGraph): kliče storitve in strežnike MCP" },
+      { "name": "offline_access", "description": "${role_offline-access}" },
+      { "name": "uma_authorization", "description": "${role_uma_authorization}" },
+      {
+        "name": "default-roles-ais10",
+        "description": "Privzete vloge; nova stranka, ki se registrira v portalu, dobi vlogo stranka",
+        "composite": true,
+        "composites": { "realm": ["offline_access", "uma_authorization", "stranka"] }
+      }
     ],
     "client": {
       "mcp-applications": [
@@ -32,6 +42,7 @@
       ]
     }
   },
+  "defaultRole": { "name": "default-roles-ais10", "composite": true },
   "clients": [
     {
       "clientId": "mcp-applications",

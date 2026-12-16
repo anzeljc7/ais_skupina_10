@@ -50,6 +50,8 @@ Gesla in skrivnosti imajo v `docker-compose.yml` razvojne privzete vrednosti. Za
 
 Odjemalci imajo izklopljen »Full scope allowed«. V žeton gredo samo vloge, naštete v `scopeMappings`. Password grant (direct access grants) je izklopljen povsod.
 
+Registracija je vklopljena za portal za stranko (`prompt=create`, brez potrditve e-pošte). Privzeta vloga `default-roles-ais10` vsebuje `stranka`, zato vsak nov uporabnik dobi to vlogo.
+
 Testna uporabnika: `tehnik1` (vloga `tehnik`) in `stranka1` (vloga `stranka`), geslo `TEST_USER_PASSWORD` (privzeto `geslo-dev`). Administratorska konzola: <http://localhost:8180/admin>, uporabnik `admin`, geslo `KEYCLOAK_ADMIN_PASSWORD` (privzeto `admin-dev`).
 
 ```bash
