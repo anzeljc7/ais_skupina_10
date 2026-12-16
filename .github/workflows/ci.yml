@@ -31,6 +31,17 @@ jobs:
           dotnet-version: "11.0.x"
       - run: dotnet test services/Insurance.slnx --logger "console;verbosity=normal"
 
+  mcp-servers:
+    name: MCP servers (pytest)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r mcp-servers/requirements-dev.txt
+      - run: python -m pytest -q mcp-servers/tests
+
   containers:
     name: Docker images build
     runs-on: ubuntu-latest
@@ -49,5 +60,10 @@ jobs:
       - run: python3 infra/camunda/smoke_test.py
       - name: DMN tables against the calculator, development applications end to end
         run: pip install pytest && python3 -m pytest -q camunda/tests
+      - name: MCP servers with real Keycloak tokens
+        run: |
+          python3 -m venv /tmp/mcp-tests
+          /tmp/mcp-tests/bin/pip install -r mcp-servers/requirements-dev.txt
+          /tmp/mcp-tests/bin/python -m pytest -q -m stack mcp-servers/tests
       - if: failure()
         run: docker compose logs

@@ -1,0 +1,33 @@
+# python -m pytest -v mcp-servers/tests (2026-12-16)
+mcp-servers\tests\test_keycloak_auth.py::test_valid_token_is_accepted PASSED
+mcp-servers\tests\test_keycloak_auth.py::test_invalid_token_is_refused[missing] PASSED
+mcp-servers\tests\test_keycloak_auth.py::test_invalid_token_is_refused[malformed] PASSED
+mcp-servers\tests\test_keycloak_auth.py::test_invalid_token_is_refused[expired] PASSED
+mcp-servers\tests\test_keycloak_auth.py::test_invalid_token_is_refused[forged-signature] PASSED
+mcp-servers\tests\test_keycloak_auth.py::test_invalid_token_is_refused[unsigned] PASSED
+mcp-servers\tests\test_keycloak_auth.py::test_invalid_token_is_refused[algorithm-confusion] PASSED
+mcp-servers\tests\test_keycloak_auth.py::test_invalid_token_is_refused[wrong-issuer] PASSED
+mcp-servers\tests\test_keycloak_auth.py::test_invalid_token_is_refused[other-mcp-server] PASSED
+mcp-servers\tests\test_keycloak_auth.py::test_invalid_token_is_refused[no-audience] PASSED
+mcp-servers\tests\test_keycloak_auth.py::test_invalid_token_is_refused[no-expiry] PASSED
+mcp-servers\tests\test_keycloak_auth.py::test_token_without_the_role_is_refused[no-roles] PASSED
+mcp-servers\tests\test_keycloak_auth.py::test_token_without_the_role_is_refused[another-role] PASSED
+mcp-servers\tests\test_keycloak_auth.py::test_token_without_the_role_is_refused[role-of-another-server] PASSED
+mcp-servers\tests\test_keycloak_auth.py::test_token_is_refused_when_the_keys_are_not_reachable PASSED
+mcp-servers\tests\test_registries.py::test_value_with_breakdown PASSED
+mcp-servers\tests\test_registries.py::test_owner_and_vin_are_not_returned PASSED
+mcp-servers\tests\test_registries.py::test_errors_have_distinct_codes[LJ 00-XXX-VEHICLE_NOT_FOUND] PASSED
+mcp-servers\tests\test_registries.py::test_errors_have_distinct_codes[LJ 99-XXX-MODEL_NOT_IN_CATALOG] PASSED
+mcp-servers\tests\test_registries.py::test_errors_have_distinct_codes[LJ 50-XXX-REGISTRY_UNAVAILABLE] PASSED
+mcp-servers\tests\test_registries.py::test_unreachable_registries PASSED
+mcp-servers\tests\test_registries.py::test_invalid_input_does_not_reach_the_registries[change0] PASSED
+mcp-servers\tests\test_registries.py::test_invalid_input_does_not_reach_the_registries[change1] PASSED
+mcp-servers\tests\test_registries.py::test_invalid_input_does_not_reach_the_registries[change2] PASSED
+mcp-servers\tests\test_registries.py::test_invalid_input_does_not_reach_the_registries[change3] PASSED
+mcp-servers\tests\test_registries.py::test_invalid_input_does_not_reach_the_registries[change4] PASSED
+mcp-servers\tests\test_registries.py::test_invalid_input_does_not_reach_the_registries[change5] PASSED
+mcp-servers\tests\test_registries.py::test_invalid_input_does_not_reach_the_registries[change6] PASSED
+mcp-servers\tests\test_registries.py::test_only_one_tool_is_offered PASSED
+mcp-servers\tests\test_registries.py::test_health_needs_no_token PASSED
+mcp-servers\tests\test_registries.py::test_unknown_host_is_refused PASSED
+====================== 31 passed, 8 deselected in 5.38s =======================

@@ -3,6 +3,7 @@
 # Registries: http://localhost:8081  (OpenAPI: /openapi/v1.json)
 # Premium:    http://localhost:8082  (OpenAPI: /openapi/v1.json)
 # Applications: http://localhost:8083 (OpenAPI: /openapi/v1.json; only on 127.0.0.1, it holds customer documents)
+# mcp-registries: http://localhost:8084/mcp (MCP, Streamable HTTP; needs a token of agent-assessment)
 # Keycloak:   http://localhost:8180  (realm ais10, admin console: /admin)
 # PostgreSQL: localhost:5433         (one database and login role per component)
 # Camunda:    http://localhost:8080  (Operate: /operate, Tasklist: /tasklist, REST API: /v2; login via Keycloak)
@@ -53,6 +54,27 @@ services:
     tmpfs:
       # ASP.NET Core buffers multipart parts over 64 KB to temporary files
       - /tmp
+    restart: unless-stopped
+
+  # MCP server for agents over Registries (one tool, oceni_vrednost)
+  mcp-registries:
+    build:
+      context: ./mcp-servers
+      dockerfile: registries/Dockerfile
+    image: ais10/mcp-registries:local
+    ports:
+      - "127.0.0.1:8084:8080"
+    environment:
+      REGISTRIES_URL: http://registries:8080
+      # the issuer in tokens is the public URL; the keys are read through the container network
+      KEYCLOAK_ISSUER: http://localhost:8180/realms/ais10
+      KEYCLOAK_JWKS_URL: http://keycloak:8080/realms/ais10/protocol/openid-connect/certs
+    depends_on:
+      registries:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    read_only: true
     restart: unless-stopped
 
   postgres:

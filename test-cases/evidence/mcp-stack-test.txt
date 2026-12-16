@@ -1,0 +1,10 @@
+# python -m pytest -v -m stack mcp-servers/tests (2026-12-16)
+mcp-servers\tests\test_stack.py::test_value_matches_the_calculator[V04] PASSED
+mcp-servers\tests\test_stack.py::test_value_matches_the_calculator[V14] PASSED
+mcp-servers\tests\test_stack.py::test_value_matches_the_calculator[V21] PASSED
+mcp-servers\tests\test_stack.py::test_value_matches_the_calculator[V26] PASSED
+mcp-servers\tests\test_stack.py::test_register_errors[LJ 00-XXX-VEHICLE_NOT_FOUND] PASSED
+mcp-servers\tests\test_stack.py::test_register_errors[LJ 40-TBD-REGISTRY_UNAVAILABLE] PASSED
+mcp-servers\tests\test_stack.py::test_other_agents_are_refused[agent-intake] PASSED
+mcp-servers\tests\test_stack.py::test_other_agents_are_refused[agent-justification] PASSED
+====================== 8 passed, 31 deselected in 6.42s =======================

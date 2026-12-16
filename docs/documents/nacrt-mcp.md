@@ -1,6 +1,6 @@
 # Načrt izvedbe strežnikov MCP
 
-Stanje (13. 12. 2026): faza 1 je izvedena v veji `feature/mcp`, ostale so načrtovane. Podlaga so razdelki 4.2, 4.3, 4.5 in 5.2 [konkretizacije](konkretizacija.md).
+Stanje (16. 12. 2026): fazi 1 in 2 sta izvedeni v veji `feature/mcp`, ostale so načrtovane. Podlaga so razdelki 4.2, 4.3, 4.5 in 5.2 [konkretizacije](konkretizacija.md).
 
 Izvedemo dva strežnika v Pythonu (MCP SDK), ki agentom odpreta orodja nad obstoječima storitvama REST: `mcp-registries` in `mcp-applications`. Začnemo z `mcp-registries`, ker ima eno samo orodje in le bere. Na njem enkrat uredimo žetone, Docker in teste, nato vzorec ponovimo.
 
@@ -12,7 +12,7 @@ Izvedemo dva strežnika v Pythonu (MCP SDK), ki agentom odpreta orodja nad obsto
 | Pravice agentov | »obsegi žetona« iz konkretizacije so vloge odjemalcev (client roles) `mcp-applications` in `mcp-registries` v Keycloaku; žeton jih nosi v `resource_access`, strežnik pa v `aud`. Lastni client scopes bi zahtevali prepis vseh vgrajenih v datoteko realma |
 | Transport | Streamable HTTP |
 | Različica SDK | `mcp==2.3.0` |
-| Mapa | `mcp/` v korenu (`registries/`, `applications/`, skupni modul za žetone); `mcp` ne sme biti paket Python, ker bi se ime prekrivalo s SDK |
+| Mapa | `mcp-servers/` v korenu (`registries/`, `applications/`, `common/` za žetone); vsak strežnik svoj vsebnik, ločen od storitve .NET; ista instanca streže vsem agentom |
 | `applicationId` | določi ga koda agenta iz naloge Camunde, nikoli model |
 | Premija in utemeljitev | predlog: zapisa v Applications, izvedena zadnja (faza 4) |
 
@@ -57,10 +57,10 @@ Preverba podatkov, škodno dogajanje in izračun premije namenoma niso orodja.
 
 ## Faza 2: `mcp-registries`
 
-- [ ] Skupni modul za žetone: podpis, izdajatelj, občinstvo, veljavnost in vloga ob vsakem klicu. Ključi se berejo prek `http://keycloak:8080`, izdajatelj ostane `http://localhost:8180/realms/ais10`.
-- [ ] Orodje `oceni_vrednost(registration, km, condition, asOf)`: poišče vozilo, nato pokliče `/value-estimates`.
-- [ ] Dockerfile, storitev v Compose, preverjanje zdravja, opravilo v CI.
-- [ ] Rezultati testov v `test-cases/evidence/`.
+- [x] Skupni modul za žetone: podpis, izdajatelj, občinstvo, veljavnost in vloga ob vsakem klicu. Ključi se berejo prek `http://keycloak:8080`, izdajatelj ostane `http://localhost:8180/realms/ais10`.
+- [x] Orodje `oceni_vrednost(registration, km, condition, asOf)`: poišče vozilo, nato pokliče `/value-estimates`.
+- [x] Dockerfile, storitev v Compose, preverjanje zdravja, opravilo v CI.
+- [x] Rezultati testov v `test-cases/evidence/`.
 
 **Končano, ko** uspejo testi: pravilna vrednost, neznano vozilo, nedosegljiv register (503), manjkajoč ali potekel žeton, napačno občinstvo, manjkajoča vloga.
 
