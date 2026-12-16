@@ -132,5 +132,9 @@ def with_client(url: str, token: str, action):
     return asyncio.run(run())
 
 
+def call(url: str, token: str, tool: str, arguments: dict):
+    return with_client(url, token, lambda client: client.call_tool(tool, arguments))
+
+
 def call_tool(url: str, token: str, **arguments):
-    return with_client(url, token, lambda client: client.call_tool("oceni_vrednost", arguments))
+    return call(url, token, "oceni_vrednost", arguments)
