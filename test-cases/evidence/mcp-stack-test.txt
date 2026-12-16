@@ -7,4 +7,14 @@ mcp-servers\tests\test_stack.py::test_register_errors[LJ 00-XXX-VEHICLE_NOT_FOUN
 mcp-servers\tests\test_stack.py::test_register_errors[LJ 40-TBD-REGISTRY_UNAVAILABLE] PASSED
 mcp-servers\tests\test_stack.py::test_other_agents_are_refused[agent-intake] PASSED
 mcp-servers\tests\test_stack.py::test_other_agents_are_refused[agent-justification] PASSED
-====================== 8 passed, 31 deselected in 6.42s =======================
+mcp-servers\tests\test_stack_applications.py::test_pdfs_arrive_as_text PASSED
+mcp-servers\tests\test_stack_applications.py::test_scans_arrive_as_images PASSED
+mcp-servers\tests\test_stack_applications.py::test_photos PASSED
+mcp-servers\tests\test_stack_applications.py::test_records_are_stored_once_and_logged_with_the_agent PASSED
+mcp-servers\tests\test_stack_applications.py::test_permissions_with_real_tokens[preberi_vlogo] PASSED
+mcp-servers\tests\test_stack_applications.py::test_permissions_with_real_tokens[zapisi_izluscene_podatke] PASSED
+mcp-servers\tests\test_stack_applications.py::test_permissions_with_real_tokens[preberi_podatke] PASSED
+mcp-servers\tests\test_stack_applications.py::test_permissions_with_real_tokens[preberi_fotografije] PASSED
+mcp-servers\tests\test_stack_applications.py::test_permissions_with_real_tokens[zapisi_oceno_vozila] PASSED
+mcp-servers\tests\test_stack_applications.py::test_no_token PASSED
+===================== 18 passed, 77 deselected in 26.03s ======================

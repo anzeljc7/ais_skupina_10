@@ -4,6 +4,7 @@
 # Premium:    http://localhost:8082  (OpenAPI: /openapi/v1.json)
 # Applications: http://localhost:8083 (OpenAPI: /openapi/v1.json; only on 127.0.0.1, it holds customer documents)
 # mcp-registries: http://localhost:8084/mcp (MCP, Streamable HTTP; needs a token of agent-assessment)
+# mcp-applications: http://localhost:8085/mcp (same; each tool needs its own role)
 # Keycloak:   http://localhost:8180  (realm ais10, admin console: /admin)
 # PostgreSQL: localhost:5433         (one database and login role per component)
 # Camunda:    http://localhost:8080  (Operate: /operate, Tasklist: /tasklist, REST API: /v2; login via Keycloak)
@@ -71,6 +72,26 @@ services:
       KEYCLOAK_JWKS_URL: http://keycloak:8080/realms/ais10/protocol/openid-connect/certs
     depends_on:
       registries:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    read_only: true
+    restart: unless-stopped
+
+  # MCP server for agents over Applications (documents, extracted data, vehicle assessment)
+  mcp-applications:
+    build:
+      context: ./mcp-servers
+      dockerfile: applications/Dockerfile
+    image: ais10/mcp-applications:local
+    ports:
+      - "127.0.0.1:8085:8080"
+    environment:
+      APPLICATIONS_URL: http://applications:8080
+      KEYCLOAK_ISSUER: http://localhost:8180/realms/ais10
+      KEYCLOAK_JWKS_URL: http://keycloak:8080/realms/ais10/protocol/openid-connect/certs
+    depends_on:
+      applications:
         condition: service_healthy
       keycloak:
         condition: service_healthy

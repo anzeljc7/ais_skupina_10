@@ -10,7 +10,9 @@ import logging
 
 import anyio.to_thread
 import jwt
+from mcp.server.auth.middleware.auth_context import get_access_token
 from mcp.server.auth.provider import AccessToken
+from mcp.server.mcpserver.exceptions import ToolError
 
 log = logging.getLogger("keycloak_auth")
 
@@ -42,3 +44,12 @@ class KeycloakTokenVerifier:
         roles = claims.get("resource_access", {}).get(self._audience, {}).get("roles", [])
         return AccessToken(token=token, client_id=claims["azp"], scopes=roles, expires_at=claims["exp"],
                            subject=claims.get("sub"), claims=claims)
+
+
+def require_role(role: str) -> str:
+    """For servers whose tools need different roles; returns the calling agent (its Keycloak client id)."""
+    caller = get_access_token()
+    if caller is None or role not in caller.scopes:
+        log.warning("tool call refused: client=%s lacks role %s", caller.client_id if caller else None, role)
+        raise ToolError(f"FORBIDDEN: this tool needs the role {role}")
+    return caller.client_id

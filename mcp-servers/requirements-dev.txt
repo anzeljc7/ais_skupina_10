@@ -1,2 +1,3 @@
 -r requirements.txt
+-r applications/requirements.txt
 pytest==9.2.0

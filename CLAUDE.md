@@ -9,7 +9,7 @@ University project (AIS, group 10): agent-supported underwriting of motor insura
 - Requirements (process steps and exceptions, DMN flags, components, technologies, evaluation plan): `docs/documents/konkretizacija.md`. It is the specification; check it before designing a component.
 - Process model (executable, process id `underwriting`): `camunda/sklepanje-TO-BE.bpmn`; job types, messages and routing variables in `camunda/README.md`
 - Target architecture: `docs/diagrams/architecture.png`
-- Built so far: `Registries.Api`, `Premium.Api`, `Applications.Api` (application file, documents, records, event log), `mcp-registries` (MCP server, tool `oceni_vrednost`), PostgreSQL, Keycloak, Camunda (process runs end to end: DMN, REST connectors to Applications, Registries and Premium, technician form; agents and Offers/Policies/Notifications are stubs in `camunda/stubs/`)
+- Built so far: `Registries.Api`, `Premium.Api`, `Applications.Api` (application file, documents, records, event log), MCP servers `mcp-registries` (`oceni_vrednost`) and `mcp-applications` (5 tools: documents, photos, extraction, vehicle assessment), PostgreSQL, Keycloak, Camunda (process runs end to end: DMN, REST connectors to Applications, Registries and Premium, technician form; agents and Offers/Policies/Notifications are stubs in `camunda/stubs/`)
 
 ## Rules
 
@@ -37,7 +37,7 @@ University project (AIS, group 10): agent-supported underwriting of motor insura
 | `test-cases/calculator/` | Python reference implementation (package `underwriting`): rules, tariff, registries |
 | `test-cases/data/` | 36 test applications, simulated registry data, `service_reference.json` |
 | `services/` | .NET 11 solution `Insurance.slnx` (`src/`, `tests/`, central package management); `Applications.Tests` start PostgreSQL with Testcontainers, so `dotnet test` needs Docker |
-| `mcp-servers/` | Python MCP servers for agents, one container each (`registries/`; `applications/` planned), shared token checks in `common/`; plan in `docs/documents/nacrt-mcp.md` |
+| `mcp-servers/` | Python MCP servers for agents, one container each (`registries/`, `applications/`), shared token checks in `common/`; plan in `docs/documents/nacrt-mcp.md` |
 | `camunda/` | executable models (BPMN, DMN, `forms/`), deployed on every `docker compose up`; `stubs/` stand-in workers for agents and services not built yet; `tests/` DMN and end-to-end process tests |
 | `frontend/mock/` | clickable customer portal prototype (plain HTML/CSS/JS, fake SignalR hub), to be rebuilt in Angular; `actions.md` lists every customer action with its planned REST call and SignalR event; served on :5175 (`.claude/launch.json`) |
 | `infra/` | PostgreSQL, Keycloak and Camunda configuration |
@@ -66,13 +66,13 @@ dotnet test services/Insurance.slnx --filter "FullyQualifiedName~VerificationSer
 
 ```bash
 python -m pytest -q mcp-servers/tests            # without containers
-python -m pytest -q -m stack mcp-servers/tests   # real Keycloak and Registries, needs the stack
+python -m pytest -q -m stack mcp-servers/tests   # real Keycloak, Registries and Applications, needs the stack
 ```
 
 **Containers**
 
 ```bash
-docker compose up --build -d --wait   # Registries :8081, Premium :8082, Applications :8083, mcp-registries :8084, Keycloak :8180, PostgreSQL :5433, Camunda :8080
+docker compose up --build -d --wait   # Registries :8081, Premium :8082, Applications :8083, mcp-registries :8084, mcp-applications :8085, Keycloak :8180, PostgreSQL :5433, Camunda :8080
 bash infra/keycloak/smoke-test.sh     # realm ais10 checks
 python infra/camunda/smoke_test.py    # Camunda: model deployed, application starts one instance
 python -m pytest -q camunda/tests     # DMN vs calculator + development applications end to end (needs the stubs)
@@ -92,7 +92,7 @@ CI (`.github/workflows/ci.yml`) runs pytest, `export_reference.py --check`, `dot
 - **Errors** are ProblemDetails (RFC 9457).
 - **Test case V30** depends on `Simulation:UnavailableRegistrations` in `docker-compose.yml` (simulated 503).
 - **Keycloak realm is code**: edit `infra/keycloak/realm/ais10-realm.json`, not the admin console. Issuer is `http://localhost:8180/realms/ais10`; containers use `http://keycloak:8080` for token and JWKS.
-- **MCP servers**: one server per context and one Keycloak client per agent; permissions are client roles of the server (`resource_access.<server>.roles`), not OAuth scopes. Never expose verification, claims history, premium calculation or the vehicle owner as a tool. Expected tool errors contain a code (`REGISTRY_UNAVAILABLE`, …).
+- **MCP servers**: one server per context and one Keycloak client per agent; permissions are client roles of the server (`resource_access.<server>.roles`), not OAuth scopes. In `mcp-applications` every tool is registered with its role (`@tool("…")`); writes carry the agent of the token as `X-Actor`. `applicationId` comes from the agent's code, never from the model. Never expose verification, claims history, premium calculation or the vehicle owner as a tool. Expected tool errors contain a code (`REGISTRY_UNAVAILABLE`, …).
 - **PostgreSQL**: one database and login role per component, added in `infra/postgres/initdb/` (runs only on an empty volume).
 - **Applications**: documents live in PostgreSQL (`bytea`); schema changes only as a new SQL script `services/src/Applications.Api/Data/Migrations/NNNN_*.sql`, never edit an applied one. Every state change and its event are written in one transaction (the `events` table is the outbox for a later Kafka dispatcher). Agent records (extraction, vehicle assessment) are append-only and versioned; same content is a no-op. Submissions require `Idempotency-Key`. Bound to 127.0.0.1 and without tokens until the MCP servers come.
 - **Test applications enter through Applications**: submit with `camunda/tests/applications.py` (development cases only), then the process starts with `applicationId` = the returned id and `testCase` = the case id the stubs read.

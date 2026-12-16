@@ -1,6 +1,6 @@
 # Načrt izvedbe strežnikov MCP
 
-Stanje (16. 12. 2026): fazi 1 in 2 sta izvedeni v veji `feature/mcp`, ostale so načrtovane. Podlaga so razdelki 4.2, 4.3, 4.5 in 5.2 [konkretizacije](konkretizacija.md).
+Stanje (16. 12. 2026): faze 1, 2 in 3 so izvedene, ostali sta načrtovani. Podlaga so razdelki 4.2, 4.3, 4.5 in 5.2 [konkretizacije](konkretizacija.md).
 
 Izvedemo dva strežnika v Pythonu (MCP SDK), ki agentom odpreta orodja nad obstoječima storitvama REST: `mcp-registries` in `mcp-applications`. Začnemo z `mcp-registries`, ker ima eno samo orodje in le bere. Na njem enkrat uredimo žetone, Docker in teste, nato vzorec ponovimo.
 
@@ -66,12 +66,12 @@ Preverba podatkov, škodno dogajanje in izračun premije namenoma niso orodja.
 
 ## Faza 3: `mcp-applications`, prvih pet orodij
 
-- [ ] Branje: `preberi_vlogo`, `preberi_podatke`, `preberi_fotografije`.
-- [ ] Pisanje: `zapisi_izluscene_podatke`, `zapisi_oceno_vozila`.
-- [ ] `preberi_vlogo` vrne vsebino dokumentov, za fotografije pa samo seznam priloženih pogledov (agent za sprejem preverja prisotnost, ne kakovosti).
-- [ ] Fotografije in skeni se vrnejo kot slikovna vsebina; preveriti velikost (do 10 MB na datoteko) in pretvorbo skeniranih PDF v slike.
-- [ ] `X-Actor` se nastavi iz preverjenega žetona, ne iz argumenta orodja.
-- [ ] Testi samo na razvojnih vlogah, nikoli na `held-out/`.
+- [x] Branje: `preberi_vlogo`, `preberi_podatke`, `preberi_fotografije`.
+- [x] Pisanje: `zapisi_izluscene_podatke`, `zapisi_oceno_vozila`.
+- [x] `preberi_vlogo` vrne vsebino dokumentov, za fotografije pa samo seznam priloženih pogledov (agent za sprejem preverja prisotnost, ne kakovosti).
+- [x] Fotografije in skeni se vrnejo kot slikovna vsebina; prevelike se pomanjšajo (najdaljša stranica 2000 px). Stran PDF z besedilom se vrne kot besedilo, stran brez njega kot slika.
+- [x] `X-Actor` se nastavi iz preverjenega žetona, ne iz argumenta orodja.
+- [x] Testi samo na razvojnih vlogah, nikoli na `held-out/`.
 
 **Končano, ko** je vsaka kombinacija agenta in orodja preizkušena kot dovoljena ali zavrnjena in ponovljen zapis ne ustvari nove različice.
 

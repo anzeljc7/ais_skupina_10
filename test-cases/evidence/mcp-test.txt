@@ -1,4 +1,50 @@
 # python -m pytest -v mcp-servers/tests (2026-12-16)
+mcp-servers\tests\test_applications.py::test_each_agent_can_use_only_its_tools[agent-intake-preberi_vlogo] PASSED
+mcp-servers\tests\test_applications.py::test_each_agent_can_use_only_its_tools[agent-intake-zapisi_izluscene_podatke] PASSED
+mcp-servers\tests\test_applications.py::test_each_agent_can_use_only_its_tools[agent-intake-preberi_podatke] PASSED
+mcp-servers\tests\test_applications.py::test_each_agent_can_use_only_its_tools[agent-intake-preberi_fotografije] PASSED
+mcp-servers\tests\test_applications.py::test_each_agent_can_use_only_its_tools[agent-intake-zapisi_oceno_vozila] PASSED
+mcp-servers\tests\test_applications.py::test_each_agent_can_use_only_its_tools[agent-assessment-preberi_vlogo] PASSED
+mcp-servers\tests\test_applications.py::test_each_agent_can_use_only_its_tools[agent-assessment-zapisi_izluscene_podatke] PASSED
+mcp-servers\tests\test_applications.py::test_each_agent_can_use_only_its_tools[agent-assessment-preberi_podatke] PASSED
+mcp-servers\tests\test_applications.py::test_each_agent_can_use_only_its_tools[agent-assessment-preberi_fotografije] PASSED
+mcp-servers\tests\test_applications.py::test_each_agent_can_use_only_its_tools[agent-assessment-zapisi_oceno_vozila] PASSED
+mcp-servers\tests\test_applications.py::test_each_agent_can_use_only_its_tools[agent-justification-preberi_vlogo] PASSED
+mcp-servers\tests\test_applications.py::test_each_agent_can_use_only_its_tools[agent-justification-zapisi_izluscene_podatke] PASSED
+mcp-servers\tests\test_applications.py::test_each_agent_can_use_only_its_tools[agent-justification-preberi_podatke] PASSED
+mcp-servers\tests\test_applications.py::test_each_agent_can_use_only_its_tools[agent-justification-preberi_fotografije] PASSED
+mcp-servers\tests\test_applications.py::test_each_agent_can_use_only_its_tools[agent-justification-zapisi_oceno_vozila] PASSED
+mcp-servers\tests\test_applications.py::test_the_matrix_covers_every_tool PASSED
+mcp-servers\tests\test_applications.py::test_token_without_roles_can_use_no_tool PASSED
+mcp-servers\tests\test_applications.py::test_token_for_the_other_server_is_refused PASSED
+mcp-servers\tests\test_applications.py::test_application_documents PASSED
+mcp-servers\tests\test_applications.py::test_photos PASSED
+mcp-servers\tests\test_applications.py::test_extracted_data PASSED
+mcp-servers\tests\test_applications.py::test_write_keeps_the_data_and_names_the_agent[agent-intake-zapisi_izluscene_podatke-data-data0-extraction] PASSED
+mcp-servers\tests\test_applications.py::test_write_keeps_the_data_and_names_the_agent[agent-assessment-zapisi_oceno_vozila-assessment-data1-vehicle-assessment] PASSED
+mcp-servers\tests\test_applications.py::test_invalid_or_unknown_fields_are_refused[change0] PASSED
+mcp-servers\tests\test_applications.py::test_invalid_or_unknown_fields_are_refused[change1] PASSED
+mcp-servers\tests\test_applications.py::test_invalid_or_unknown_fields_are_refused[change2] PASSED
+mcp-servers\tests\test_applications.py::test_invalid_or_unknown_fields_are_refused[change3] PASSED
+mcp-servers\tests\test_applications.py::test_invalid_or_unknown_fields_are_refused[change4] PASSED
+mcp-servers\tests\test_applications.py::test_errors_have_distinct_codes[01990000-0000-7000-8000-000000000404-APPLICATION_NOT_FOUND] PASSED
+mcp-servers\tests\test_applications.py::test_errors_have_distinct_codes[01990000-0000-7000-8000-000000000002-RECORD_NOT_FOUND] PASSED
+mcp-servers\tests\test_applications.py::test_errors_have_distinct_codes[01990000-0000-7000-8000-000000000503-APPLICATIONS_UNAVAILABLE] PASSED
+mcp-servers\tests\test_applications.py::test_data_refused_by_applications PASSED
+mcp-servers\tests\test_applications.py::test_application_id_must_be_a_uuid[] PASSED
+mcp-servers\tests\test_applications.py::test_application_id_must_be_a_uuid[V04] PASSED
+mcp-servers\tests\test_applications.py::test_application_id_must_be_a_uuid[../../applications] PASSED
+mcp-servers\tests\test_applications.py::test_application_id_must_be_a_uuid[01990000-0000-7000-8000-000000000001/../x] PASSED
+mcp-servers\tests\test_document_content.py::test_small_image_is_passed_unchanged[JPEG-image/jpeg] PASSED
+mcp-servers\tests\test_document_content.py::test_small_image_is_passed_unchanged[PNG-image/png] PASSED
+mcp-servers\tests\test_document_content.py::test_large_image_is_reduced PASSED
+mcp-servers\tests\test_document_content.py::test_rotated_photo_is_turned_upright PASSED
+mcp-servers\tests\test_document_content.py::test_declared_type_is_not_trusted PASSED
+mcp-servers\tests\test_document_content.py::test_long_scanned_pdf_is_cut PASSED
+mcp-servers\tests\test_document_content.py::test_image_with_too_many_pixels_is_unreadable PASSED
+mcp-servers\tests\test_document_content.py::test_broken_file_is_unreadable[image/jpeg] PASSED
+mcp-servers\tests\test_document_content.py::test_broken_file_is_unreadable[image/png] PASSED
+mcp-servers\tests\test_document_content.py::test_broken_file_is_unreadable[application/pdf] PASSED
 mcp-servers\tests\test_keycloak_auth.py::test_valid_token_is_accepted PASSED
 mcp-servers\tests\test_keycloak_auth.py::test_invalid_token_is_refused[missing] PASSED
 mcp-servers\tests\test_keycloak_auth.py::test_invalid_token_is_refused[malformed] PASSED
@@ -30,4 +76,4 @@ mcp-servers\tests\test_registries.py::test_invalid_input_does_not_reach_the_regi
 mcp-servers\tests\test_registries.py::test_only_one_tool_is_offered PASSED
 mcp-servers\tests\test_registries.py::test_health_needs_no_token PASSED
 mcp-servers\tests\test_registries.py::test_unknown_host_is_refused PASSED
-====================== 31 passed, 8 deselected in 5.38s =======================
+===================== 77 passed, 18 deselected in 11.54s ======================
