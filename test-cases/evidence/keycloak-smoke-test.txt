@@ -1,4 +1,4 @@
-# bash infra/keycloak/smoke-test.sh (2026-12-14)
+# bash infra/keycloak/smoke-test.sh (2026-12-19)
 ok   discovery: issuer is http://localhost:8180/realms/ais10
 ok   agent-intake: token has azp agent-intake and only the realm role agent
 ok   agent-intake: roles for mcp-applications are exactly: documents:read extraction:write
