@@ -1,0 +1,38 @@
+# docker compose -f docker-compose.yml -f docker-compose.agents.yml up --build -d --wait; python camunda/tests/applications.py V01 (2026-12-20)
+V01: application 01a29316-5760-7181-bca7-e81ebfe5bec9 with 3 documents
+process started (HTTP 200)
+
+## agent-intake log
+2026-12-20 10:51:31,307 INFO agent-intake worker for agent-intake at http://camunda:8080; model qwen3.5:9b at http://host.docker.internal:11434/v1
+2026-12-20 10:54:09,071 INFO agent-intake job 2251799813717968 application 01a29316-5760-7181-bca7-e81ebfe5bec9 -> missing=['vehicle.vin', 'vehicle.registration', 'vehicle.make', 'vehicle.model', 'vehicle.firstRegistration', 'vehicle.powerKw', 'customer.birthDate', 'customer.licenseDate', 'insurance.type', 'certificate.premiumClass', 'certificate.claims5Years'] confidence=0.0 error=None
+
+## camunda-stubs log (agent-intake not among the stub job types)
+2026-12-20 10:51:28,696 INFO stub workers for request-supplement, agent-vehicle-assessment, agent-offer-justification, create-offer, send-offer, issue-policy, send-policy, notify-rejection, notify-manager; 36 test cases loaded
+2026-12-20 10:54:09,161 INFO request-supplement 01a29316-5760-7181-bca7-e81ebfe5bec9 -> completed (HTTP 204)
+
+## mcp-applications log
+2026-12-20 10:54:08,598 INFO mcp-applications preberi_vlogo client=agent-intake application=01a29316-5760-7181-bca7-e81ebfe5bec9 -> ok
+2026-12-20 10:54:08,740 INFO mcp-applications zapisi_izluscene_podatke client=agent-intake application=01a29316-5760-7181-bca7-e81ebfe5bec9 -> ok
+
+## Applications: GET /api/v1/applications/01a29316-5760-7181-bca7-e81ebfe5bec9/extraction
+{"version":1,"createdAt":"2026-12-20T10:54:08.728333+00:00","actor":"agent-intake","data":{"missing":["vehicle.vin","vehicle.registration","vehicle.make","vehicle.model","vehicle.firstRegistration","vehicle.powerKw","customer.birthDate","customer.licenseDate","insurance.type","certificate.premiumClass","certificate.claims5Years"],"vehicle":null,"customer":null,"insurance":null,"confidence":0.0,"certificate":null,"applicationDate":null}}
+
+## Applications: GET /api/v1/applications/01a29316-5760-7181-bca7-e81ebfe5bec9/events
+{"items":[{"sequence":44,"applicationVersion":1,"type":"ApplicationSubmitted","occurredAt":"2026-12-20T10:54:04.640162+00:00","actor":"stranka","payload":{"round":0,"documentIds":["01a29316-5761-7b15-ba73-537a8da53267","01a29316-5765-7f81-846b-2c0d737078e3","01a29316-5767-797a-aaca-3b9f0b9b41ec"],"externalReference":"V01"}},{"sequence":45,"applicationVersion":2,"type":"CaseFileCreated","occurredAt":"2026-12-20T10:54:06.948626+00:00","actor":"camunda","payload":{"documentCount":3}},{"sequence":46,"applicationVersion":3,"type":"ExtractedDataRecorded","occurredAt":"2026-12-20T10:54:08.728333+00:00","actor":"agent-intake","payload":{"sha256":"1f49ba06094b68d7dbc28aa705ebf1dc5ea6e916069c3e53633d1e0e9e83fdfd","missing":["vehicle.vin","vehicle.registration","vehicle.make","vehicle.model","vehicle.firstRegistration","vehicle.powerKw","customer.birthDate","customer.licenseDate","insurance.type","certificate.premiumClass","certificate.claims5Years"],"version":1}}]}
+
+## Camunda: element instances of the process
+Start              COMPLETED
+T_spis             COMPLETED
+G_zdruzi_sprejem   COMPLETED
+A_sprejem          COMPLETED
+G_dop              COMPLETED
+G_zdruzi_dop       COMPLETED
+S_dop              COMPLETED
+R_dop              ACTIVE
+
+## Camunda: variables set by agent-intake and the supplement step
+application = {"applicationDate":null,"customer":null,"vehicle":null,"insurance":null,"certificate":null}
+error = null
+confidence = 0.0
+missing = ["vehicle.vin","vehicle.registration","vehicle.make","vehicle.model","vehicle.firstRegistration","vehicle.powerKw","customer.birthDate","customer.licenseDate","insurance.type","certificate.premiumClass","certificate.claims5Years"]
+supplementRound = 1

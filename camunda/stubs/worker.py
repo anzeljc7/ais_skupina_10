@@ -155,6 +155,16 @@ HANDLERS = {
 }
 
 
+def job_types() -> list[str]:
+    """STUB_JOB_TYPES (comma separated) limits the stubs to these job types, so a real agent can take over the rest
+    (docker-compose.agents.yml); unset means all of them."""
+    configured = [t.strip() for t in os.environ.get("STUB_JOB_TYPES", "").split(",") if t.strip()]
+    unknown = [t for t in configured if t not in HANDLERS]
+    if unknown:
+        raise SystemExit(f"STUB_JOB_TYPES names job types without a stub: {', '.join(unknown)}")
+    return configured or list(HANDLERS)
+
+
 def work_once(job_type: str) -> int:
     status, body = http("POST", f"{CAMUNDA_URL}/v2/jobs/activation", {
         # short request timeout: the default long poll (10 s) would make one idle job type block all others
@@ -176,10 +186,11 @@ def work_once(job_type: str) -> int:
 
 
 def main() -> None:
-    log.info("stub workers for %s; %d test cases loaded", ", ".join(HANDLERS), len(CASES))
+    types = job_types()
+    log.info("stub workers for %s; %d test cases loaded", ", ".join(types), len(CASES))
     while True:
         try:
-            if sum(work_once(t) for t in HANDLERS) == 0:
+            if sum(work_once(t) for t in types) == 0:
                 time.sleep(0.5)
         except (urllib.error.URLError, OSError) as e:
             log.warning("camunda or keycloak not reachable: %s", e)

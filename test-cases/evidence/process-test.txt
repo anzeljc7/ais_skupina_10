@@ -1,20 +1,20 @@
-# python -m pytest -v camunda/tests/test_process.py (2026-12-13)
-camunda/tests/test_process.py::test_development_application[V01] PASSED
-camunda/tests/test_process.py::test_development_application[V04] PASSED
-camunda/tests/test_process.py::test_development_application[V09] PASSED
-camunda/tests/test_process.py::test_development_application[V14] PASSED
-camunda/tests/test_process.py::test_development_application[V15] PASSED
-camunda/tests/test_process.py::test_development_application[V18] PASSED
-camunda/tests/test_process.py::test_development_application[V21] PASSED
-camunda/tests/test_process.py::test_development_application[V23] PASSED
-camunda/tests/test_process.py::test_development_application[V26] PASSED
-camunda/tests/test_process.py::test_development_application[V30] PASSED
-camunda/tests/test_process.py::test_development_application[V33] PASSED
-camunda/tests/test_process.py::test_development_application[V34] PASSED
-camunda/tests/test_process.py::test_duplicate_submission_creates_one_application_and_one_instance PASSED
-camunda/tests/test_process.py::test_application_closes_when_the_customer_does_not_answer_in_7_days PASSED
-camunda/tests/test_process.py::test_underwriter_rejects_invalid_application PASSED
-camunda/tests/test_process.py::test_underwriter_requests_supplement PASSED
-camunda/tests/test_process.py::test_manager_is_alerted_after_24_hours_without_a_decision PASSED
-camunda/tests/test_process.py::test_offer_expires_after_30_days PASSED
-======================= 18 passed in 181.93s (0:03:01) ========================
+# python -m pytest -v camunda/tests (2026-12-20)
+camunda/tests/test_process.py::test_development_application[V01] PASSED  [  1%]
+camunda/tests/test_process.py::test_development_application[V04] PASSED  [  3%]
+camunda/tests/test_process.py::test_development_application[V09] PASSED  [  5%]
+camunda/tests/test_process.py::test_development_application[V14] PASSED  [  7%]
+camunda/tests/test_process.py::test_development_application[V15] PASSED  [  9%]
+camunda/tests/test_process.py::test_development_application[V18] PASSED  [ 10%]
+camunda/tests/test_process.py::test_development_application[V21] PASSED  [ 12%]
+camunda/tests/test_process.py::test_development_application[V23] PASSED  [ 14%]
+camunda/tests/test_process.py::test_development_application[V26] PASSED  [ 16%]
+camunda/tests/test_process.py::test_development_application[V30] PASSED  [ 18%]
+camunda/tests/test_process.py::test_development_application[V33] PASSED  [ 20%]
+camunda/tests/test_process.py::test_development_application[V34] PASSED  [ 21%]
+camunda/tests/test_process.py::test_duplicate_submission_creates_one_application_and_one_instance PASSED [ 23%]
+camunda/tests/test_process.py::test_application_closes_when_the_customer_does_not_answer_in_7_days PASSED [ 25%]
+camunda/tests/test_process.py::test_underwriter_rejects_invalid_application PASSED [ 27%]
+camunda/tests/test_process.py::test_underwriter_requests_supplement PASSED [ 29%]
+camunda/tests/test_process.py::test_manager_is_alerted_after_24_hours_without_a_decision PASSED [ 30%]
+camunda/tests/test_process.py::test_offer_expires_after_30_days PASSED   [ 32%]
+18 passed (of 55 in camunda/tests, in 187.15s)
