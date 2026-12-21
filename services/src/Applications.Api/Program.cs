@@ -19,6 +19,7 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<ApplicationStore>();
 builder.Services.AddSingleton<RecordStore>();
 builder.Services.AddSingleton<CustomerStore>();
+builder.Services.AddSingleton<MilestoneStore>();
 
 // the customer's token on /api/v1/me (Keycloak, client customer-portal, audience applications)
 builder.Services.AddCustomerAuthentication(audience: "applications");
@@ -46,6 +47,7 @@ app.MapApiDocs("Applications API");
 app.MapHealthEndpoints();
 app.MapApplicationEndpoints();
 app.MapRecordEndpoints();
+app.MapMilestoneEndpoints();
 app.MapCustomerEndpoints();
 
 await app.RunAsync();

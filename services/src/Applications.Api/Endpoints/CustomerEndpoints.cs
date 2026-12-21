@@ -108,6 +108,9 @@ public static class CustomerEndpoints
             case SubmitOutcome.NotAwaitingSupplement:
                 return TypedResults.Problem(statusCode: StatusCodes.Status409Conflict, title: "No supplement requested",
                     detail: "The application does not wait for a supplement.");
+            case SubmitOutcome.SupplementDeadlinePassed:
+                return TypedResults.Problem(statusCode: StatusCodes.Status409Conflict, title: "Supplement deadline passed",
+                    detail: "The deadline for the supplement has passed.");
         }
 
         var application = (await customers.GetAsync(owner, result.ApplicationId, ct).ConfigureAwait(false))!;

@@ -15,6 +15,9 @@ public enum SubmitOutcome
 
     /// <summary>The customer may supplement only an application that waits for a supplement (CAKA_DOPOLNITEV).</summary>
     NotAwaitingSupplement,
+
+    /// <summary>The deadline of the supplement request has passed; the process closes the application (E_zaprta).</summary>
+    SupplementDeadlinePassed,
 }
 
 public sealed record SubmitResult(SubmitOutcome Outcome, Guid ApplicationId);
@@ -115,19 +118,24 @@ public sealed class ApplicationStore(NpgsqlDataSource dataSource, TimeProvider c
                 return new SubmitResult(SubmitOutcome.NotFound, applicationId);
             }
 
-            // the customer answers a request: only while the process waits, which then continues (V_OBRAVNAVI);
-            // the internal route (test harness) gets the same rule with the process milestones
-            if (owner is not null)
+            // a supplement answers a request: the process continues (V_OBRAVNAVI). The customer may supplement only
+            // while the process waits; the internal route (test harness) also in other statuses until the process
+            // reports its requests (S_dop as a connector, phase 5 of docs/documents/nacrt-storitev.md)
+            if (owner is not null && locked.Status == ApplicationStatus.AwaitingSupplement && locked.Deadline <= clock.GetUtcNow())
             {
-                if (locked.Status != ApplicationStatus.AwaitingSupplement)
-                {
-                    return new SubmitResult(SubmitOutcome.NotAwaitingSupplement, applicationId);
-                }
+                return new SubmitResult(SubmitOutcome.SupplementDeadlinePassed, applicationId);
+            }
 
+            if (locked.Status == ApplicationStatus.AwaitingSupplement)
+            {
                 await using var resume = new NpgsqlCommand("UPDATE applications SET status = @status WHERE id = @id", connection, tx);
                 resume.Parameters.AddWithValue("id", applicationId);
                 resume.Parameters.AddWithValue("status", ApplicationStatus.InProgress);
                 await resume.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+            }
+            else if (owner is not null)
+            {
+                return new SubmitResult(SubmitOutcome.NotAwaitingSupplement, applicationId);
             }
 
             int round;
@@ -331,15 +339,18 @@ public sealed class ApplicationStore(NpgsqlDataSource dataSource, TimeProvider c
             : null;
     }
 
-    private static async Task<(bool Found, string? Owner, string? Status)> LockAsync(NpgsqlConnection connection, NpgsqlTransaction tx,
-        Guid applicationId, CancellationToken ct)
+    private static async Task<(bool Found, string? Owner, string? Status, DateTimeOffset? Deadline)> LockAsync(NpgsqlConnection connection,
+        NpgsqlTransaction tx, Guid applicationId, CancellationToken ct)
     {
-        await using var command = new NpgsqlCommand("SELECT owner, status FROM applications WHERE id = @id FOR UPDATE", connection, tx);
+        await using var command = new NpgsqlCommand("""
+            SELECT owner, status, (supplement_request ->> 'deadline')::timestamptz FROM applications WHERE id = @id FOR UPDATE
+            """, connection, tx);
         command.Parameters.AddWithValue("id", applicationId);
         await using var reader = await command.ExecuteReaderAsync(ct).ConfigureAwait(false);
         return await reader.ReadAsync(ct).ConfigureAwait(false)
-            ? (true, reader.IsDBNull(0) ? null : reader.GetString(0), reader.GetString(1))
-            : (false, null, null);
+            ? (true, reader.IsDBNull(0) ? null : reader.GetString(0), reader.GetString(1),
+                reader.IsDBNull(2) ? null : reader.GetFieldValue<DateTimeOffset>(2))
+            : (false, null, null, null);
     }
 
     private static async Task<bool> ExistsAsync(NpgsqlConnection connection, Guid applicationId, CancellationToken ct)

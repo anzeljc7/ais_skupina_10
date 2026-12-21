@@ -96,8 +96,8 @@ Vsaka faza: koda, testi xUnit (proti PostgreSQL in Kafki v vsebnikih), pregled k
 
 ### Faza 2: mejniki procesa v Applications
 
-- [ ] Interni endpointi mejnikov, preverjeni prehodi stanj, dogodki, posnetki v odgovoru stranki.
-- [ ] Slovar manjkajočih dokumentov, rok dopolnitve; dopolnitev samo v `CAKA_DOPOLNITEV`.
+- [x] Interni endpointi mejnikov, preverjeni prehodi stanj, dogodki, posnetki v odgovoru stranki.
+- [x] Slovar manjkajočih dokumentov, rok dopolnitve; dopolnitev stranke samo v `CAKA_DOPOLNITEV` (interna pot testnega skripta dobi isto pravilo v fazi 5, ko `S_dop` sporoči zahtevo).
 
 ### Faza 3: Offers
 
@@ -112,6 +112,7 @@ Vsaka faza: koda, testi xUnit (proti PostgreSQL in Kafki v vsebnikih), pregled k
 - [ ] Dispečer outboxa: `application-received`, `supplement-received` (odjemalca `applications` in `offers` v Keycloaku in Camundi).
 - [ ] Konektorji na `S_dop`, `T_ponudba`, `I_ponudba`, `T_polica`, `E_sklenjeno`, `S_zavrni`, `E_zaprta`, `E_potekla`, `E_vodja`; nadomestki samo za agente (testni primer iz `externalReference`).
 - [ ] Offers in Policies v Compose; procesni testi in `camunda/tests/applications.py` brez lastnega objavljanja sporočil.
+- [ ] Interna dopolnitev (testni skript) samo v `CAKA_DOPOLNITEV`, kot pri stranki.
 
 ### Faza 6: Kafka in Notifications
 
