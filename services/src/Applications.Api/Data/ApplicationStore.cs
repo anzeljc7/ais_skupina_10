@@ -12,6 +12,9 @@ public enum SubmitOutcome
     Replayed,
     Conflict,
     NotFound,
+
+    /// <summary>The customer may supplement only an application that waits for a supplement (CAKA_DOPOLNITEV).</summary>
+    NotAwaitingSupplement,
 }
 
 public sealed record SubmitResult(SubmitOutcome Outcome, Guid ApplicationId);
@@ -26,14 +29,18 @@ public sealed class ApplicationStore(NpgsqlDataSource dataSource, TimeProvider c
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
-    public async Task<SubmitResult> SubmitAsync(string idempotencyKey, string? externalReference,
+    /// <summary>
+    /// A new application. The owner is the customer (subject of the token) on the customer route, null on the internal
+    /// one; a replayed key returns the existing application only to the same owner with the same content.
+    /// </summary>
+    public async Task<SubmitResult> SubmitAsync(string idempotencyKey, string? externalReference, Cover? cover, string? owner,
         IReadOnlyList<UploadedDocument> documents, string actor, CancellationToken ct)
     {
-        var fingerprint = Hashing.Submission(documents, externalReference);
+        var fingerprint = Hashing.Submission(documents, externalReference, cover);
         var replay = await FindSubmissionAsync(idempotencyKey, ct).ConfigureAwait(false);
         if (replay is not null)
         {
-            return Replay(replay.Value, fingerprint, applicationId: null);
+            return Replay(replay.Value, fingerprint, applicationId: null, owner);
         }
 
         var applicationId = Guid.CreateVersion7();
@@ -42,21 +49,34 @@ public sealed class ApplicationStore(NpgsqlDataSource dataSource, TimeProvider c
             await using var connection = await dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
             await using var tx = await connection.BeginTransactionAsync(ct).ConfigureAwait(false);
             var now = clock.GetUtcNow();
+            long number;
+            await using (var next = new NpgsqlCommand("SELECT nextval('application_reference_seq')", connection, tx))
+            {
+                number = (long)(await next.ExecuteScalarAsync(ct).ConfigureAwait(false))!;
+            }
+
+            var reference = $"VL-{now.UtcDateTime.Year}-{number.ToString("D4", System.Globalization.CultureInfo.InvariantCulture)}";
             await using (var insert = new NpgsqlCommand("""
-                INSERT INTO applications (id, external_reference, status, created_at) VALUES (@id, @ref, @status, @now)
+                INSERT INTO applications (id, external_reference, status, created_at, owner, reference, insurance_type, deductible)
+                VALUES (@id, @ref, @status, @now, @owner, @reference, @type, @deductible)
                 """, connection, tx))
             {
                 insert.Parameters.AddWithValue("id", applicationId);
                 insert.Parameters.Add(new NpgsqlParameter("ref", NpgsqlDbType.Text) { Value = (object?)externalReference ?? DBNull.Value });
                 insert.Parameters.AddWithValue("status", ApplicationStatus.Submitted);
                 insert.Parameters.AddWithValue("now", now);
+                insert.Parameters.Add(new NpgsqlParameter("owner", NpgsqlDbType.Text) { Value = (object?)owner ?? DBNull.Value });
+                insert.Parameters.AddWithValue("reference", reference);
+                insert.Parameters.Add(new NpgsqlParameter("type", NpgsqlDbType.Text) { Value = (object?)cover?.InsuranceType ?? DBNull.Value });
+                insert.Parameters.Add(new NpgsqlParameter("deductible", NpgsqlDbType.Integer) { Value = (object?)cover?.Deductible ?? DBNull.Value });
                 await insert.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
             }
 
             var documentIds = await InsertSubmissionAsync(connection, tx, applicationId, 0, idempotencyKey, fingerprint, documents, now, ct)
                 .ConfigureAwait(false);
             await AppendEventAsync(connection, tx, applicationId, EventTypes.ApplicationSubmitted, actor,
-                new { round = 0, documentIds, externalReference }, now, ct).ConfigureAwait(false);
+                new { round = 0, documentIds, externalReference, reference, insuranceType = cover?.InsuranceType, deductible = cover?.Deductible },
+                now, ct).ConfigureAwait(false);
             await tx.CommitAsync(ct).ConfigureAwait(false);
             return new SubmitResult(SubmitOutcome.Created, applicationId);
         }
@@ -65,27 +85,49 @@ public sealed class ApplicationStore(NpgsqlDataSource dataSource, TimeProvider c
             // a concurrent request with the same idempotency key won the race
             var winner = await FindSubmissionAsync(idempotencyKey, ct).ConfigureAwait(false) ?? throw new InvalidOperationException(
                 "unique violation without an existing submission", e);
-            return Replay(winner, fingerprint, applicationId: null);
+            return Replay(winner, fingerprint, applicationId: null, owner);
         }
     }
 
+    /// <summary>
+    /// The customer's next round of documents. With an owner (customer route) another customer's application is not
+    /// found; without one (internal route) any application is.
+    /// </summary>
     public async Task<SubmitResult> AddSupplementAsync(Guid applicationId, string idempotencyKey,
-        IReadOnlyList<UploadedDocument> documents, string actor, CancellationToken ct)
+        IReadOnlyList<UploadedDocument> documents, string actor, string? owner, CancellationToken ct)
     {
         var fingerprint = Hashing.Submission(documents, externalReference: null);
         var replay = await FindSubmissionAsync(idempotencyKey, ct).ConfigureAwait(false);
         if (replay is not null)
         {
-            return Replay(replay.Value, fingerprint, applicationId);
+            return replay.Value.Owner == owner || owner is null
+                ? Replay(replay.Value, fingerprint, applicationId, replay.Value.Owner)
+                : new SubmitResult(SubmitOutcome.NotFound, applicationId);
         }
 
         try
         {
             await using var connection = await dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
             await using var tx = await connection.BeginTransactionAsync(ct).ConfigureAwait(false);
-            if (!await LockAsync(connection, tx, applicationId, ct).ConfigureAwait(false))
+            var locked = await LockAsync(connection, tx, applicationId, ct).ConfigureAwait(false);
+            if (!locked.Found || (owner is not null && locked.Owner != owner))
             {
                 return new SubmitResult(SubmitOutcome.NotFound, applicationId);
+            }
+
+            // the customer answers a request: only while the process waits, which then continues (V_OBRAVNAVI);
+            // the internal route (test harness) gets the same rule with the process milestones
+            if (owner is not null)
+            {
+                if (locked.Status != ApplicationStatus.AwaitingSupplement)
+                {
+                    return new SubmitResult(SubmitOutcome.NotAwaitingSupplement, applicationId);
+                }
+
+                await using var resume = new NpgsqlCommand("UPDATE applications SET status = @status WHERE id = @id", connection, tx);
+                resume.Parameters.AddWithValue("id", applicationId);
+                resume.Parameters.AddWithValue("status", ApplicationStatus.InProgress);
+                await resume.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
             }
 
             int round;
@@ -108,7 +150,7 @@ public sealed class ApplicationStore(NpgsqlDataSource dataSource, TimeProvider c
         {
             var winner = await FindSubmissionAsync(idempotencyKey, ct).ConfigureAwait(false) ?? throw new InvalidOperationException(
                 "unique violation without an existing submission", e);
-            return Replay(winner, fingerprint, applicationId);
+            return Replay(winner, fingerprint, applicationId, owner ?? winner.Owner);
         }
     }
 
@@ -158,7 +200,8 @@ public sealed class ApplicationStore(NpgsqlDataSource dataSource, TimeProvider c
         await using var command = new NpgsqlCommand("""
             SELECT a.external_reference, a.status, a.created_at, a.case_file_created_at,
                    (SELECT max(version) FROM records r WHERE r.application_id = a.id AND r.kind = 'extraction'),
-                   (SELECT max(version) FROM records r WHERE r.application_id = a.id AND r.kind = 'vehicle_assessment')
+                   (SELECT max(version) FROM records r WHERE r.application_id = a.id AND r.kind = 'vehicle_assessment'),
+                   a.reference, a.owner, a.insurance_type, a.deductible
             FROM applications a WHERE a.id = @id
             """, connection);
         command.Parameters.AddWithValue("id", applicationId);
@@ -166,7 +209,9 @@ public sealed class ApplicationStore(NpgsqlDataSource dataSource, TimeProvider c
         string status;
         DateTimeOffset createdAt;
         DateTimeOffset? caseFileCreatedAt;
-        int? extractionVersion, assessmentVersion;
+        int? extractionVersion, assessmentVersion, deductible;
+        string reference;
+        string? owner, insuranceType;
         await using (var reader = await command.ExecuteReaderAsync(ct).ConfigureAwait(false))
         {
             if (!await reader.ReadAsync(ct).ConfigureAwait(false))
@@ -180,11 +225,15 @@ public sealed class ApplicationStore(NpgsqlDataSource dataSource, TimeProvider c
             caseFileCreatedAt = reader.IsDBNull(3) ? null : reader.GetFieldValue<DateTimeOffset>(3);
             extractionVersion = reader.IsDBNull(4) ? null : reader.GetInt32(4);
             assessmentVersion = reader.IsDBNull(5) ? null : reader.GetInt32(5);
+            reference = reader.GetString(6);
+            owner = reader.IsDBNull(7) ? null : reader.GetString(7);
+            insuranceType = reader.IsDBNull(8) ? null : reader.GetString(8);
+            deductible = reader.IsDBNull(9) ? null : reader.GetInt32(9);
         }
 
         var documents = await ReadDocumentsAsync(connection, applicationId, kind: null, round: null, ct).ConfigureAwait(false);
-        return new ApplicationResponse(applicationId, externalReference, status, createdAt, caseFileCreatedAt, documents,
-            extractionVersion, assessmentVersion);
+        return new ApplicationResponse(applicationId, reference, externalReference, owner, insuranceType, deductible, status, createdAt,
+            caseFileCreatedAt, documents, extractionVersion, assessmentVersion);
     }
 
     public async Task<IReadOnlyList<ApplicationSummary>> ListAsync(string? externalReference, CancellationToken ct)
@@ -260,33 +309,37 @@ public sealed class ApplicationStore(NpgsqlDataSource dataSource, TimeProvider c
         return items;
     }
 
-    public async Task<bool> CanConnectAsync(CancellationToken ct)
-    {
-        await using var command = dataSource.CreateCommand("SELECT 1");
-        return (int)(await command.ExecuteScalarAsync(ct).ConfigureAwait(false))! == 1;
-    }
-
     // --- helpers -----------------------------------------------------------------------------------------------
 
-    private static SubmitResult Replay((Guid ApplicationId, string Fingerprint) existing, string fingerprint, Guid? applicationId) =>
-        existing.Fingerprint == fingerprint && (applicationId is null || applicationId == existing.ApplicationId)
+    /// <summary>The same key is a replay only with the same content, for the same application and the same owner.</summary>
+    private static SubmitResult Replay((Guid ApplicationId, string Fingerprint, string? Owner) existing, string fingerprint,
+        Guid? applicationId, string? owner) =>
+        existing.Fingerprint == fingerprint && (applicationId is null || applicationId == existing.ApplicationId) && existing.Owner == owner
             ? new SubmitResult(SubmitOutcome.Replayed, existing.ApplicationId)
             : new SubmitResult(SubmitOutcome.Conflict, existing.ApplicationId);
 
-    private async Task<(Guid ApplicationId, string Fingerprint)?> FindSubmissionAsync(string idempotencyKey, CancellationToken ct)
+    private async Task<(Guid ApplicationId, string Fingerprint, string? Owner)?> FindSubmissionAsync(string idempotencyKey, CancellationToken ct)
     {
-        await using var command = dataSource.CreateCommand(
-            "SELECT application_id, request_sha256 FROM submissions WHERE idempotency_key = @key");
+        await using var command = dataSource.CreateCommand("""
+            SELECT s.application_id, s.request_sha256, a.owner FROM submissions s JOIN applications a ON a.id = s.application_id
+            WHERE s.idempotency_key = @key
+            """);
         command.Parameters.AddWithValue("key", idempotencyKey);
         await using var reader = await command.ExecuteReaderAsync(ct).ConfigureAwait(false);
-        return await reader.ReadAsync(ct).ConfigureAwait(false) ? (reader.GetGuid(0), reader.GetString(1)) : null;
+        return await reader.ReadAsync(ct).ConfigureAwait(false)
+            ? (reader.GetGuid(0), reader.GetString(1), reader.IsDBNull(2) ? null : reader.GetString(2))
+            : null;
     }
 
-    private static async Task<bool> LockAsync(NpgsqlConnection connection, NpgsqlTransaction tx, Guid applicationId, CancellationToken ct)
+    private static async Task<(bool Found, string? Owner, string? Status)> LockAsync(NpgsqlConnection connection, NpgsqlTransaction tx,
+        Guid applicationId, CancellationToken ct)
     {
-        await using var command = new NpgsqlCommand("SELECT 1 FROM applications WHERE id = @id FOR UPDATE", connection, tx);
+        await using var command = new NpgsqlCommand("SELECT owner, status FROM applications WHERE id = @id FOR UPDATE", connection, tx);
         command.Parameters.AddWithValue("id", applicationId);
-        return await command.ExecuteScalarAsync(ct).ConfigureAwait(false) is not null;
+        await using var reader = await command.ExecuteReaderAsync(ct).ConfigureAwait(false);
+        return await reader.ReadAsync(ct).ConfigureAwait(false)
+            ? (true, reader.IsDBNull(0) ? null : reader.GetString(0), reader.GetString(1))
+            : (false, null, null);
     }
 
     private static async Task<bool> ExistsAsync(NpgsqlConnection connection, Guid applicationId, CancellationToken ct)

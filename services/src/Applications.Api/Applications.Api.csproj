@@ -7,7 +7,11 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- schema migrations, applied in order at startup (Data/SchemaMigrator.cs); never edit an applied script -->
+    <ProjectReference Include="..\Insurance.Common\Insurance.Common.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- schema migrations, applied in order at startup (Insurance.Common SchemaMigrator); never edit an applied script -->
     <EmbeddedResource Include="Data\Migrations\*.sql" />
   </ItemGroup>
 

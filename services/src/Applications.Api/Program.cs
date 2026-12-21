@@ -1,46 +1,52 @@
-using Applications.Api;
 using Applications.Api.Data;
 using Applications.Api.Domain;
 using Applications.Api.Endpoints;
-using Applications.Api.Infrastructure;
-using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Insurance.Common;
+using Insurance.Common.Auth;
+using Insurance.Common.Data;
+using Insurance.Common.Health;
 using Microsoft.AspNetCore.Http.Features;
-using Npgsql;
 
-if (args.Contains("--health-check"))
+if (HealthProbe.Requested(args))
 {
     return await HealthProbe.RunAsync();
 }
 
 var builder = WebApplication.CreateBuilder(args);
 
-// read lazily, so that configuration set by tests (WebApplicationFactory) applies
-builder.Services.AddSingleton(sp => NpgsqlDataSource.Create(
-    sp.GetRequiredService<IConfiguration>().GetConnectionString("Applications")
-    ?? throw new InvalidOperationException("Connection string 'Applications' is not configured (ConnectionStrings__Applications).")));
+builder.Services.AddServiceDatabase("Applications", ApplicationsSchema.Scripts);
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<ApplicationStore>();
 builder.Services.AddSingleton<RecordStore>();
-builder.Services.AddSingleton<SchemaMigrator>();
-builder.Services.AddHostedService(sp => sp.GetRequiredService<SchemaMigrator>());
+builder.Services.AddSingleton<CustomerStore>();
+
+// the customer's token on /api/v1/me (Keycloak, client customer-portal, audience applications)
+builder.Services.AddCustomerAuthentication(audience: "applications");
 
 builder.Services.Configure<FormOptions>(o => o.MultipartBodyLengthLimit = DocumentSlots.MaxRequestBytes);
 builder.WebHost.ConfigureKestrel(o => o.Limits.MaxRequestBodySize = DocumentSlots.MaxRequestBytes);
 
-builder.Services.AddApiDocs();
+builder.Services.AddApiDocs("Applications API",
+    "Application file (spis vloge): customer submissions and supplements with their documents, the case file opened by the " +
+    "process (step *Ustvari spis vloge*) and the event log of each application.\n\n" +
+    "Routes under `/api/v1/me` are the customer's (portal): they need the customer's access token and show only the " +
+    "customer's own applications. The other routes are for the process, the agents' tools and tests.\n\n" +
+    "Submissions are multipart/form-data with one part per document slot and require an `Idempotency-Key` header: " +
+    "the same key with the same content returns the existing application.");
 builder.Services.AddProblemDetails();
-builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database");
 
 var app = builder.Build();
 
 app.UseExceptionHandler();
 app.UseStatusCodePages();
+app.UseAuthentication();
+app.UseAuthorization();
 
-app.MapApiDocs();
-app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false });
-app.MapHealthChecks("/health/ready");
+app.MapApiDocs("Applications API");
+app.MapHealthEndpoints();
 app.MapApplicationEndpoints();
 app.MapRecordEndpoints();
+app.MapCustomerEndpoints();
 
 await app.RunAsync();
 return 0;

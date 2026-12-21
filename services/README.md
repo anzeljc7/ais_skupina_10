@@ -6,7 +6,9 @@ Storitve iz dokumenta [»Konkretizacija problema, ciljev in tehničnih zahtev«]
 | --- | --- | --- | --- |
 | `Registries.Api` | simulirani registri (register vozil, evidenca škodnega dogajanja, katalog vrednosti) in **korak 4: preverba podatkov** | JSON v `src/Registries.Api/Data/`, samo branje, brez baze | 8081 |
 | `Premium.Api` | **korak 8: izračun premije** po tarifi `tarifa-v1` | brez stanja, brez baze | 8082 |
-| `Applications.Api` | **korak 1: spis vloge**: oddaje in dopolnitve stranke z dokumenti, spis, izluščeni podatki, dnevnik dogodkov | PostgreSQL (baza `applications`), dokumenti v `bytea` | 8083 |
+| `Applications.Api` | **korak 1: spis vloge**: oddaje in dopolnitve stranke z dokumenti, spis, izluščeni podatki, dnevnik dogodkov; vloge stranke, kot jih vidi v portalu (`/api/v1/me`) | PostgreSQL (baza `applications`), dokumenti v `bytea` | 8083 |
+
+Skupno kodo storitev z bazo in žetonom stranke ima knjižnica `src/Insurance.Common` (migracije sheme, zdravje, dokumentacija API, preverjanje žetona); testi si delijo `tests/Insurance.TestSupport` (testni žetoni stranke).
 
 Imena v kodi, poti API in polja JSON so v angleščini. Vrednosti šifrantov (`dobro`, `odlicno`, `slabse`, `tarifa-v1`) ostanejo slovenske, kot v modelu procesa in tabelah DMN.
 
@@ -71,7 +73,19 @@ Odziv: `{ "mtpl": "225.50", "casco": "632.40", "total": "857.90", "breakdown": {
 
 ### Applications (`http://localhost:8083`)
 
-Spis vloge. Stranka (zdaj testni harness, pozneje vmesnik Angular) najprej odda dokumente, proces pa v koraku »Ustvari spis vloge« odpre spis.
+Spis vloge. Stranka odda dokumente v portalu (poti `/api/v1/me`, z žetonom) ali testni harness na interni poti; proces nato v koraku »Ustvari spis vloge« odpre spis.
+
+**Poti stranke** zahtevajo žeton dostopa iz Keycloaka (realm `ais10`, odjemalec `customer-portal`, občinstvo `applications`, vloga realma `stranka`). Lastnik vloge je subjekt žetona (`sub`); tuja vloga je 404, ne 403. Brez žetona 401, brez vloge `stranka` 403.
+
+| Metoda | Pot | Opis |
+| --- | --- | --- |
+| GET | `/api/v1/me/applications` | vloge stranke `{items:[…]}`, najnovejše najprej |
+| GET | `/api/v1/me/applications/{id}` | vloga, kot jo vidi stranka: `reference` (`VL-2026-0001`), kritje, vozilo, stanje, `progress` (samo v `ODDANA`/`V_OBRAVNAVI`: `spis`, `podatki`, `vozilo`), dokumenti, zgodovina v slovenščini |
+| POST | `/api/v1/me/applications` | oddaja: kot interna, poleg tega `insuranceType` (`AO`, `AO+KASKO`) in `deductible` (0, 1, 2; samo kasko); `prometno_dovoljenje` je obvezno; `externalReference` ni dovoljen |
+| POST | `/api/v1/me/applications/{id}/supplements` | dopolnitev, samo ko vloga čaka nanjo (`CAKA_DOPOLNITEV`, sicer 409); vloga gre nazaj v `V_OBRAVNAVI` |
+| GET | `/api/v1/me/applications/{id}/documents/{documentId}/content` | dokument stranke, kot je bil oddan |
+
+**Interne poti** (proces, orodja agentov, testi) so brez žetona in vezane na `127.0.0.1`:
 
 | Metoda | Pot | Opis |
 | --- | --- | --- |
@@ -88,10 +102,10 @@ Spis vloge. Stranka (zdaj testni harness, pozneje vmesnik Angular) najprej odda 
 
 Reže (imena delov): `vloga`, `prometno_dovoljenje`, `potrdilo_o_skodnem_dogajanju`, `foto_spredaj`, `foto_zadaj`, `foto_levo`, `foto_desno`, `foto_stevec`, `sporocilo`, `priloga`. `vloga` in `sporocilo` sta lahko tudi navadno besedilo. Dovoljeni tipi: PDF, JPEG, PNG, besedilo; največ 10 MB na datoteko in 50 MB na oddajo.
 
-- **Idempotentnost:** isti `Idempotency-Key` z enako vsebino vrne obstoječo vlogo (200, brez novega dogodka; vloga V32), z drugačno vsebino 409.
+- **Idempotentnost:** isti `Idempotency-Key` z enako vsebino vrne obstoječo vlogo (200, brez novega dogodka; vloga V32), z drugačno vsebino ali od druge stranke 409.
 - **Zapisi agentov** (izluščeni podatki, ocena vozila) se samo dodajajo, z različicami. Zapis z enako vsebino kot trenutna različica je brez učinka (`changed: false`, brez dogodka), zato ponovljen klic orodja ne ustvari dvojnika. Izluščeni podatki imajo obliko spremenljivke procesa `application` (`applicationDate`, `customer`, `vehicle`, `insurance`, `certificate`) ter `missing` in `confidence`; vrednost `null` pomeni »manjka«. Stanje vozila je `odlicno`, `dobro` ali `slabse`, pogledi `spredaj`, `zadaj`, `levo`, `desno`, `stevec`.
 - **Dnevnik dogodkov:** `ApplicationSubmitted`, `SupplementReceived`, `CaseFileCreated`, `ExtractedDataRecorded`, `VehicleAssessmentRecorded`. Vsaka sprememba in njen dogodek se zapišeta v isti transakciji; tabela `events` je hkrati »outbox« za poznejše pošiljanje v Kafko (`published_at`).
-- **Shema** je v `src/Applications.Api/Data/Migrations/` (navadni skripti SQL), ki se ob zagonu izvedejo po vrsti, vsak enkrat. Uporabljenega skripta ne spreminjaj, dodaj nov `0002_…`.
+- **Shema** je v `src/Applications.Api/Data/Migrations/` (navadni skripti SQL), ki se ob zagonu izvedejo po vrsti, vsak enkrat. Uporabljenega skripta ne spreminjaj, dodaj novega z naslednjo številko. `0002_customer` doda lastnika, številko vloge (obstoječe vloge oštevilči po času oddaje), kritje, vsa stanja in posnetke (dopolnitev, ponudba, polica, zavrnitev).
 - **Klicatelj:** neobvezna glava `X-Actor` (npr. `camunda`, `agent-intake`) se zapiše v dnevnik; pozneje bo prišel iz žetona.
 
 ```bash
@@ -106,7 +120,7 @@ curl -X POST localhost:8083/api/v1/applications -H "Idempotency-Key: demo-1" \
 | Projekt | Kaj preverja |
 | --- | --- |
 | `Premium.Tests` | 25 ročno izračunanih premij, meje lestvic, zaokroževanje, neveljavni vhodi, API (200/400, OpenAPI, zdravje) in **premije vseh 32 ponudb testne zbirke na cent** proti kalkulatorju |
-| `Applications.Tests` | oddaja z dokumenti vloge V04 (vsebina bajt za bajtom, SHA-256), idempotentnost in konflikt ključa, dopolnitve po krogih, odprtje spisa, dnevnik dogodkov, izluščeni podatki in ocena vozila z različicami, validacija (400/404), migracije sheme; proti pravemu PostgreSQL 18.7 v vsebniku |
+| `Applications.Tests` | oddaja z dokumenti vloge V04 (vsebina bajt za bajtom, SHA-256), idempotentnost in konflikt ključa, dopolnitve po krogih, odprtje spisa, dnevnik dogodkov, izluščeni podatki in ocena vozila z različicami, validacija (400/404), migracije sheme in številčenje obstoječih vlog; poti stranke: žeton (401 brez, z napačnim občinstvom, izdajateljem, potečen ali ponarejen; 403 brez vloge `stranka`), lastništvo (tuja vloga 404), kritje, zgodovina, `progress`, vozilo iz izluščenih podatkov, dopolnitev samo na zahtevo; proti pravemu PostgreSQL 18.7 v vsebniku |
 | `Registries.Tests` | ročno izračunane vrednosti in okna škod, vsaka vrsta neskladja posebej, API (200/400/404/503), **35 škodnih dogajanj, 34 preverb in 14 ocen vrednosti** proti kalkulatorju ter enakost kopije podatkov z `test-cases/data` |
 
 Referenčni primeri so v `test-cases/data/service_reference.json`. Izvozi jih kalkulator v Pythonu (`python test-cases/calculator/export_reference.py`), test pytest pa preveri, da je datoteka aktualna. Zahtevki se v testih pošljejo točno tako, kot so izvoženi, zato je preverjena tudi pogodba REST.

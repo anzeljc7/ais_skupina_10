@@ -48,6 +48,9 @@ services:
     environment:
       Logging__Console__FormatterName: json
       ConnectionStrings__Applications: Host=postgres;Port=5432;Database=applications;Username=applications;Password=${APPLICATIONS_DB_PASSWORD:-applications-dev}
+      # customer tokens (/api/v1/me): issuer is the public URL, keys are read inside the network
+      Auth__Issuer: http://localhost:8180/realms/ais10
+      Auth__JwksUrl: http://keycloak:8080/realms/ais10/protocol/openid-connect/certs
     depends_on:
       postgres:
         condition: service_healthy

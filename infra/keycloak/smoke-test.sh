@@ -76,6 +76,22 @@ grep -q 'kc-register-form' <<<"$page"; check "customer-portal: registration page
 auth=$(curl -s -o /dev/null -w '%{http_code}' "$REALM_URL/protocol/openid-connect/auth?client_id=customer-portal&response_type=code&redirect_uri=http%3A%2F%2Fevil.example%2F&scope=openid&code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM&code_challenge_method=S256")
 [ "$auth" = "400" ]; check "customer-portal: unknown redirect URI is rejected" $?
 
+# customer signs in through the browser (authorization code + PKCE; RFC 7636 example verifier and challenge)
+jar=$(mktemp)
+login=$(curl -s -c "$jar" -b "$jar" "$REALM_URL/protocol/openid-connect/auth?client_id=customer-portal&response_type=code&redirect_uri=http%3A%2F%2Flocalhost%3A4200%2F&scope=openid&state=smoke&code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM&code_challenge_method=S256" \
+  | sed -nE 's/.*id="kc-form-login"[^>]*action="([^"]+)".*/\1/p; s/.*action="([^"]+)"[^>]*id="kc-form-login".*/\1/p' | head -n 1 | sed 's/&amp;/\&/g')
+code=$(curl -s -c "$jar" -b "$jar" -o /dev/null -w '%{redirect_url}' -X POST "$login" -d username=stranka1 --data-urlencode "password=$PASSWORD" \
+  | sed -nE 's/.*[?&]code=([^&]+).*/\1/p')
+rm -f "$jar"
+response=$(token_response customer-portal -d grant_type=authorization_code -d "code=$code" -d redirect_uri=http://localhost:4200/ \
+  -d code_verifier=dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk)
+payload=$(jwt_payload "$(sed -nE 's/.*"access_token":"([^"]+)".*/\1/p' <<<"$response")" 2>/dev/null || true)
+grep -qE '"realm_access":\{"roles":\[[^]]*"stranka"' <<<"$payload" && grep -q '"preferred_username":"stranka1"' <<<"$payload"
+check "customer-portal: stranka1 signs in with PKCE and gets the realm role stranka" $?
+audience=$(sed -nE 's/.*"aud":(\[[^]]*\]|"[^"]*").*/\1/p' <<<"$payload" | tr -d '[]')
+[ "$(sorted "$audience")" = "$(sorted "applications notifications offers policies")" ]
+check "customer-portal: token audience is exactly: applications, offers, policies, notifications" $?
+
 for client in connectors camunda-automation; do
   secret_var=$(echo "${client}_CLIENT_SECRET" | tr 'a-z-' 'A-Z_')
   default_secret=$([ "$client" = connectors ] && echo connectors-dev-secret || echo automation-dev-secret)

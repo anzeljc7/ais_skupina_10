@@ -10,11 +10,26 @@ internal static partial class SubmissionReader
     public const string IdempotencyHeader = "Idempotency-Key";
     public const string ActorHeader = "X-Actor";
 
-    public sealed record Submission(string IdempotencyKey, string? ExternalReference, IReadOnlyList<UploadedDocument> Documents);
+    public sealed record Submission(string IdempotencyKey, string? ExternalReference, Cover? Cover, IReadOnlyList<UploadedDocument> Documents);
+
+    /// <summary>
+    /// Internal: a submission on the internal route, with an optional external reference (test case id).
+    /// Customer: a submission from the portal; the cover (insuranceType, deductible) and the registration document are required.
+    /// Supplement: documents for the next round.
+    /// </summary>
+    public enum Kind
+    {
+        Internal,
+        Customer,
+        Supplement,
+    }
+
+    private const string InsuranceTypeField = "insuranceType";
+    private const string DeductibleField = "deductible";
 
     /// <summary>Returns the submission, or validation errors, or TooLarge when the body exceeds the limits.</summary>
     public static async Task<(Submission? Submission, Dictionary<string, string[]> Errors, bool TooLarge)> ReadAsync(
-        HttpRequest request, bool allowExternalReference, CancellationToken ct)
+        HttpRequest request, Kind kind, CancellationToken ct)
     {
         var errors = new Dictionary<string, string[]>();
         var key = request.Headers[IdempotencyHeader].ToString();
@@ -41,9 +56,15 @@ internal static partial class SubmissionReader
 
         var documents = new List<UploadedDocument>();
         string? externalReference = null;
+        var cover = kind == Kind.Customer ? ReadCover(form, errors) : null;
         foreach (var field in form)
         {
-            if (field.Key == "externalReference" && allowExternalReference)
+            if (kind == Kind.Customer && field.Key is InsuranceTypeField or DeductibleField)
+            {
+                continue;
+            }
+
+            if (field.Key == "externalReference" && kind == Kind.Internal)
             {
                 externalReference = field.Value.ToString().Trim();
                 if (externalReference.Length is 0 or > 100)
@@ -107,7 +128,38 @@ internal static partial class SubmissionReader
             errors["body"] = ["at least one document is required"];
         }
 
-        return errors.Count > 0 ? (null, errors, false) : (new Submission(key, externalReference, documents), errors, false);
+        if (kind == Kind.Customer && documents.All(d => d.Slot != "prometno_dovoljenje") && !errors.ContainsKey("prometno_dovoljenje"))
+        {
+            errors["prometno_dovoljenje"] = ["the registration document is required"];
+        }
+
+        return errors.Count > 0 ? (null, errors, false) : (new Submission(key, externalReference, cover, documents), errors, false);
+    }
+
+    /// <summary>insuranceType AO or AO+KASKO; deductible 0, 1 or 2 for casco (ignored for AO, where it does not apply).</summary>
+    private static Cover? ReadCover(IFormCollection form, Dictionary<string, string[]> errors)
+    {
+        var type = form[InsuranceTypeField].ToString().Trim();
+        if (type is not (Cover.Mtpl or Cover.MtplAndCasco))
+        {
+            errors[InsuranceTypeField] = [$"is required: {Cover.Mtpl} or {Cover.MtplAndCasco}"];
+            return null;
+        }
+
+        if (type == Cover.Mtpl)
+        {
+            return new Cover(type, null);
+        }
+
+        var deductible = form[DeductibleField].ToString().Trim();
+        if (!int.TryParse(deductible, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var percent)
+            || !Cover.Deductibles.Contains(percent))
+        {
+            errors[DeductibleField] = ["is required for casco: 0, 1 or 2 (%)"];
+            return null;
+        }
+
+        return new Cover(type, percent);
     }
 
     /// <summary>The caller (stranka, camunda, agent-intake, ...); "anonymous" if not given. Later it comes from the token.</summary>

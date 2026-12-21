@@ -90,9 +90,9 @@ Vsaka faza: koda, testi xUnit (proti PostgreSQL in Kafki v vsebnikih), pregled k
 
 ### Faza 1: Applications za stranko
 
-- [ ] Knjižnica `Insurance.Common`; Applications jo uporablja (migracije, zdravje).
-- [ ] Žeton stranke (JwtBearer) in občinstva v realmu (`customer-portal` dobi `applications`, `offers`, `policies`, `notifications`).
-- [ ] Migracija `0002`, poti `/me/...`, odgovor `Application` (stanje, zgodovina, `progress`, vozilo).
+- [x] Knjižnica `Insurance.Common`; Applications jo uporablja (migracije, zdravje).
+- [x] Žeton stranke (JwtBearer) in občinstva v realmu (`customer-portal` dobi `applications`, `offers`, `policies`, `notifications`).
+- [x] Migracija `0002`, poti `/me/...`, odgovor `Application` (stanje, zgodovina, `progress`, vozilo).
 
 ### Faza 2: mejniki procesa v Applications
 

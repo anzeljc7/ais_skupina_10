@@ -1,7 +1,9 @@
 using System.Net.Http.Headers;
 using Applications.Tests;
+using Insurance.TestSupport;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Testcontainers.PostgreSql;
 
 [assembly: AssemblyFixture(typeof(PostgresFixture))]
@@ -20,11 +22,26 @@ public sealed class PostgresFixture : IAsyncLifetime
     public async ValueTask DisposeAsync() => await _container.DisposeAsync();
 }
 
-/// <summary>The service against the test database; migrations run when the host starts.</summary>
+/// <summary>
+/// The service against the test database; migrations run when the host starts. Customer tokens are validated with the
+/// test key (TestTokens) instead of Keycloak's.
+/// </summary>
 public sealed class ApplicationsApiFactory(PostgresFixture database) : WebApplicationFactory<Program>
 {
-    protected override void ConfigureWebHost(IWebHostBuilder builder) =>
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
         builder.UseSetting("ConnectionStrings:Applications", database.ConnectionString);
+        builder.UseSetting("Auth:Issuer", TestTokens.Issuer);
+        builder.ConfigureTestServices(services => services.UseTestKey());
+    }
+
+    /// <summary>A client that calls as the given customer (audience applications).</summary>
+    public HttpClient CustomerClient(string customer)
+    {
+        var client = CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TestTokens.Customer(customer, "applications"));
+        return client;
+    }
 }
 
 public sealed record TestFile(string Slot, string FileName, string MediaType, byte[] Content);
@@ -49,9 +66,15 @@ public static class TestFiles
 
     public static TestFile Text(string slot, string text) => new(slot, $"{slot}.txt", "text/plain", System.Text.Encoding.UTF8.GetBytes(text));
 
-    public static MultipartFormDataContent Form(IEnumerable<TestFile> files, string? externalReference = null)
+    public static MultipartFormDataContent Form(IEnumerable<TestFile> files, string? externalReference = null,
+        IReadOnlyDictionary<string, string>? fields = null)
     {
         var form = new MultipartFormDataContent();
+        foreach (var (name, value) in fields ?? new Dictionary<string, string>())
+        {
+            form.Add(new StringContent(value), name);
+        }
+
         foreach (var f in files)
         {
             var part = new ByteArrayContent(f.Content);
