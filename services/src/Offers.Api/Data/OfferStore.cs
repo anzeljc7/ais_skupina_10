@@ -68,7 +68,7 @@ public sealed class OfferStore(NpgsqlDataSource dataSource, TimeProvider clock)
         if (await ReadAsync(connection, tx, "application_id = @id", p => p.AddWithValue("id", offer.ApplicationId), ct).ConfigureAwait(false)
             is { } existing)
         {
-            return (existing.Offer, false);
+            return (existing, false);
         }
 
         var now = clock.GetUtcNow();
@@ -114,18 +114,17 @@ public sealed class OfferStore(NpgsqlDataSource dataSource, TimeProvider clock)
 
         var created = (await ReadAsync(connection, tx, "number = @number", p => p.AddWithValue("number", number), ct).ConfigureAwait(false))!;
         await tx.CommitAsync(ct).ConfigureAwait(false);
-        return (created.Value.Offer, true);
+        return (created, true);
     }
 
     public async Task<OfferResponse?> GetAsync(string number, CancellationToken ct)
     {
         await using var connection = await dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
-        var found = await ReadAsync(connection, null, "number = @number", p => p.AddWithValue("number", number), ct).ConfigureAwait(false);
-        return found?.Offer;
+        return await ReadAsync(connection, null, "number = @number", p => p.AddWithValue("number", number), ct).ConfigureAwait(false);
     }
 
-    /// <summary>The offer of the customer's application with the customer's name (for the document), or null.</summary>
-    public async Task<(OfferResponse Offer, string? CustomerName)?> GetForCustomerAsync(string owner, Guid applicationId, CancellationToken ct)
+    /// <summary>The offer of the customer's application, or null.</summary>
+    public async Task<OfferResponse?> GetForCustomerAsync(string owner, Guid applicationId, CancellationToken ct)
     {
         await using var connection = await dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
         return await ReadAsync(connection, null, "application_id = @id AND owner = @owner", p =>
@@ -149,7 +148,7 @@ public sealed class OfferStore(NpgsqlDataSource dataSource, TimeProvider clock)
             p.AddWithValue("id", applicationId);
             p.AddWithValue("owner", owner);
         }, ct).ConfigureAwait(false);
-        if (found is not { Offer: var offer })
+        if (found is not { } offer)
         {
             return (AcceptOutcome.NotFound, null);
         }
@@ -188,7 +187,7 @@ public sealed class OfferStore(NpgsqlDataSource dataSource, TimeProvider clock)
         return (AcceptOutcome.Accepted, offer with { Status = AcceptedStatus, AcceptedAt = now });
     }
 
-    private static async Task<(OfferResponse Offer, string? CustomerName)?> ReadAsync(NpgsqlConnection connection, NpgsqlTransaction? tx,
+    private static async Task<OfferResponse?> ReadAsync(NpgsqlConnection connection, NpgsqlTransaction? tx,
         string where, Action<NpgsqlParameterCollection> parameters, CancellationToken ct)
     {
         await using var command = new NpgsqlCommand($"SELECT {Columns} FROM offers WHERE {where}", connection, tx);
@@ -199,7 +198,7 @@ public sealed class OfferStore(NpgsqlDataSource dataSource, TimeProvider clock)
             return null;
         }
 
-        var offer = new OfferResponse(
+        return new OfferResponse(
             reader.GetString(0), reader.GetGuid(1), Text(reader, 2), reader.GetString(3), reader.GetString(4),
             reader.IsDBNull(5) ? null : reader.GetInt32(5),
             Money(reader.GetDecimal(6)), Money(reader.GetDecimal(7)), Money(reader.GetDecimal(8)),
@@ -207,9 +206,8 @@ public sealed class OfferStore(NpgsqlDataSource dataSource, TimeProvider clock)
             JsonSerializer.Deserialize<List<string>>(reader.GetString(12), Json)!, reader.GetString(13), reader.GetString(14),
             Text(reader, 15) is { } vehicle ? JsonSerializer.Deserialize<VehicleInfo>(vehicle, Json) : null,
             reader.GetBoolean(16), reader.GetFieldValue<DateTimeOffset>(17),
-            reader.IsDBNull(18) ? null : reader.GetFieldValue<DateTimeOffset>(18));
-        var customer = Text(reader, 19) is { } json ? JsonSerializer.Deserialize<CustomerInfo>(json, Json)?.Name : null;
-        return (offer, customer);
+            reader.IsDBNull(18) ? null : reader.GetFieldValue<DateTimeOffset>(18),
+            Text(reader, 19) is { } customer ? JsonSerializer.Deserialize<CustomerInfo>(customer, Json) : null);
     }
 
     private static string? Text(NpgsqlDataReader reader, int ordinal) => reader.IsDBNull(ordinal) ? null : reader.GetString(ordinal);

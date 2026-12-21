@@ -7,6 +7,7 @@ Storitve iz dokumenta [»Konkretizacija problema, ciljev in tehničnih zahtev«]
 | `Registries.Api` | simulirani registri (register vozil, evidenca škodnega dogajanja, katalog vrednosti) in **korak 4: preverba podatkov** | JSON v `src/Registries.Api/Data/`, samo branje, brez baze | 8081 |
 | `Premium.Api` | **korak 8: izračun premije** po tarifi `tarifa-v1` | brez stanja, brez baze | 8082 |
 | `Offers.Api` | **korak »Sestavi in preveri ponudbo«**: ponudba iz zapisa premije in utemeljitve agenta, sprejem stranke, PDF ponudbe | PostgreSQL (baza `offers`) | 8086 |
+| `Policies.Api` | **korak »Izdaj polico«**: polica za sprejeto ponudbo (prebrano iz Offers), PDF police | PostgreSQL (baza `policies`) | 8087 |
 | `Applications.Api` | **korak 1: spis vloge**: oddaje in dopolnitve stranke z dokumenti, spis, izluščeni podatki, dnevnik dogodkov; vloge stranke, kot jih vidi v portalu (`/api/v1/me`) | PostgreSQL (baza `applications`), dokumenti v `bytea` | 8083 |
 
 Skupno kodo storitev z bazo in žetonom stranke ima knjižnica `src/Insurance.Common` (migracije sheme, zdravje, dokumentacija API, preverjanje žetona, sporočila procesu v Camundo); dokumente za stranko (PDF, QuestPDF, licenca Community) `src/Insurance.Documents`; testi si delijo `tests/Insurance.TestSupport` (testni žetoni stranke).
@@ -16,7 +17,7 @@ Imena v kodi, poti API in polja JSON so v angleščini. Vrednosti šifrantov (`d
 ## Zagon
 
 ```bash
-# testi (iz mape services/); Applications.Tests in Offers.Tests zaženejo PostgreSQL v vsebniku (Testcontainers), zato mora teči Docker
+# testi (iz mape services/); Applications.Tests, Offers.Tests in Policies.Tests zaženejo PostgreSQL v vsebniku (Testcontainers), zato mora teči Docker
 dotnet test Insurance.slnx
 
 # vsebniki (iz korena repozitorija)
@@ -146,6 +147,18 @@ Korak procesa »Sestavi in preveri ponudbo« (`T_ponudba`) in sprejem ponudbe. E
 - **Sprejem:** 400 brez sprejetih pogojev, 404 za tujo vlogo, 409 za drugo številko ali potečeno ponudbo, ponovljen sprejem 204 brez novega sporočila. Če Camunda ni dosegljiva, je odgovor 503 in se nič ne spremeni. Sporočilo ima `messageId` `offer-accepted:<številka>`, zato je ponovitev brez učinka.
 - **Camunda:** storitev ima svoj odjemalec v Keycloaku (`Camunda:ClientId`, `Camunda:ClientSecret`; žeton z občinstvom `camunda`).
 
+### Policies (`http://localhost:8087`)
+
+Korak procesa »Izdaj polico« (`T_polica`). Ena polica na vlogo, številka `POL-llll-nnnn`.
+
+| Metoda | Pot | Kdo | Opis |
+| --- | --- | --- | --- |
+| POST | `/api/v1/policies` | proces | `{ applicationId, offerNumber }` → 201: prebere ponudbo iz Offers in izda polico samo za sprejeto ponudbo te vloge (sicer 409; neznana ponudba 422; Offers nedosegljiv 503); ponovni klic vrne obstoječo polico (200), ne da bi spraševal Offers |
+| GET | `/api/v1/policies/{number}` | testi, diagnostika | polica |
+| GET | `/api/v1/me/applications/{id}/policy/document` | stranka | PDF police (`polica-POL-….pdf`) |
+
+Polica velja od 0.00 naslednjega dne do 24.00 istega dne čez eno leto (izdana 21. 12. 2026: od 22. 12. 2026 do 21. 12. 2027). Kritje, premija, zavarovalec in vozilo so prevzeti iz ponudbe. Odgovor (`number`, `validFrom`, `validTo`, `fileName`) je hkrati posnetek za mejnik `policy` v Applications.
+
 ## Testi
 
 | Projekt | Kaj preverja |
@@ -153,6 +166,7 @@ Korak procesa »Sestavi in preveri ponudbo« (`T_ponudba`) in sprejem ponudbe. E
 | `Premium.Tests` | 25 ročno izračunanih premij, meje lestvic, zaokroževanje, neveljavni vhodi, API (200/400, OpenAPI, zdravje) in **premije vseh 32 ponudb testne zbirke na cent** proti kalkulatorju |
 | `Applications.Tests` | oddaja z dokumenti vloge V04 (vsebina bajt za bajtom, SHA-256), idempotentnost in konflikt ključa, dopolnitve po krogih, odprtje spisa, dnevnik dogodkov, izluščeni podatki in ocena vozila z različicami, validacija (400/404), migracije sheme in številčenje obstoječih vlog; poti stranke: žeton (401 brez, z napačnim občinstvom, izdajateljem, potečen ali ponarejen; 403 brez vloge `stranka`), lastništvo (tuja vloga 404), kritje, zgodovina, `progress`, vozilo iz izluščenih podatkov, dopolnitev samo na zahtevo; mejniki procesa (cela pot do police, nedovoljeni prehodi 409, ponovitve brez učinka, validacija, slovar manjkajočih dokumentov); proti pravemu PostgreSQL 18.7 v vsebniku |
 | `Offers.Tests` | sestava ponudbe iz premije V04 (zneski, `considered`, veljavnost), ponovni klic, predloga ob tujem znesku, samo AO, 422 in 400, sprejem (sporočilo procesu enkrat, Applications, pogoji, tuja vloga, druga številka, potečena ponudba, Camunda nedosegljiva), PDF s slovenskimi znaki (PdfPig), zneski v besedilu, odjemalec Camunde (žeton v predpomnilniku, 409 kot uspeh); proti pravemu PostgreSQL |
+| `Policies.Tests` | izdaja za sprejeto ponudbo (številka, obdobje, prevzeto kritje), ponovni klic brez Offers, 409 za nesprejeto ali tujo ponudbo in drugo ponudbo iste vloge, 422 in 503, 400, PDF stranke (PdfPig) in 404/401 za druge, obdobje čez prestopno leto, odjemalec Offers; proti pravemu PostgreSQL |
 | `Registries.Tests` | ročno izračunane vrednosti in okna škod, vsaka vrsta neskladja posebej, API (200/400/404/503), **35 škodnih dogajanj, 34 preverb in 14 ocen vrednosti** proti kalkulatorju ter enakost kopije podatkov z `test-cases/data` |
 
 Referenčni primeri so v `test-cases/data/service_reference.json`. Izvozi jih kalkulator v Pythonu (`python test-cases/calculator/export_reference.py`), test pytest pa preveri, da je datoteka aktualna. Zahtevki se v testih pošljejo točno tako, kot so izvoženi, zato je preverjena tudi pogodba REST.

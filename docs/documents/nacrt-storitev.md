@@ -105,7 +105,7 @@ Vsaka faza: koda, testi xUnit (proti PostgreSQL in Kafki v vsebnikih), pregled k
 
 ### Faza 4: Policies
 
-- [ ] Izdaja police iz sprejete ponudbe, PDF; baza `policies`.
+- [x] Izdaja police iz sprejete ponudbe, PDF; baza `policies`.
 
 ### Faza 5: proces
 

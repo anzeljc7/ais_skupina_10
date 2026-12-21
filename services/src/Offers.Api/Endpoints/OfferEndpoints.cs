@@ -114,12 +114,12 @@ public static partial class OfferEndpoints
     internal static async Task<Results<FileContentHttpResult, ProblemHttpResult>> Document(Guid id, HttpContext http, OfferStore store,
         CancellationToken ct)
     {
-        if (await store.GetForCustomerAsync(http.User.CustomerId(), id, ct).ConfigureAwait(false) is not { } found)
+        if (await store.GetForCustomerAsync(http.User.CustomerId(), id, ct).ConfigureAwait(false) is not { } offer)
         {
             return NotFound(id);
         }
 
-        return TypedResults.File(OfferDocument.Render(found.Offer, found.CustomerName), "application/pdf", OfferDocument.FileName(found.Offer.Number));
+        return TypedResults.File(OfferDocument.Render(offer), "application/pdf", OfferDocument.FileName(offer.Number));
     }
 
     private static Dictionary<string, string[]> Validate(CreateOfferRequest? request, out OfferComposer.Premium? premium)

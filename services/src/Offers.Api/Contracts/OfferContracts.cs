@@ -41,7 +41,7 @@ public sealed record VehicleInfo(
 
 /// <summary>
 /// The offer: what the customer sees (number to justification), the status in Offers (PONUDBA, SPREJETA), whether the
-/// justification is the agent's or the template's, and the vehicle and owner for the process and Policies.
+/// justification is the agent's or the template's, and the customer, vehicle and owner for the process and Policies.
 /// </summary>
 public sealed record OfferResponse(
     string Number,
@@ -62,7 +62,8 @@ public sealed record OfferResponse(
     VehicleInfo? Vehicle,
     bool Reviewed,
     DateTimeOffset CreatedAt,
-    DateTimeOffset? AcceptedAt);
+    DateTimeOffset? AcceptedAt,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] CustomerInfo? Customer = null);
 
 /// <summary>The customer accepts the offer in the portal; the terms must be accepted.</summary>
 public sealed record AcceptanceRequest(string? OfferNumber, bool? TermsAccepted);

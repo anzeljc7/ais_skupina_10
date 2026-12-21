@@ -9,7 +9,7 @@ University project (AIS, group 10): agent-supported underwriting of motor insura
 - Requirements (process steps and exceptions, DMN flags, components, technologies, evaluation plan): `docs/documents/konkretizacija.md`. It is the specification; check it before designing a component.
 - Process model (executable, process id `underwriting`): `camunda/sklepanje-TO-BE.bpmn`; job types, messages and routing variables in `camunda/README.md`
 - Target architecture: `docs/diagrams/architecture.png`
-- Built so far: `Registries.Api`, `Premium.Api`, `Applications.Api` (application file, documents, records, event log, customer routes `/api/v1/me`, process milestones), `Offers.Api` (offer composed and checked, customer acceptance, PDF), MCP servers `mcp-registries` (`oceni_vrednost`) and `mcp-applications` (5 tools: documents, photos, extraction, vehicle assessment), PostgreSQL, Keycloak, Camunda (process runs end to end: DMN, REST connectors to Applications, Registries and Premium, technician form; agents and Offers/Policies/Notifications are stubs in `camunda/stubs/`), customer portal in Angular (`frontend/portal`: real Keycloak login, data from an in-browser simulator)
+- Built so far: `Registries.Api`, `Premium.Api`, `Applications.Api` (application file, documents, records, event log, customer routes `/api/v1/me`, process milestones), `Offers.Api` (offer composed and checked, customer acceptance, PDF), `Policies.Api` (policy for the accepted offer, PDF), MCP servers `mcp-registries` (`oceni_vrednost`) and `mcp-applications` (5 tools: documents, photos, extraction, vehicle assessment), PostgreSQL, Keycloak, Camunda (process runs end to end: DMN, REST connectors to Applications, Registries and Premium, technician form; agents and Offers/Policies/Notifications are stubs in `camunda/stubs/`), customer portal in Angular (`frontend/portal`: real Keycloak login, data from an in-browser simulator)
 
 ## Rules
 
@@ -81,7 +81,7 @@ npm run build
 **Containers**
 
 ```bash
-docker compose up --build -d --wait   # Registries :8081, Premium :8082, Applications :8083, mcp-registries :8084, mcp-applications :8085, Offers :8086, Keycloak :8180, PostgreSQL :5433, Camunda :8080
+docker compose up --build -d --wait   # Registries :8081, Premium :8082, Applications :8083, mcp-registries :8084, mcp-applications :8085, Offers :8086, Policies :8087, Keycloak :8180, PostgreSQL :5433, Camunda :8080
 bash infra/keycloak/smoke-test.sh     # realm ais10 checks
 python infra/camunda/smoke_test.py    # Camunda: model deployed, application starts one instance
 python -m pytest -q camunda/tests     # DMN vs calculator + development applications end to end (needs the stubs)

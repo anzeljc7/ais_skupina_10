@@ -88,6 +88,29 @@ services:
       - /tmp
     restart: unless-stopped
 
+  # Policies: step "Izdaj polico" for the accepted offer (read from Offers) and the policy PDF
+  policies:
+    build:
+      context: ./services
+      dockerfile: src/Policies.Api/Dockerfile
+    image: ais10/policies:local
+    ports:
+      - "127.0.0.1:8087:8080"
+    environment:
+      Logging__Console__FormatterName: json
+      ConnectionStrings__Policies: Host=postgres;Port=5432;Database=policies;Username=policies;Password=${POLICIES_DB_PASSWORD:-policies-dev}
+      # customer tokens (/api/v1/me): issuer is the public URL, keys are read inside the network
+      Auth__Issuer: http://localhost:8180/realms/ais10
+      Auth__JwksUrl: http://keycloak:8080/realms/ais10/protocol/openid-connect/certs
+      Offers__Url: http://offers:8080
+    depends_on:
+      postgres:
+        condition: service_healthy
+    read_only: true
+    tmpfs:
+      - /tmp
+    restart: unless-stopped
+
   # MCP server for agents over Registries (one tool, oceni_vrednost)
   mcp-registries:
     build:
@@ -142,6 +165,7 @@ services:
       CAMUNDA_DB_PASSWORD: ${CAMUNDA_DB_PASSWORD:-camunda-dev}
       APPLICATIONS_DB_PASSWORD: ${APPLICATIONS_DB_PASSWORD:-applications-dev}
       OFFERS_DB_PASSWORD: ${OFFERS_DB_PASSWORD:-offers-dev}
+      POLICIES_DB_PASSWORD: ${POLICIES_DB_PASSWORD:-policies-dev}
     volumes:
       - postgres-data:/var/lib/postgresql
       - ./infra/postgres/initdb:/docker-entrypoint-initdb.d:ro

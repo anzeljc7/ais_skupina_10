@@ -8,7 +8,8 @@ psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname postgres \
      -v keycloak_password="$KEYCLOAK_DB_PASSWORD" \
      -v camunda_password="$CAMUNDA_DB_PASSWORD" \
      -v applications_password="$APPLICATIONS_DB_PASSWORD" \
-     -v offers_password="$OFFERS_DB_PASSWORD" <<'SQL'
+     -v offers_password="$OFFERS_DB_PASSWORD" \
+     -v policies_password="$POLICIES_DB_PASSWORD" <<'SQL'
 CREATE ROLE keycloak LOGIN PASSWORD :'keycloak_password';
 CREATE DATABASE keycloak OWNER keycloak;
 REVOKE ALL ON DATABASE keycloak FROM PUBLIC;
@@ -27,4 +28,9 @@ REVOKE ALL ON DATABASE applications FROM PUBLIC;
 CREATE ROLE offers LOGIN PASSWORD :'offers_password';
 CREATE DATABASE offers OWNER offers;
 REVOKE ALL ON DATABASE offers FROM PUBLIC;
+
+-- Policies.Api: issued policies; the schema is created by the service
+CREATE ROLE policies LOGIN PASSWORD :'policies_password';
+CREATE DATABASE policies OWNER policies;
+REVOKE ALL ON DATABASE policies FROM PUBLIC;
 SQL

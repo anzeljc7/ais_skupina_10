@@ -3,6 +3,7 @@
     <Project Path="src/Insurance.Common/Insurance.Common.csproj" />
     <Project Path="src/Insurance.Documents/Insurance.Documents.csproj" />
     <Project Path="src/Offers.Api/Offers.Api.csproj" />
+    <Project Path="src/Policies.Api/Policies.Api.csproj" />
     <Project Path="src/Applications.Api/Applications.Api.csproj" />
     <Project Path="src/Premium.Api/Premium.Api.csproj" />
     <Project Path="src/Registries.Api/Registries.Api.csproj" />
@@ -11,6 +12,7 @@
     <Project Path="tests/Applications.Tests/Applications.Tests.csproj" />
     <Project Path="tests/Insurance.TestSupport/Insurance.TestSupport.csproj" />
     <Project Path="tests/Offers.Tests/Offers.Tests.csproj" />
+    <Project Path="tests/Policies.Tests/Policies.Tests.csproj" />
     <Project Path="tests/Premium.Tests/Premium.Tests.csproj" />
     <Project Path="tests/Registries.Tests/Registries.Tests.csproj" />
   </Folder>

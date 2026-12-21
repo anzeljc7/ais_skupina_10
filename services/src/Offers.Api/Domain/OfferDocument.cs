@@ -9,8 +9,9 @@ public static class OfferDocument
 {
     public static string FileName(string number) => $"ponudba-{number}.pdf";
 
-    public static byte[] Render(OfferResponse offer, string? customerName)
+    public static byte[] Render(OfferResponse offer)
     {
+        var customerName = offer.Customer?.Name;
         var casco = offer.InsuranceType == "AO+KASKO";
         return CustomerDocument.Render($"Ponudba {offer.Number}",
             $"Pripravljena {SlovenianFormat.Date(DateOnly.FromDateTime(offer.CreatedAt.UtcDateTime))} · velja do {SlovenianFormat.Date(offer.ValidUntil)}",
