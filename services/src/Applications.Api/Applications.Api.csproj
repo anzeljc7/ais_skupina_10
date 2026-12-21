@@ -8,6 +8,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Insurance.Common\Insurance.Common.csproj" />
+    <ProjectReference Include="..\Insurance.Events\Insurance.Events.csproj" />
   </ItemGroup>
 
   <ItemGroup>

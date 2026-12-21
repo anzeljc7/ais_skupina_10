@@ -2,6 +2,8 @@
   <Folder Name="/src/">
     <Project Path="src/Insurance.Common/Insurance.Common.csproj" />
     <Project Path="src/Insurance.Documents/Insurance.Documents.csproj" />
+    <Project Path="src/Insurance.Events/Insurance.Events.csproj" />
+    <Project Path="src/Notifications.Api/Notifications.Api.csproj" />
     <Project Path="src/Offers.Api/Offers.Api.csproj" />
     <Project Path="src/Policies.Api/Policies.Api.csproj" />
     <Project Path="src/Applications.Api/Applications.Api.csproj" />
@@ -11,6 +13,7 @@
   <Folder Name="/tests/">
     <Project Path="tests/Applications.Tests/Applications.Tests.csproj" />
     <Project Path="tests/Insurance.TestSupport/Insurance.TestSupport.csproj" />
+    <Project Path="tests/Notifications.Tests/Notifications.Tests.csproj" />
     <Project Path="tests/Offers.Tests/Offers.Tests.csproj" />
     <Project Path="tests/Policies.Tests/Policies.Tests.csproj" />
     <Project Path="tests/Premium.Tests/Premium.Tests.csproj" />

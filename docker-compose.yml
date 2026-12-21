@@ -5,6 +5,10 @@
 # Applications: http://localhost:8083 (OpenAPI: /openapi/v1.json; only on 127.0.0.1, it holds customer documents)
 # mcp-registries: http://localhost:8084/mcp (MCP, Streamable HTTP; needs a token of agent-assessment)
 # mcp-applications: http://localhost:8085/mcp (same; each tool needs its own role)
+# Offers:     http://localhost:8086  (OpenAPI: /openapi/v1.json)
+# Policies:   http://localhost:8087  (OpenAPI: /openapi/v1.json)
+# Notifications: http://localhost:8088 (OpenAPI: /openapi/v1.json; SignalR hub /hubs/customer)
+# Kafka:      localhost:9094         (topic application-events; services use kafka:9092)
 # Keycloak:   http://localhost:8180  (realm ais10, admin console: /admin)
 # PostgreSQL: localhost:5433         (one database and login role per component)
 # Camunda:    http://localhost:8080  (Operate: /operate, Tasklist: /tasklist, REST API: /v2; login via Keycloak)
@@ -57,6 +61,9 @@ services:
       Camunda__TokenUrl: http://keycloak:8080/realms/ais10/protocol/openid-connect/token
       Camunda__ClientId: applications
       Camunda__ClientSecret: ${APPLICATIONS_CLIENT_SECRET:-applications-dev-secret}
+      # outbox dispatcher to Kafka: the event log as application events (topic application-events);
+      # it retries until Kafka is up, so no dependency here either
+      Kafka__BootstrapServers: kafka:9092
     depends_on:
       postgres:
         condition: service_healthy
@@ -92,6 +99,67 @@ services:
     read_only: true
     tmpfs:
       - /tmp
+    restart: unless-stopped
+
+  # Notifications: the customer's messages and live events (SignalR) from the application events on Kafka
+  notifications:
+    build:
+      context: ./services
+      dockerfile: src/Notifications.Api/Dockerfile
+    image: ais10/notifications:local
+    ports:
+      - "127.0.0.1:8088:8080"
+    environment:
+      Logging__Console__FormatterName: json
+      ConnectionStrings__Notifications: Host=postgres;Port=5432;Database=notifications;Username=notifications;Password=${NOTIFICATIONS_DB_PASSWORD:-notifications-dev}
+      # customer tokens (/api/v1/me, /hubs/customer): issuer is the public URL, keys are read inside the network
+      Auth__Issuer: http://localhost:8180/realms/ais10
+      Auth__JwksUrl: http://keycloak:8080/realms/ais10/protocol/openid-connect/certs
+      Kafka__BootstrapServers: kafka:9092
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    read_only: true
+    tmpfs:
+      - /tmp
+    restart: unless-stopped
+
+  # Kafka (KRaft, one node): application events from Applications to Notifications. The services create the topic
+  # application-events (3 partitions, key = application id); the broker creates no topics on its own.
+  kafka:
+    image: apache/kafka:4.4.0
+    ports:
+      # for tools on the host (kcat, kafka-console-consumer); containers use kafka:9092
+      - "127.0.0.1:9094:9094"
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+      KAFKA_LISTENERS: INTERNAL://:9092,CONTROLLER://:9093,HOST://:9094
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:9092,HOST://localhost:9094
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT,HOST:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_SHARE_COORDINATOR_STATE_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_SHARE_COORDINATOR_STATE_TOPIC_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_HEAP_OPTS: -Xms256m -Xmx512m
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+    mem_limit: 768m
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 > /dev/null 2>&1"]
+      interval: 10s
+      timeout: 10s
+      start_period: 20s
+      retries: 12
     restart: unless-stopped
 
   # Policies: step "Izdaj polico" for the accepted offer (read from Offers) and the policy PDF
@@ -172,6 +240,7 @@ services:
       APPLICATIONS_DB_PASSWORD: ${APPLICATIONS_DB_PASSWORD:-applications-dev}
       OFFERS_DB_PASSWORD: ${OFFERS_DB_PASSWORD:-offers-dev}
       POLICIES_DB_PASSWORD: ${POLICIES_DB_PASSWORD:-policies-dev}
+      NOTIFICATIONS_DB_PASSWORD: ${NOTIFICATIONS_DB_PASSWORD:-notifications-dev}
     volumes:
       - postgres-data:/var/lib/postgresql
       - ./infra/postgres/initdb:/docker-entrypoint-initdb.d:ro
@@ -320,3 +389,4 @@ services:
 volumes:
   postgres-data:
   camunda-data:
+  kafka-data:

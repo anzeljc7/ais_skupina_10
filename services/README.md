@@ -9,15 +9,22 @@ Storitve iz dokumenta [»Konkretizacija problema, ciljev in tehničnih zahtev«]
 | `Offers.Api` | **korak »Sestavi in preveri ponudbo«**: ponudba iz zapisa premije in utemeljitve agenta, sprejem stranke, PDF ponudbe | PostgreSQL (baza `offers`) | 8086 |
 | `Policies.Api` | **korak »Izdaj polico«**: polica za sprejeto ponudbo (prebrano iz Offers), PDF police | PostgreSQL (baza `policies`) | 8087 |
 | `Applications.Api` | **korak 1: spis vloge**: oddaje in dopolnitve stranke z dokumenti, spis, izluščeni podatki, dnevnik dogodkov; vloge stranke, kot jih vidi v portalu (`/api/v1/me`) | PostgreSQL (baza `applications`), dokumenti v `bytea` | 8083 |
+| `Notifications.Api` | sporočila stranki in dogodki v živo za portal (SignalR) iz dogodkov vloge, ki jih Applications objavi v Kafko | PostgreSQL (baza `notifications`), Kafka | 8088 |
 
-Skupno kodo storitev z bazo in žetonom stranke ima knjižnica `src/Insurance.Common` (migracije sheme, zdravje, dokumentacija API, preverjanje žetona, sporočila procesu v Camundo); dokumente za stranko (PDF, QuestPDF, licenca Community) `src/Insurance.Documents`; testi si delijo `tests/Insurance.TestSupport` (testni žetoni stranke).
+Skupna koda je v knjižnicah (niso storitve, nimajo svojega vsebnika):
+
+- `src/Insurance.Common`: migracije sheme, zdravje, dokumentacija API, preverjanje žetona stranke, sporočila procesu v Camundo, slovensko oblikovanje zneskov in datumov;
+- `src/Insurance.Documents`: dokumenti za stranko v PDF (QuestPDF, licenca Community), skupna postavitev ponudbe in police;
+- `src/Insurance.Events`: dogodek vloge na Kafki (tema `application-events`) in njegov objavljalnik;
+- `tests/Insurance.TestSupport`: testni žetoni stranke, lažni proces in lažni objavljalnik dogodkov.
 
 Imena v kodi, poti API in polja JSON so v angleščini. Vrednosti šifrantov (`dobro`, `odlicno`, `slabse`, `tarifa-v1`) ostanejo slovenske, kot v modelu procesa in tabelah DMN.
 
 ## Zagon
 
 ```bash
-# testi (iz mape services/); Applications.Tests, Offers.Tests in Policies.Tests zaženejo PostgreSQL v vsebniku (Testcontainers), zato mora teči Docker
+# testi (iz mape services/); Applications.Tests, Offers.Tests, Policies.Tests in Notifications.Tests zaženejo PostgreSQL
+# (Notifications.Tests tudi Kafko) v vsebniku (Testcontainers), zato mora teči Docker
 dotnet test Insurance.slnx
 
 # vsebniki (iz korena repozitorija)
@@ -121,8 +128,9 @@ Reže (imena delov): `vloga`, `prometno_dovoljenje`, `potrdilo_o_skodnem_dogajan
 
 - **Idempotentnost:** isti `Idempotency-Key` z enako vsebino vrne obstoječo vlogo (200, brez novega dogodka; vloga V32), z drugačno vsebino ali od druge stranke 409.
 - **Zapisi agentov** (izluščeni podatki, ocena vozila) se samo dodajajo, z različicami. Zapis z enako vsebino kot trenutna različica je brez učinka (`changed: false`, brez dogodka), zato ponovljen klic orodja ne ustvari dvojnika. Izluščeni podatki imajo obliko spremenljivke procesa `application` (`applicationDate`, `customer`, `vehicle`, `insurance`, `certificate`) ter `missing` in `confidence`; vrednost `null` pomeni »manjka«. Stanje vozila je `odlicno`, `dobro` ali `slabse`, pogledi `spredaj`, `zadaj`, `levo`, `desno`, `stevec`.
-- **Dnevnik dogodkov:** `ApplicationSubmitted`, `SupplementReceived`, `CaseFileCreated`, `ExtractedDataRecorded`, `VehicleAssessmentRecorded`, mejniki `SupplementRequested`, `OfferSent`, `OfferAccepted`, `PolicyIssued`, `ApplicationRejected`, `ApplicationClosed`, `OfferExpired`, `ReviewOverdue`. Vsaka sprememba in njen dogodek se zapišeta v isti transakciji; tabela `events` je hkrati »outbox« za poznejše pošiljanje v Kafko (`published_at`) in za proces (`process_published_at`).
+- **Dnevnik dogodkov:** `ApplicationSubmitted`, `SupplementReceived`, `CaseFileCreated`, `ExtractedDataRecorded`, `VehicleAssessmentRecorded`, mejniki `SupplementRequested`, `OfferSent`, `OfferAccepted`, `PolicyIssued`, `ApplicationRejected`, `ApplicationClosed`, `OfferExpired`, `ReviewOverdue`. Vsaka sprememba in njen dogodek se zapišeta v isti transakciji; tabela `events` je hkrati »outbox« za Kafko (`published_at`) in za proces (`process_published_at`). Vsak od obeh dispečerjev teče naenkrat samo enkrat (zaklep PostgreSQL), tudi pri več instancah storitve.
 - **Zagon in nadaljevanje procesa:** dispečer outboxa (`Integration/ProcessDispatcher`) po vrsti dogodkov objavi Camundi `application-received` za vsak `ApplicationSubmitted` (s spremenljivko `applicationId`, brez čakanja: dokler instanca teče, drugi start nima učinka) in `supplement-received` za vsak `SupplementReceived` (`messageId` je id dogodka, sporočilo počaka do 1 ure, če proces na dopolnitev še ne čaka). Dogodek označi šele, ko Camunda sporočilo sprejme; če Camunda ni dosegljiva, poskuša znova vsakih 5 s in ne preskoči nobenega dogodka. Storitev ima svoj odjemalec v Keycloaku (`applications`; `Camunda:ClientId`, `Camunda:ClientSecret`); `Process:Dispatch=false` dispečer izklopi (testi).
+- **Objava v Kafko:** dispečer (`Integration/EventDispatcher`) po vrsti dnevnika objavi vsak dogodek v temo `application-events` (ključ je id vloge) skupaj s tem, kar bralec potrebuje brez klica nazaj: lastnik, številka vloge, stanje in korak obdelave po dogodku, besedilo zgodovine za stranko in vozilo. Dogodek označi (`published_at`) šele, ko ga broker potrdi, zato ga po izpadu lahko objavi še enkrat (bralci ponovitve prepoznajo po id). Brez `Kafka:BootstrapServers` ne objavlja (testi).
 - **Shema** je v `src/Applications.Api/Data/Migrations/` (navadni skripti SQL), ki se ob zagonu izvedejo po vrsti, vsak enkrat. Uporabljenega skripta ne spreminjaj, dodaj novega z naslednjo številko. `0002_customer` doda lastnika, številko vloge (obstoječe vloge oštevilči po času oddaje), kritje, vsa stanja in posnetke (dopolnitev, ponudba, polica, zavrnitev). `0003_process_dispatch` označi obstoječe dogodke kot že poslane procesu (pred dispečerjem je proces zagnal testni skript).
 - **Klicatelj:** neobvezna glava `X-Actor` (npr. `camunda`, `agent-intake`) se zapiše v dnevnik; pozneje bo prišel iz žetona.
 
@@ -161,14 +169,39 @@ Korak procesa »Izdaj polico« (`T_polica`). Ena polica na vlogo, številka `POL
 
 Polica velja od 0.00 naslednjega dne do 24.00 istega dne čez eno leto (izdana 21. 12. 2026: od 22. 12. 2026 do 21. 12. 2027). Kritje, premija, zavarovalec in vozilo so prevzeti iz ponudbe. Odgovor (`number`, `validFrom`, `validTo`, `fileName`) je hkrati posnetek za mejnik `policy` v Applications.
 
+### Notifications (`http://localhost:8088`)
+
+Sporočila stranki in dogodki v živo za portal. Bere temo `application-events` (skupina `notifications`) in vsak dogodek obdela enkrat: sporočilo in oznaka »obdelan« se zapišeta v isti transakciji, ponovljen dogodek iz Kafke nima učinka. Vloge brez lastnika (testne) nimajo komu sporočiti.
+
+| Metoda | Pot | Opis |
+| --- | --- | --- |
+| GET | `/api/v1/me/messages` | sporočila stranke `{items:[…]}`, najnovejša najprej: `id`, `at`, `applicationId`, `kind`, `read`, `subject`, `body` |
+| POST / DELETE | `/api/v1/me/messages/{id}/read` | označi prebrano / neprebrano; 204, idempotentno; tuje ali neznano sporočilo 404 |
+| WebSocket | `/hubs/customer` | hub SignalR: povezava se pridruži skupini `customer:{sub}`, dogodki gredo samo lastniku vloge; brskalnik pošlje žeton v poizvedbi `access_token` (samo na tej poti) |
+
+Žeton stranke ima občinstvo `notifications` (odjemalec `customer-portal`, vloga `stranka`).
+
+| Dogodek vloge | Dogodek SignalR | Sporočilo (`kind`) |
+| --- | --- | --- |
+| `CaseFileCreated`, `ExtractedDataRecorded`, `VehicleAssessmentRecorded` | `ApplicationUpdated` (`progress` `spis`, `podatki`, `vozilo`; vozilo, ko je znano) | – |
+| `SupplementRequested` | `SupplementRequested` | `supplement`: kaj manjka in rok |
+| `OfferSent` | `OfferReady` | `offer`: kritje, letna premija, veljavnost |
+| `PolicyIssued` | `PolicyIssued` | `policy`: obdobje zavarovanja |
+| `ApplicationRejected` | `ApplicationRejected` | `rejection`: razlog |
+| `ApplicationClosed` | `ApplicationClosed` | `closed` |
+| `OfferExpired` | `OfferExpired` | `expired` |
+
+Za vsakim sporočilom pride še `MessageReceived`. Česar je stranka naredila sama (oddaja, dopolnitev, sprejem ponudbe), hub ne vrne: portal to že prikaže iz odgovora REST, ponovljen vnos v zgodovini bi bil podvojen. SignalR dogodkov ne hrani; po ponovni povezavi portal znova prebere vloge in sporočila. Če baza ni dosegljiva, porabnik isti dogodek poskuša znova (vsakih 5 s); neberljiv zapis v temi zapiše v dnevnik in preskoči.
+
 ## Testi
 
 | Projekt | Kaj preverja |
 | --- | --- |
 | `Premium.Tests` | 25 ročno izračunanih premij, meje lestvic, zaokroževanje, neveljavni vhodi, API (200/400, OpenAPI, zdravje) in **premije vseh 32 ponudb testne zbirke na cent** proti kalkulatorju |
-| `Applications.Tests` | oddaja z dokumenti vloge V04 (vsebina bajt za bajtom, SHA-256), idempotentnost in konflikt ključa, dopolnitve po krogih samo na zahtevo, dispečer procesu (start enkrat, dopolnitev za njim, nič označeno ob izpadu Camunde), odprtje spisa, dnevnik dogodkov, izluščeni podatki in ocena vozila z različicami, validacija (400/404), migracije sheme in številčenje obstoječih vlog; poti stranke: žeton (401 brez, z napačnim občinstvom, izdajateljem, potečen ali ponarejen; 403 brez vloge `stranka`), lastništvo (tuja vloga 404), kritje, zgodovina, `progress`, vozilo iz izluščenih podatkov, dopolnitev samo na zahtevo; mejniki procesa (cela pot do police, nedovoljeni prehodi 409, ponovitve brez učinka, validacija, slovar manjkajočih dokumentov); proti pravemu PostgreSQL 18.7 v vsebniku |
+| `Applications.Tests` | oddaja z dokumenti vloge V04 (vsebina bajt za bajtom, SHA-256), idempotentnost in konflikt ključa, dopolnitve po krogih samo na zahtevo, dispečer procesu (start enkrat, dopolnitev za njim, nič označeno ob izpadu Camunde), dispečer v Kafko (vsak dogodek enkrat in po vrsti, stanje, korak, besedilo in vozilo po dogodku, vloga brez lastnika, nič označeno ob izpadu Kafke), odprtje spisa, dnevnik dogodkov, izluščeni podatki in ocena vozila z različicami, validacija (400/404), migracije sheme in številčenje obstoječih vlog; poti stranke: žeton (401 brez, z napačnim občinstvom, izdajateljem, potečen ali ponarejen; 403 brez vloge `stranka`), lastništvo (tuja vloga 404), kritje, zgodovina, `progress`, vozilo iz izluščenih podatkov, dopolnitev samo na zahtevo; mejniki procesa (cela pot do police, nedovoljeni prehodi 409, ponovitve brez učinka, validacija, slovar manjkajočih dokumentov); proti pravemu PostgreSQL 18.7 v vsebniku |
 | `Offers.Tests` | sestava ponudbe iz premije V04 (zneski, `considered`, veljavnost), ponovni klic, predloga ob tujem znesku, samo AO, 422 in 400, sprejem (sporočilo procesu enkrat, Applications, pogoji, tuja vloga, druga številka, potečena ponudba, Camunda nedosegljiva, notranja pot brez lastnika), PDF s slovenskimi znaki (PdfPig), zneski v besedilu, odjemalec Camunde (žeton v predpomnilniku, 409 kot uspeh); proti pravemu PostgreSQL |
 | `Policies.Tests` | izdaja za sprejeto ponudbo (številka, obdobje, prevzeto kritje), ponovni klic brez Offers, 409 za nesprejeto ali tujo ponudbo in drugo ponudbo iste vloge, 422 in 503, 400, PDF stranke (PdfPig) in 404/401 za druge, obdobje čez prestopno leto, odjemalec Offers; proti pravemu PostgreSQL |
+| `Notifications.Tests` | sporočila in dogodki za vsako vrsto dogodka vloge (besedila, kritje, zneski in datumi po slovensko, rok v slovenskem času, vozilo pred izluščenjem), kar stranka naredi sama in vloge brez lastnika brez obvestila, slab zapis ni uganjen; poti sporočil (vrstni red, polja pogodbe, prebrano/neprebrano idempotentno, tuje 404, 401/403, ponovljen dogodek eno sporočilo); hub prek WebSocketa z žetonom v poizvedbi (samo lastniku, ponovitev nič, 401 brez žetona); cela pot objavljalnik → Kafka → porabnik → sporočilo (enkrat, neberljiv zapis preskočen); proti pravemu PostgreSQL in Kafki 4.4 v vsebnikih |
 | `Registries.Tests` | ročno izračunane vrednosti in okna škod, vsaka vrsta neskladja posebej, API (200/400/404/503), **35 škodnih dogajanj, 34 preverb in 14 ocen vrednosti** proti kalkulatorju ter enakost kopije podatkov z `test-cases/data` |
 
 Referenčni primeri so v `test-cases/data/service_reference.json`. Izvozi jih kalkulator v Pythonu (`python test-cases/calculator/export_reference.py`), test pytest pa preveri, da je datoteka aktualna. Zahtevki se v testih pošljejo točno tako, kot so izvoženi, zato je preverjena tudi pogodba REST.

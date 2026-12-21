@@ -3,9 +3,11 @@ FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
 WORKDIR /src
 COPY Directory.Build.props Directory.Packages.props ./
 COPY src/Insurance.Common/Insurance.Common.csproj src/Insurance.Common/
+COPY src/Insurance.Events/Insurance.Events.csproj src/Insurance.Events/
 COPY src/Applications.Api/Applications.Api.csproj src/Applications.Api/
 RUN dotnet restore src/Applications.Api/Applications.Api.csproj
 COPY src/Insurance.Common/ src/Insurance.Common/
+COPY src/Insurance.Events/ src/Insurance.Events/
 COPY src/Applications.Api/ src/Applications.Api/
 RUN dotnet publish src/Applications.Api/Applications.Api.csproj -c Release -o /app --no-restore
 

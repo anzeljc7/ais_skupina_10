@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <ItemGroup>
+    <ProjectReference Include="..\Insurance.Common\Insurance.Common.csproj" />
+    <ProjectReference Include="..\Insurance.Events\Insurance.Events.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- schema migrations, applied in order at startup (Insurance.Common SchemaMigrator); never edit an applied script -->
+    <EmbeddedResource Include="Data\Migrations\*.sql" />
+  </ItemGroup>
+
+</Project>

@@ -7,6 +7,7 @@ Komponente, ki jih ne pišemo sami, ampak jih samo nastavimo. Zaženejo se z `do
 | `postgres/` | PostgreSQL 18, ena instanca, za vsako komponento svoja baza in prijavna vloga | 5433 (samo `127.0.0.1`) |
 | `keycloak/` | Keycloak 26 v optimiziranem (produkcijskem) načinu, realm `ais10`, podatki v PostgreSQL | 8180 |
 | `camunda/` | Camunda 8.10 (Zeebe, Operate, Tasklist v enem vsebniku), Connectors, samodejna namestitev modelov | 8080 |
+| – | Kafka 4.4 (`apache/kafka`, KRaft, en vozel): dogodki vloge iz Applications v Notifications | 9094 (samo `127.0.0.1`) |
 
 ```bash
 docker compose up --build -d --wait
@@ -19,10 +20,23 @@ Gesla in skrivnosti imajo v `docker-compose.yml` razvojne privzete vrednosti. Za
 ## PostgreSQL
 
 - Skripte v `postgres/initdb/` se izvedejo **samo ob prvem zagonu**, ko je volumen `postgres-data` prazen. Po spremembi skripte: `docker compose down -v` (pobriše vse podatke).
-- Baze in vloge: `keycloak`, `camunda` in `applications` (spis vloge, dokumenti, dnevnik dogodkov; geslo `APPLICATIONS_DB_PASSWORD`). Shemo vsaka komponenta ustvari sama.
+- Baze in vloge: `keycloak`, `camunda`, `applications` (spis vloge, dokumenti, dnevnik dogodkov; geslo `APPLICATIONS_DB_PASSWORD`), `offers`, `policies` in `notifications` (sporočila strankam; `NOTIFICATIONS_DB_PASSWORD`). Shemo vsaka komponenta ustvari sama.
 - Nova storitev z bazo dobi svojo vlogo in bazo v `01-create-databases.sh` in geslo v okoljski spremenljivki. Superuporabnika `postgres` storitve ne uporabljajo.
-- Ker se skripte izvedejo samo na praznem volumnu, po dodani bazi (zadnja: `applications`) enkrat poženi `docker compose down -v`. To pobriše tudi stanje Keycloaka in Camunde; oboje se ob naslednjem `up` postavi znova.
+- Ker se skripte izvedejo samo na praznem volumnu, po dodani bazi (zadnja: `notifications`) enkrat poženi `docker compose down -v`. To pobriše tudi stanje Keycloaka in Camunde; oboje se ob naslednjem `up` postavi znova.
 - Port na gostitelju je 5433, ker 5432 pogosto zaseda lokalno nameščen PostgreSQL. Spremeniš ga s `POSTGRES_HOST_PORT`.
+
+## Kafka
+
+- En vozel v načinu KRaft (broker in kontroler hkrati), brez ZooKeeperja. Podatki so v volumnu `kafka-data`.
+- Tema `application-events` (3 particije, ključ je id vloge, zato dogodki ene vloge ostanejo po vrsti). Ustvarita jo storitvi sami (Applications ob prvi objavi, Notifications ob zagonu); broker tem ne ustvarja sam (`KAFKA_AUTO_CREATE_TOPICS_ENABLE=false`).
+- Vsebniki se povežejo na `kafka:9092`, orodja na gostitelju na `localhost:9094`, npr.:
+
+  ```bash
+  docker compose exec kafka /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server localhost:9092 \
+    --topic application-events --from-beginning --property print.key=true
+  ```
+
+- Izguba volumna ne izgubi dogodkov: Applications jih hrani v dnevniku (`events`), Notifications pa sporočila v svoji bazi.
 
 ## Keycloak
 

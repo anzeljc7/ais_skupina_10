@@ -9,7 +9,8 @@ psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname postgres \
      -v camunda_password="$CAMUNDA_DB_PASSWORD" \
      -v applications_password="$APPLICATIONS_DB_PASSWORD" \
      -v offers_password="$OFFERS_DB_PASSWORD" \
-     -v policies_password="$POLICIES_DB_PASSWORD" <<'SQL'
+     -v policies_password="$POLICIES_DB_PASSWORD" \
+     -v notifications_password="$NOTIFICATIONS_DB_PASSWORD" <<'SQL'
 CREATE ROLE keycloak LOGIN PASSWORD :'keycloak_password';
 CREATE DATABASE keycloak OWNER keycloak;
 REVOKE ALL ON DATABASE keycloak FROM PUBLIC;
@@ -33,4 +34,9 @@ REVOKE ALL ON DATABASE offers FROM PUBLIC;
 CREATE ROLE policies LOGIN PASSWORD :'policies_password';
 CREATE DATABASE policies OWNER policies;
 REVOKE ALL ON DATABASE policies FROM PUBLIC;
+
+-- Notifications.Api: the customers' messages and the application events already handled; the schema is created by the service
+CREATE ROLE notifications LOGIN PASSWORD :'notifications_password';
+CREATE DATABASE notifications OWNER notifications;
+REVOKE ALL ON DATABASE notifications FROM PUBLIC;
 SQL

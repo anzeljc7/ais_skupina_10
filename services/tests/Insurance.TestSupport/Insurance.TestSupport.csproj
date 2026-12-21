@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Helpers shared by the test projects (customer tokens signed with a test key, a fake process); not a test project itself. -->
+  <!-- Helpers shared by the test projects (customer tokens signed with a test key, a fake process and a fake event publisher); not a test project itself. -->
   <PropertyGroup>
     <IsPackable>false</IsPackable>
     <IsTestProject>false</IsTestProject>
@@ -16,6 +16,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Insurance.Common\Insurance.Common.csproj" />
+    <ProjectReference Include="..\..\src\Insurance.Events\Insurance.Events.csproj" />
   </ItemGroup>
 
 </Project>

@@ -43,6 +43,21 @@ public static class CustomerView
         _ => null,
     };
 
+    /// <summary>The status an event leaves the application in, or null for events that do not change it.</summary>
+    public static string? StatusAfter(string eventType) => eventType switch
+    {
+        EventTypes.ApplicationSubmitted => ApplicationStatus.Submitted,
+        EventTypes.CaseFileCreated or EventTypes.SupplementReceived => ApplicationStatus.InProgress,
+        EventTypes.SupplementRequested => ApplicationStatus.AwaitingSupplement,
+        EventTypes.OfferSent => ApplicationStatus.Offered,
+        EventTypes.OfferAccepted => ApplicationStatus.Accepted,
+        EventTypes.PolicyIssued => ApplicationStatus.Insured,
+        EventTypes.ApplicationRejected => ApplicationStatus.Rejected,
+        EventTypes.ApplicationClosed => ApplicationStatus.Closed,
+        EventTypes.OfferExpired => ApplicationStatus.Expired,
+        _ => null,
+    };
+
     /// <summary>
     /// The last finished processing step after the given events, or null. Shown only while the application is being
     /// processed; a supplement starts the processing again from the case file.

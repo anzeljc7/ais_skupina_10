@@ -7,6 +7,7 @@ using Insurance.Common.Auth;
 using Insurance.Common.Data;
 using Insurance.Common.Health;
 using Insurance.Common.Process;
+using Insurance.Events;
 using Microsoft.AspNetCore.Http.Features;
 
 if (HealthProbe.Requested(args))
@@ -27,6 +28,12 @@ builder.Services.AddSingleton<MilestoneStore>();
 builder.Services.AddProcessMessages();
 builder.Services.AddSingleton<ProcessDispatcher>();
 builder.Services.AddHostedService(services => services.GetRequiredService<ProcessDispatcher>());
+
+// outbox dispatcher to Kafka: the event log as application events (topic application-events) for Notifications
+builder.Services.AddSingleton<IApplicationEventPublisher>(services =>
+    new KafkaApplicationEventPublisher(services.GetRequiredService<IConfiguration>()[KafkaSetup.BootstrapServersKey] ?? ""));
+builder.Services.AddSingleton<EventDispatcher>();
+builder.Services.AddHostedService(services => services.GetRequiredService<EventDispatcher>());
 
 // the customer's token on /api/v1/me (Keycloak, client customer-portal, audience applications)
 builder.Services.AddCustomerAuthentication(audience: "applications");

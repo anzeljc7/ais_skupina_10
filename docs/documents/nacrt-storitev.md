@@ -116,8 +116,8 @@ Vsaka faza: koda, testi xUnit (proti PostgreSQL in Kafki v vsebnikih), pregled k
 
 ### Faza 6: Kafka in Notifications
 
-- [ ] Kafka v Compose (KRaft, en vozel), dispečer outboxa v Kafko.
-- [ ] Notifications: porabnik, sporočila, REST, hub SignalR.
+- [x] Kafka v Compose (KRaft, en vozel), dispečer outboxa v Kafko (knjižnica `Insurance.Events`).
+- [x] Notifications: porabnik, sporočila, REST, hub SignalR; baza `notifications`.
 
 ### Faza 7: prehod in dokumentacija
 
@@ -125,6 +125,6 @@ Vsaka faza: koda, testi xUnit (proti PostgreSQL in Kafki v vsebnikih), pregled k
 
 ## Za druge ekipe
 
-- **Frontend:** oddaja, dopolnitev in prenos dokumenta so pod `/api/v1/me/applications/...` (`Location` kaže tja); `progress` v `ApplicationUpdated` je lahko izpuščen (izven obdelave) in ne pozna `registri` in `pregled`; `id` sporočila je UUID; vse poti gredo prek prehoda `http://localhost:8090`.
+- **Frontend:** oddaja, dopolnitev in prenos dokumenta so pod `/api/v1/me/applications/...` (`Location` kaže tja); `ApplicationUpdated` pride samo za korake obdelave (`spis`, `podatki`, `vozilo`; `registri` in `pregled` proces ne sporoča), ne pa za oddajo, dopolnitev in sprejem ponudbe, ki jih portal že pozna iz odgovora REST; `id` sporočila je UUID; vse poti gredo prek prehoda `http://localhost:8090`.
 - **Agenti:** vrsto zavarovanja in franšizo stranka zdaj izbere v obrazcu (polji vloge v Applications); agent za sprejem naj ju vzame od tam. Kode v `missing` naj bodo iz slovarja zgoraj.
 - **Vsi:** spremembe realma in nove baze zahtevajo `docker compose down -v`.

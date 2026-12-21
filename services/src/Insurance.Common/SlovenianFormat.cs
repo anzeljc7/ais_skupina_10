@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace Insurance.Documents;
+namespace Insurance.Common;
 
 /// <summary>
 /// Numbers and dates as a Slovenian customer reads them (1.044,90 EUR; 20. 1. 2027). The services run with invariant
@@ -22,6 +22,12 @@ public static class SlovenianFormat
 
     public static string Date(DateOnly date) => $"{date.Day}. {date.Month}. {date.Year}";
 
+    /// <summary>The calendar day of a moment in Slovenia (a deadline at 23.30 UTC is already the next day in Ljubljana).</summary>
+    public static string Date(DateTimeOffset moment) => Date(DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(moment, Slovenia).DateTime));
+
+    /// <summary>Europe/Ljubljana; Windows without ICU knows it only by its Windows id; UTC if neither is installed.</summary>
+    public static readonly TimeZoneInfo Slovenia = Find("Europe/Ljubljana") ?? Find("Central Europe Standard Time") ?? TimeZoneInfo.Utc;
+
     /// <summary>1 leto, 2 leti, 3 leta, 5 let (Slovenian dual and plural).</summary>
     public static string Years(int n) => (n % 100) switch
     {
@@ -30,6 +36,18 @@ public static class SlovenianFormat
         3 or 4 => $"{n} leta",
         _ => $"{n} let",
     };
+
+    private static TimeZoneInfo? Find(string id)
+    {
+        try
+        {
+            return TimeZoneInfo.FindSystemTimeZoneById(id);
+        }
+        catch (Exception e) when (e is TimeZoneNotFoundException or InvalidTimeZoneException)
+        {
+            return null;
+        }
+    }
 
     private static string Swap(string invariant) =>
         string.Create(invariant.Length, invariant, (span, s) =>

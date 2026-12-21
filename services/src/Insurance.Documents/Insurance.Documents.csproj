@@ -1,8 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Customer documents of the insurer (offer, policy) as PDF: one layout, Slovenian formatting. -->
+  <!-- Customer documents of the insurer (offer, policy) as PDF: one layout, Slovenian formatting (Insurance.Common). -->
   <ItemGroup>
     <PackageReference Include="QuestPDF" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Insurance.Common\Insurance.Common.csproj" />
   </ItemGroup>
 
 </Project>

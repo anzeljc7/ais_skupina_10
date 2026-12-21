@@ -1,6 +1,6 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
-using Insurance.Documents;
+using Insurance.Common;
 using Offers.Api.Contracts;
 
 namespace Offers.Api.Domain;

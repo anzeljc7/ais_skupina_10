@@ -1,7 +1,7 @@
 using System.Net;
 using System.Text;
+using Insurance.Common;
 using Insurance.Common.Process;
-using Insurance.Documents;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Offers.Api.Contracts;

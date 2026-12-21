@@ -138,6 +138,30 @@ public sealed class CustomerStore(NpgsqlDataSource dataSource)
         return result;
     }
 
+    /// <summary>The vehicle of each application the customer knows it by (latest extracted data, else the offer), if any.</summary>
+    public static async Task<IReadOnlyDictionary<Guid, VehicleSummary>> VehiclesAsync(NpgsqlConnection connection,
+        NpgsqlTransaction? tx, IReadOnlyCollection<Guid> applicationIds, CancellationToken ct)
+    {
+        var vehicles = new Dictionary<Guid, VehicleSummary>();
+        await using var command = new NpgsqlCommand("""
+            SELECT a.id, a.offer::text,
+                   (SELECT r.data -> 'vehicle' FROM records r
+                    WHERE r.application_id = a.id AND r.kind = 'extraction' ORDER BY r.version DESC LIMIT 1)::text
+            FROM applications a WHERE a.id = ANY(@ids)
+            """, connection, tx);
+        command.Parameters.AddWithValue("ids", applicationIds.ToArray());
+        await using var reader = await command.ExecuteReaderAsync(ct).ConfigureAwait(false);
+        while (await reader.ReadAsync(ct).ConfigureAwait(false))
+        {
+            if ((Vehicle(Text(reader, 2)) ?? Vehicle(VehicleOf(Text(reader, 1)))) is { } vehicle)
+            {
+                vehicles[reader.GetGuid(0)] = vehicle;
+            }
+        }
+
+        return vehicles;
+    }
+
     private static string? Text(NpgsqlDataReader reader, int ordinal) => reader.IsDBNull(ordinal) ? null : reader.GetString(ordinal);
 
     private static T? Parse<T>(string? json) where T : class => json is null ? null : JsonSerializer.Deserialize<T>(json, Json);

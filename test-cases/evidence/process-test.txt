@@ -1,4 +1,11 @@
 # CAMUNDA_URL=http://127.0.0.1:18080 TOKEN_URL=http://127.0.0.1:18180/realms/ais10/protocol/openid-connect/token APPLICATIONS_URL=http://127.0.0.1:18083 OFFERS_URL=http://127.0.0.1:18086 POLICIES_URL=http://127.0.0.1:18087 python -m pytest -v camunda/tests/test_process.py (2026-12-21)
+============================= test session starts =============================
+platform win32 -- Python 3.12.4, pytest-9.0.2, pluggy-1.6.0 -- C:\Python312\python.exe
+cachedir: .pytest_cache
+rootdir: C:\Users\tilen\github\magisterij\ais_skupina_10
+plugins: anyio-4.11.0
+collecting ... collected 18 items
+
 camunda/tests/test_process.py::test_development_application[V01] PASSED  [  5%]
 camunda/tests/test_process.py::test_development_application[V04] PASSED  [ 11%]
 camunda/tests/test_process.py::test_development_application[V09] PASSED  [ 16%]
@@ -17,4 +24,5 @@ camunda/tests/test_process.py::test_underwriter_rejects_invalid_application PASS
 camunda/tests/test_process.py::test_underwriter_requests_supplement PASSED [ 88%]
 camunda/tests/test_process.py::test_manager_is_alerted_after_24_hours_without_a_decision PASSED [ 94%]
 camunda/tests/test_process.py::test_offer_expires_after_30_days PASSED   [100%]
-======================== 18 passed in 96.13s (0:01:36) ========================
+
+======================== 18 passed in 93.64s (0:01:33) ========================

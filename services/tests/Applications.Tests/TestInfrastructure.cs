@@ -1,5 +1,6 @@
 using System.Net.Http.Headers;
 using Applications.Tests;
+using Insurance.Events;
 using Insurance.TestSupport;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -33,6 +34,9 @@ public sealed class ApplicationsApiFactory(PostgresFixture database) : WebApplic
     /// <summary>Messages to the process; the dispatcher does not run on its own in tests (ProcessDispatcherTests call it).</summary>
     public FakeProcess Process { get; } = new();
 
+    /// <summary>Application events for Kafka; without Kafka:BootstrapServers the dispatcher does not run on its own (EventDispatcherTests call it).</summary>
+    public FakeEvents Events { get; } = new();
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseSetting("ConnectionStrings:Applications", database.ConnectionString);
@@ -42,6 +46,7 @@ public sealed class ApplicationsApiFactory(PostgresFixture database) : WebApplic
         {
             services.UseTestKey();
             services.AddSingleton<IProcessMessages>(Process);
+            services.AddSingleton<IApplicationEventPublisher>(Events);
         });
     }
 

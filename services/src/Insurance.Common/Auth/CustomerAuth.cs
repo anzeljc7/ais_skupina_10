@@ -22,9 +22,10 @@ public static class CustomerAuth
 
     /// <summary>
     /// Configuration: Auth:Issuer (the public URL in the tokens) and Auth:JwksUrl (where this service reads the keys;
-    /// in containers http://keycloak:8080/..., because localhost:8180 is the host's port).
+    /// in containers http://keycloak:8080/..., because localhost:8180 is the host's port). A browser cannot set headers
+    /// on a WebSocket, so under hubPath (SignalR) the token may also come in the query parameter access_token.
     /// </summary>
-    public static IServiceCollection AddCustomerAuthentication(this IServiceCollection services, string audience)
+    public static IServiceCollection AddCustomerAuthentication(this IServiceCollection services, string audience, string? hubPath = null)
     {
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
         services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme).Configure<IConfiguration>((options, configuration) =>
@@ -42,6 +43,21 @@ public static class CustomerAuth
                 NameClaimType = "preferred_username",
                 ClockSkew = TimeSpan.FromSeconds(30),
             };
+            if (hubPath is not null)
+            {
+                options.Events = new JwtBearerEvents
+                {
+                    OnMessageReceived = context =>
+                    {
+                        if (context.Request.Path.StartsWithSegments(hubPath) && context.Request.Query["access_token"] is [{ Length: > 0 } token])
+                        {
+                            context.Token = token;
+                        }
+
+                        return Task.CompletedTask;
+                    },
+                };
+            }
         });
         services.AddAuthorizationBuilder().AddPolicy(Policy, policy => policy
             .RequireAuthenticatedUser()

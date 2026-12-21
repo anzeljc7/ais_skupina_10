@@ -17,6 +17,7 @@ public sealed partial class ProcessDispatcher(NpgsqlDataSource dataSource, IProc
     public const string ApplicationReceived = "application-received";
     public const string SupplementReceived = "supplement-received";
     private const int BatchSize = 20;
+    private const long LockKey = 0x50524F43; // "PROC": one process dispatcher at a time
 
     // A start message must not wait: buffered while an instance for the application is active, it would start a second
     // instance once the first ends. A supplement may arrive just before the process waits for it (R_dop), so it waits.
@@ -58,14 +59,18 @@ public sealed partial class ProcessDispatcher(NpgsqlDataSource dataSource, IProc
     public async Task<int> DispatchAsync(CancellationToken ct)
     {
         await using var connection = await dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
-        await using var tx = await connection.BeginTransactionAsync(ct).ConfigureAwait(false);
+        await using var held = await Locks.TryAsync(connection, LockKey, ct).ConfigureAwait(false);
+        if (held is null)
+        {
+            return 0;
+        }
+
         var pending = new List<(long Sequence, Guid Id, Guid ApplicationId, string Type)>();
         await using (var select = new NpgsqlCommand($"""
             SELECT sequence, id, application_id, type FROM events
             WHERE process_published_at IS NULL AND type IN ('{EventTypes.ApplicationSubmitted}', '{EventTypes.SupplementReceived}')
             ORDER BY sequence LIMIT {BatchSize}
-            FOR UPDATE SKIP LOCKED
-            """, connection, tx))
+            """, connection))
         await using (var reader = await select.ExecuteReaderAsync(ct).ConfigureAwait(false))
         {
             while (await reader.ReadAsync(ct).ConfigureAwait(false))
@@ -74,23 +79,16 @@ public sealed partial class ProcessDispatcher(NpgsqlDataSource dataSource, IProc
             }
         }
 
+        // each event is marked as soon as Camunda has it, so a later failure keeps what was passed on
         var published = 0;
-        try
+        foreach (var e in pending)
         {
-            foreach (var e in pending)
-            {
-                await process.PublishAsync(Message(e.Type, e.Id, e.ApplicationId), ct).ConfigureAwait(false);
-                await using var mark = new NpgsqlCommand("UPDATE events SET process_published_at = @now WHERE sequence = @sequence", connection, tx);
-                mark.Parameters.AddWithValue("now", clock.GetUtcNow());
-                mark.Parameters.AddWithValue("sequence", e.Sequence);
-                await mark.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
-                published++;
-            }
-        }
-        finally
-        {
-            // keep what Camunda already has, also when a later message failed
-            await tx.CommitAsync(CancellationToken.None).ConfigureAwait(false);
+            await process.PublishAsync(Message(e.Type, e.Id, e.ApplicationId), ct).ConfigureAwait(false);
+            await using var mark = new NpgsqlCommand("UPDATE events SET process_published_at = @now WHERE sequence = @sequence", connection);
+            mark.Parameters.AddWithValue("now", clock.GetUtcNow());
+            mark.Parameters.AddWithValue("sequence", e.Sequence);
+            await mark.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+            published++;
         }
 
         return published;
