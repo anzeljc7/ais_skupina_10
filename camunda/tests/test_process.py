@@ -4,10 +4,11 @@ Needs the whole stack, including the stub workers (`docker compose up --build -d
 
     python -m pytest -q camunda/tests/test_process.py
 
-For each application the test plays the customer and the underwriter: it submits the application, sends the
-supplements the process asks for, completes the underwriter's task with the decision recorded in the test case and
-accepts the offer. Steps without an implementation are run by the stubs (camunda/stubs). The resulting flags,
-route, outcome and premium are compared with the test case.
+For each application the test plays the customer and the underwriter: it submits the application to Applications
+(which starts the process), uploads the supplements the process asks for, completes the underwriter's task with the
+decision recorded in the test case and accepts the offer through Offers. The agents are stubs (camunda/stubs); the
+services' steps are REST connectors. The resulting flags, route, outcome and premium are compared with the test case,
+and Applications, Offers and Policies must hold what the customer sees: status, event log, offer and policy.
 
 Only development applications are used; the held-out applications are for the final evaluation. Paths that no
 development application takes (rejection, supplement requested by the underwriter) are tested by giving a
@@ -32,6 +33,15 @@ TEST_SET = {c["id"]: c for c in json.loads((ROOT / "test-cases" / "data" / "test
 DEVELOPMENT = [c for c in TEST_SET.values() if c["split"] == "razvojni"]
 END_EVENTS = {"E_sklenjeno": "PONUDBA", "E_zavrnjena": "ZAVRNJENA_NEVELJAVNA", "E_zaprta": "ZAPRTA_NEPOPOLNA",
               "E_potekla": "PONUDBA_POTEKLA"}
+# outcome -> (status in Applications, events after the case file and the supplement rounds)
+APPLICATION_FILE = {
+    "PONUDBA": ("SKLENJENO", ["OfferSent", "OfferAccepted", "PolicyIssued"]),
+    "PONUDBA_BREZ_KASKA": ("SKLENJENO", ["OfferSent", "OfferAccepted", "PolicyIssued"]),
+    "ZAVRNJENA_NEVELJAVNA": ("ZAVRNJENA", ["ApplicationRejected"]),
+    "ZAPRTA_NEPOPOLNA": ("ZAPRTA", ["SupplementRequested", "ApplicationClosed"]),
+    "PONUDBA_POTEKLA": ("POTEKLA", ["OfferSent", "OfferExpired"]),
+    "CAKA_DOPOLNITEV": ("CAKA_DOPOLNITEV", ["SupplementRequested"]),
+}
 SUPPLEMENT_TIMEOUT, DECISION_TIMEOUT, OFFER_VALIDITY = timedelta(days=7), timedelta(hours=24), timedelta(days=30)
 TIMEOUT = 120
 
@@ -94,16 +104,10 @@ class Run:
         self.application_id = application["id"]
         self.documents = len(application["documents"])
 
-    def publish(self, name: str, variables: dict | None = None) -> None:
-        status, body = self.camunda.call("POST", "/v2/messages/publication", {
-            "name": name, "correlationKey": self.application_id, "timeToLive": 60000, "variables": variables or {}})
-        assert status == 200, body
-
     def outcome(self) -> tuple[str, dict]:
-        """Returns (outcome, process variables)."""
+        """Returns (outcome, process variables). Applications starts the process after the submission."""
         if self.application_id is None:
             self.submit()
-        self.publish("application-received", {"applicationId": self.application_id, "testCase": self.case["id"]})
         handled, reviewed, alerted = set(), False, False
         deadline = time.monotonic() + TIMEOUT
         while time.monotonic() < deadline:
@@ -140,19 +144,19 @@ class Run:
                     if self.no_answer:
                         move_clock(self.camunda, SUPPLEMENT_TIMEOUT)
                     else:
-                        # the customer uploads the next supplement folder of the case, if it has one, and answers
+                        # the customer uploads the next supplement folder of the case; Applications continues the process
                         sent = applications.supplement(self.application_id, self.case["id"],
                                                        self.supplement_rounds + 1)
-                        if sent:
-                            self.documents += sent
-                            self.supplement_rounds += 1
-                        self.publish("supplement-received")
+                        assert sent, f"{self.case['id']}: no folder supplement_{self.supplement_rounds + 1}"
+                        self.documents += sent
+                        self.supplement_rounds += 1
                     handled.add(element_key)
                 elif element_id == "G_odziv":  # the offer waits for the customer
                     if self.let_offer_expire:
                         move_clock(self.camunda, OFFER_VALIDITY)
                     else:
-                        self.publish("offer-accepted")
+                        number = variables_of(self.camunda, key)["offer"]["number"]
+                        assert applications.accept_offer(number) == 204, f"acceptance of {number}"
                     handled.add(element_key)
                 elif element_id == "U_pregled":
                     if self.wait_for_decision and not alerted:
@@ -189,16 +193,29 @@ def assert_matches_test_case(case: dict, outcome: str, variables: dict) -> None:
         assert premium["tariff"] == "tarifa-v1"
 
 
-def assert_application_file(run: Run) -> None:
-    """Applications holds the case file the process opened: all uploaded documents and the events in order."""
+def assert_application_file(run: Run, outcome: str) -> list[dict]:
+    """Applications holds what the customer sees: all uploaded documents, the status of the outcome and the event log
+    in order (each milestone of the process once). Returns the events."""
     application = applications.get(f"/api/v1/applications/{run.application_id}")
     events = applications.get(f"/api/v1/applications/{run.application_id}/events")["items"]
-    assert application["status"] == "V_OBRAVNAVI"
+    status, last = APPLICATION_FILE[outcome]
+    assert application["status"] == status
     assert application["externalReference"] == run.case["id"]
     assert len(application["documents"]) == run.documents
-    assert [e["type"] for e in events] == (["ApplicationSubmitted", "CaseFileCreated"]
-                                           + ["SupplementReceived"] * run.supplement_rounds)
-    assert events[1]["actor"] == "camunda"
+    assert [e["type"] for e in events if e["type"] != "ReviewOverdue"] == (
+        ["ApplicationSubmitted", "CaseFileCreated"] + ["SupplementRequested", "SupplementReceived"] * run.supplement_rounds + last)
+    # milestones come from the process; supplements from the customer, the acceptance from Offers
+    assert {e["actor"] for e in events[1:] if e["type"] not in ("SupplementReceived", "OfferAccepted")} == {"camunda"}
+    return events
+
+
+def assert_offer_and_policy(variables: dict) -> None:
+    """Offers holds the accepted offer with the premium of the process; Policies the policy issued for it."""
+    offer = applications.get(f"/api/v1/offers/{variables['offer']['number']}", applications.OFFERS_URL)
+    policy = applications.get(f"/api/v1/policies/{variables['policy']['number']}", applications.POLICIES_URL)
+    assert offer["status"] == "SPREJETA"
+    assert {k: offer[k] for k in ("mtpl", "casco", "total")} == {k: variables["premium"][k] for k in ("mtpl", "casco", "total")}
+    assert (policy["offerNumber"], policy["total"]) == (offer["number"], offer["total"])
 
 
 @pytest.mark.parametrize("case", DEVELOPMENT, ids=[c["id"] for c in DEVELOPMENT])
@@ -207,8 +224,9 @@ def test_development_application(camunda, case):
     run = Run(camunda, case)
     outcome, variables = run.outcome()
     assert_matches_test_case(case, outcome, variables)
-    assert_application_file(run)
+    assert_application_file(run, outcome)
     assert variables["caseFile"]["status"] == "V_OBRAVNAVI"
+    assert_offer_and_policy(variables)
 
 
 def test_duplicate_submission_creates_one_application_and_one_instance(camunda):
@@ -219,17 +237,19 @@ def test_duplicate_submission_creates_one_application_and_one_instance(camunda):
     assert (first_status, second_status) == (201, 200)
     assert first["id"] == second["id"]
 
-    run = Run(camunda, TEST_SET["V01"])
-    run.application_id = first["id"]
-    run.publish("application-received", {"applicationId": run.application_id, "testCase": "V01"})
-    run.publish("application-received", {"applicationId": run.application_id, "testCase": "V01"})
-    time.sleep(5)
-    instances = {v["processInstanceKey"] for v in camunda.search(
-        "variables", {"name": "applicationId", "value": json.dumps(run.application_id)})}
-    events = applications.get(f"/api/v1/applications/{run.application_id}/events")["items"]
-    for key_ in instances:
+    def instances() -> set[str]:
+        return {v["processInstanceKey"] for v in camunda.search(
+            "variables", {"name": "applicationId", "value": json.dumps(first["id"])})}
+
+    deadline = time.monotonic() + 30
+    while not instances() and time.monotonic() < deadline:
+        time.sleep(1)
+    time.sleep(5)  # a second start would show by now
+    started = instances()
+    events = applications.get(f"/api/v1/applications/{first['id']}/events")["items"]
+    for key_ in started:
         camunda.call("POST", f"/v2/process-instances/{key_}/cancellation", {})
-    assert len(instances) == 1
+    assert len(started) == 1
     assert [e["type"] for e in events].count("ApplicationSubmitted") == 1
 
 
@@ -241,6 +261,7 @@ def test_application_closes_when_the_customer_does_not_answer_in_7_days(camunda)
     assert outcome == "ZAPRTA_NEPOPOLNA"
     assert "S_dop" in done and "T_preveri" not in done
     assert variables.get("premium") is None
+    assert_application_file(run, outcome)
 
 
 def test_underwriter_rejects_invalid_application(camunda):
@@ -252,6 +273,7 @@ def test_underwriter_rejects_invalid_application(camunda):
     assert outcome == "ZAVRNJENA_NEVELJAVNA"
     assert "S_zavrni" in done and "T_premija" not in done and "T_polica" not in done
     assert variables.get("premium") is None
+    assert_application_file(run, outcome)
 
 
 def test_underwriter_requests_supplement(camunda):
@@ -264,6 +286,10 @@ def test_underwriter_requests_supplement(camunda):
         assert variables.get("supplementRound") == 1
         assert "S_dop" in completed_elements(camunda, run.instance_key)
         assert variables.get("premium") is None
+        events = assert_application_file(run, outcome)
+        # the customer is told that the underwriter asks, with the underwriter's comment
+        assert events[-1]["payload"]["requestedBy"] == "tehnik"
+        assert "procesni test: dopolnitev" in events[-1]["payload"]["message"]
     finally:
         run.cancel()  # the instance waits for the customer
 
@@ -275,6 +301,8 @@ def test_manager_is_alerted_after_24_hours_without_a_decision(camunda):
     outcome, variables = run.outcome()
     assert "E_vodja" in completed_elements(camunda, run.instance_key)
     assert_matches_test_case(case, outcome, variables)
+    events = assert_application_file(run, outcome)
+    assert [e["type"] for e in events].count("ReviewOverdue") == 1
 
 
 def test_offer_expires_after_30_days(camunda):
@@ -285,3 +313,4 @@ def test_offer_expires_after_30_days(camunda):
     assert outcome == "PONUDBA_POTEKLA"
     assert "T_polica" not in done and "E_sklenjeno" not in done
     assert variables["premium"]["total"] == TEST_SET["V01"]["expected"]["premium"]["total"]
+    assert_application_file(run, outcome)

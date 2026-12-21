@@ -1,39 +1,39 @@
-# python -m pytest -v camunda/tests/test_rules.py (2026-12-13)
-camunda/tests/test_rules.py::test_every_case_with_registry_data_has_an_exported_verification PASSED
-camunda/tests/test_rules.py::test_dmn_matches_calculator[V01] PASSED
-camunda/tests/test_rules.py::test_dmn_matches_calculator[V02] PASSED
-camunda/tests/test_rules.py::test_dmn_matches_calculator[V03] PASSED
-camunda/tests/test_rules.py::test_dmn_matches_calculator[V04] PASSED
-camunda/tests/test_rules.py::test_dmn_matches_calculator[V05] PASSED
-camunda/tests/test_rules.py::test_dmn_matches_calculator[V06] PASSED
-camunda/tests/test_rules.py::test_dmn_matches_calculator[V07] PASSED
-camunda/tests/test_rules.py::test_dmn_matches_calculator[V08] PASSED
-camunda/tests/test_rules.py::test_dmn_matches_calculator[V09] PASSED
-camunda/tests/test_rules.py::test_dmn_matches_calculator[V10] PASSED
-camunda/tests/test_rules.py::test_dmn_matches_calculator[V11] PASSED
-camunda/tests/test_rules.py::test_dmn_matches_calculator[V12] PASSED
-camunda/tests/test_rules.py::test_dmn_matches_calculator[V14] PASSED
-camunda/tests/test_rules.py::test_dmn_matches_calculator[V15] PASSED
-camunda/tests/test_rules.py::test_dmn_matches_calculator[V16] PASSED
-camunda/tests/test_rules.py::test_dmn_matches_calculator[V17] PASSED
-camunda/tests/test_rules.py::test_dmn_matches_calculator[V18] PASSED
-camunda/tests/test_rules.py::test_dmn_matches_calculator[V19] PASSED
-camunda/tests/test_rules.py::test_dmn_matches_calculator[V20] PASSED
-camunda/tests/test_rules.py::test_dmn_matches_calculator[V21] PASSED
-camunda/tests/test_rules.py::test_dmn_matches_calculator[V22] PASSED
-camunda/tests/test_rules.py::test_dmn_matches_calculator[V23] PASSED
-camunda/tests/test_rules.py::test_dmn_matches_calculator[V24] PASSED
-camunda/tests/test_rules.py::test_dmn_matches_calculator[V25] PASSED
-camunda/tests/test_rules.py::test_dmn_matches_calculator[V26] PASSED
-camunda/tests/test_rules.py::test_dmn_matches_calculator[V27] PASSED
-camunda/tests/test_rules.py::test_dmn_matches_calculator[V28] PASSED
-camunda/tests/test_rules.py::test_dmn_matches_calculator[V29] PASSED
-camunda/tests/test_rules.py::test_dmn_matches_calculator[V30] PASSED
-camunda/tests/test_rules.py::test_dmn_matches_calculator[V31] PASSED
-camunda/tests/test_rules.py::test_dmn_matches_calculator[V32] PASSED
-camunda/tests/test_rules.py::test_dmn_matches_calculator[V33] PASSED
-camunda/tests/test_rules.py::test_dmn_matches_calculator[V34] PASSED
-camunda/tests/test_rules.py::test_dmn_matches_calculator[V35] PASSED
-camunda/tests/test_rules.py::test_dmn_matches_calculator[V36] PASSED
-camunda/tests/test_rules.py::test_every_flag_is_covered_by_the_test_set PASSED
-============================= 37 passed in 1.04s ==============================
+# CAMUNDA_URL=http://127.0.0.1:18080 TOKEN_URL=http://127.0.0.1:18180/realms/ais10/protocol/openid-connect/token APPLICATIONS_URL=http://127.0.0.1:18083 OFFERS_URL=http://127.0.0.1:18086 POLICIES_URL=http://127.0.0.1:18087 python -m pytest -v camunda/tests/test_rules.py (2026-12-21)
+camunda/tests/test_rules.py::test_every_case_with_registry_data_has_an_exported_verification PASSED [  2%]
+camunda/tests/test_rules.py::test_dmn_matches_calculator[V01] PASSED     [  5%]
+camunda/tests/test_rules.py::test_dmn_matches_calculator[V02] PASSED     [  8%]
+camunda/tests/test_rules.py::test_dmn_matches_calculator[V03] PASSED     [ 10%]
+camunda/tests/test_rules.py::test_dmn_matches_calculator[V04] PASSED     [ 13%]
+camunda/tests/test_rules.py::test_dmn_matches_calculator[V05] PASSED     [ 16%]
+camunda/tests/test_rules.py::test_dmn_matches_calculator[V06] PASSED     [ 18%]
+camunda/tests/test_rules.py::test_dmn_matches_calculator[V07] PASSED     [ 21%]
+camunda/tests/test_rules.py::test_dmn_matches_calculator[V08] PASSED     [ 24%]
+camunda/tests/test_rules.py::test_dmn_matches_calculator[V09] PASSED     [ 27%]
+camunda/tests/test_rules.py::test_dmn_matches_calculator[V10] PASSED     [ 29%]
+camunda/tests/test_rules.py::test_dmn_matches_calculator[V11] PASSED     [ 32%]
+camunda/tests/test_rules.py::test_dmn_matches_calculator[V12] PASSED     [ 35%]
+camunda/tests/test_rules.py::test_dmn_matches_calculator[V14] PASSED     [ 37%]
+camunda/tests/test_rules.py::test_dmn_matches_calculator[V15] PASSED     [ 40%]
+camunda/tests/test_rules.py::test_dmn_matches_calculator[V16] PASSED     [ 43%]
+camunda/tests/test_rules.py::test_dmn_matches_calculator[V17] PASSED     [ 45%]
+camunda/tests/test_rules.py::test_dmn_matches_calculator[V18] PASSED     [ 48%]
+camunda/tests/test_rules.py::test_dmn_matches_calculator[V19] PASSED     [ 51%]
+camunda/tests/test_rules.py::test_dmn_matches_calculator[V20] PASSED     [ 54%]
+camunda/tests/test_rules.py::test_dmn_matches_calculator[V21] PASSED     [ 56%]
+camunda/tests/test_rules.py::test_dmn_matches_calculator[V22] PASSED     [ 59%]
+camunda/tests/test_rules.py::test_dmn_matches_calculator[V23] PASSED     [ 62%]
+camunda/tests/test_rules.py::test_dmn_matches_calculator[V24] PASSED     [ 64%]
+camunda/tests/test_rules.py::test_dmn_matches_calculator[V25] PASSED     [ 67%]
+camunda/tests/test_rules.py::test_dmn_matches_calculator[V26] PASSED     [ 70%]
+camunda/tests/test_rules.py::test_dmn_matches_calculator[V27] PASSED     [ 72%]
+camunda/tests/test_rules.py::test_dmn_matches_calculator[V28] PASSED     [ 75%]
+camunda/tests/test_rules.py::test_dmn_matches_calculator[V29] PASSED     [ 78%]
+camunda/tests/test_rules.py::test_dmn_matches_calculator[V30] PASSED     [ 81%]
+camunda/tests/test_rules.py::test_dmn_matches_calculator[V31] PASSED     [ 83%]
+camunda/tests/test_rules.py::test_dmn_matches_calculator[V32] PASSED     [ 86%]
+camunda/tests/test_rules.py::test_dmn_matches_calculator[V33] PASSED     [ 89%]
+camunda/tests/test_rules.py::test_dmn_matches_calculator[V34] PASSED     [ 91%]
+camunda/tests/test_rules.py::test_dmn_matches_calculator[V35] PASSED     [ 94%]
+camunda/tests/test_rules.py::test_dmn_matches_calculator[V36] PASSED     [ 97%]
+camunda/tests/test_rules.py::test_every_flag_is_covered_by_the_test_set PASSED [100%]
+============================= 37 passed in 1.46s ==============================

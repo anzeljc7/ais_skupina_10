@@ -138,15 +138,19 @@ public sealed class OfferStore(NpgsqlDataSource dataSource, TimeProvider clock)
     /// The customer accepts the offer of the application. The row stays locked while <paramref name="publish"/> tells the
     /// process; if that fails, nothing changes and the exception propagates.
     /// </summary>
-    public async Task<(AcceptOutcome Outcome, OfferResponse? Offer)> AcceptAsync(string owner, Guid applicationId, string offerNumber,
+    public async Task<(AcceptOutcome Outcome, OfferResponse? Offer)> AcceptAsync(string? owner, Guid applicationId, string offerNumber,
         Func<OfferResponse, CancellationToken, Task> publish, CancellationToken ct)
     {
         await using var connection = await dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
         await using var tx = await connection.BeginTransactionAsync(ct).ConfigureAwait(false);
-        var found = await ReadAsync(connection, tx, "application_id = @id AND owner = @owner FOR UPDATE", p =>
+        // owner null: the internal route, which does not check the owner
+        var found = await ReadAsync(connection, tx, owner is null ? "application_id = @id FOR UPDATE" : "application_id = @id AND owner = @owner FOR UPDATE", p =>
         {
             p.AddWithValue("id", applicationId);
-            p.AddWithValue("owner", owner);
+            if (owner is not null)
+            {
+                p.AddWithValue("owner", owner);
+            }
         }, ct).ConfigureAwait(false);
         if (found is not { } offer)
         {

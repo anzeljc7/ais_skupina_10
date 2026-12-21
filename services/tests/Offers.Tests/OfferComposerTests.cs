@@ -99,8 +99,9 @@ public sealed class CamundaMessagesTests
     {
         var (messages, camunda) = Create(_ => HttpStatusCode.OK);
 
-        await messages.PublishAsync("offer-accepted", "app-1", "offer-accepted:PON-2026-0001", TimeSpan.FromHours(1), CancellationToken.None);
-        await messages.PublishAsync("offer-accepted", "app-2", "offer-accepted:PON-2026-0002", TimeSpan.FromHours(1), CancellationToken.None);
+        await messages.PublishAsync(new("offer-accepted", "app-1", "offer-accepted:PON-2026-0001", TimeSpan.FromHours(1)), CancellationToken.None);
+        await messages.PublishAsync(new("application-received", "app-2", "application-received:app-2", TimeSpan.Zero,
+            new Dictionary<string, object?> { ["applicationId"] = "app-2" }), CancellationToken.None);
 
         Assert.Single(camunda.Calls, c => c.StartsWith("/realms/ais10/protocol/openid-connect/token", StringComparison.Ordinal));
         var publication = camunda.Calls.First(c => c.StartsWith("/v2/messages/publication", StringComparison.Ordinal));
@@ -109,6 +110,10 @@ public sealed class CamundaMessagesTests
         Assert.Contains("\"correlationKey\":\"app-1\"", publication, StringComparison.Ordinal);
         Assert.Contains("\"timeToLive\":3600000", publication, StringComparison.Ordinal);
         Assert.Contains("\"messageId\":\"offer-accepted:PON-2026-0001\"", publication, StringComparison.Ordinal);
+        Assert.DoesNotContain("variables", publication, StringComparison.Ordinal);
+        var start = camunda.Calls.Last(c => c.StartsWith("/v2/messages/publication", StringComparison.Ordinal));
+        Assert.Contains("\"timeToLive\":0", start, StringComparison.Ordinal);
+        Assert.Contains("\"variables\":{\"applicationId\":\"app-2\"}", start, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -117,8 +122,8 @@ public sealed class CamundaMessagesTests
         var (duplicate, _) = Create(_ => HttpStatusCode.Conflict);
         var (failing, _) = Create(_ => HttpStatusCode.InternalServerError);
 
-        await duplicate.PublishAsync("offer-accepted", "app-1", "m-1", TimeSpan.FromHours(1), CancellationToken.None);
+        await duplicate.PublishAsync(new("offer-accepted", "app-1", "m-1", TimeSpan.FromHours(1)), CancellationToken.None);
         await Assert.ThrowsAsync<ProcessUnavailableException>(() =>
-            failing.PublishAsync("offer-accepted", "app-1", "m-1", TimeSpan.FromHours(1), CancellationToken.None));
+            failing.PublishAsync(new("offer-accepted", "app-1", "m-1", TimeSpan.FromHours(1)), CancellationToken.None));
     }
 }

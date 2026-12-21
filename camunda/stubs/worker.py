@@ -1,10 +1,10 @@
-"""Stand-in workers for process steps that have no implementation yet (agents and services still to be built).
+"""Stand-in workers for the agents, which have no implementation yet.
 
 They let the process run end to end on the test applications. Agent stubs return what the test case says the
-agent should extract or assess (test-cases/data/test_set.json, looked up by applicationId = test case id); the
-vehicle value comes from Registries, the way the real assessment agent will get it through its tool. Service
-stubs complete their job without side effects. Each stub is replaced by the real agent or service later; the job
-types are the contract (camunda/README.md).
+agent should extract or assess (test-cases/data/test_set.json); the test case is the application's external
+reference, which the process keeps in caseFile (camunda/tests/applications.py submits it). The vehicle value comes
+from Registries, the way the real assessment agent will get it through its tool. Each stub is replaced by the real
+agent later; the job types are the contract (camunda/README.md). The services' steps are REST connectors.
 
 Jobs are activated and completed through the Camunda REST API (/v2) with a Keycloak token. Standard library only.
 """
@@ -62,9 +62,9 @@ def http(method: str, url: str, body: dict | None = None, auth: bool = False) ->
 # --- agent stubs --------------------------------------------------------------------------------------------
 
 def case_of(variables: dict) -> dict:
-    """Test case by `testCase`, set by whoever submits a test application (camunda/tests/applications.py).
-    The applicationId is the id Applications gave the submission, so it cannot name the test case."""
-    case_id = variables.get("testCase") or variables.get("applicationId", "")
+    """Test case named by the application's external reference (caseFile, from step T_spis); camunda/tests/applications.py
+    submits test applications with the case id there. A `testCase` variable, if set, wins."""
+    case_id = variables.get("testCase") or (variables.get("caseFile") or {}).get("externalReference") or ""
     case = CASES.get(case_id)
     if case is None:
         raise ValueError(f"no test case {case_id!r}")
@@ -130,28 +130,10 @@ def agent_offer_justification(variables: dict) -> dict:
     return {"justification": "Ponudba je pripravljena po tarifi in pravilih zavarovalnice (nadomestno besedilo)."}
 
 
-# --- service stubs ------------------------------------------------------------------------------------------
-
-def create_offer(variables: dict) -> dict:
-    return {"offer": {"premium": variables.get("premium"), "rulesVersion": variables.get("rulesVersion"),
-                      "justification": variables.get("justification")}}
-
-
-def no_output(variables: dict) -> dict:
-    return {}
-
-
 HANDLERS = {
     "agent-intake": agent_intake,
-    "request-supplement": no_output,
     "agent-vehicle-assessment": agent_vehicle_assessment,
     "agent-offer-justification": agent_offer_justification,
-    "create-offer": create_offer,
-    "send-offer": no_output,
-    "issue-policy": no_output,
-    "send-policy": no_output,
-    "notify-rejection": no_output,
-    "notify-manager": no_output,
 }
 
 

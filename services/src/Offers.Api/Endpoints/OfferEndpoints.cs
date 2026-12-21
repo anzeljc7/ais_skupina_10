@@ -22,6 +22,9 @@ public static partial class OfferEndpoints
             .WithSummary("Step \"Sestavi in preveri ponudbo\": composes and checks the application's offer; a repeated call returns it.");
         offers.MapGet("/{number}", Get).WithName("GetOffer")
             .WithSummary("The offer with its owner and status (for Policies).");
+        offers.MapPost("/{number}/acceptance", AcceptInternal).WithName("AcceptOffer")
+            .WithSummary("Acceptance without a customer token, for applications submitted without an owner (process test); " +
+                         "the same as the customer's acceptance otherwise.");
 
         var me = app.MapGroup("/api/v1/me/applications/{id:guid}/offer").WithTags("Customer").RequireAuthorization(CustomerAuth.Policy);
         me.MapPost("/acceptance", Accept).WithName("AcceptMyOffer")
@@ -84,20 +87,41 @@ public static partial class OfferEndpoints
             return TypedResults.ValidationProblem(errors);
         }
 
+        return await AcceptAsync(http.User.CustomerId(), id, request!.OfferNumber!, store, process, applications, ct).ConfigureAwait(false);
+    }
+
+    internal static async Task<Results<NoContent, ValidationProblem, ProblemHttpResult>> AcceptInternal(string number, OfferStore store,
+        IProcessMessages process, IApplicationsMilestones applications, CancellationToken ct)
+    {
+        if (await store.GetAsync(number, ct).ConfigureAwait(false) is not { } offer)
+        {
+            return TypedResults.Problem(statusCode: StatusCodes.Status404NotFound, title: "Offer not found", detail: $"No offer '{number}'.");
+        }
+
+        return await AcceptAsync(owner: null, offer.ApplicationId, number, store, process, applications, ct).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Accepts the offer: the process gets offer-accepted first (the offer row stays locked), then the acceptance is
+    /// committed and Applications told (best effort). Owner null skips the owner check (internal route).
+    /// </summary>
+    private static async Task<Results<NoContent, ValidationProblem, ProblemHttpResult>> AcceptAsync(string? owner, Guid applicationId,
+        string offerNumber, OfferStore store, IProcessMessages process, IApplicationsMilestones applications, CancellationToken ct)
+    {
         try
         {
-            var (outcome, offer) = await store.AcceptAsync(http.User.CustomerId(), id, request!.OfferNumber!,
-                (offer, token) => process.PublishAsync(OfferAcceptedMessage, offer.ApplicationId.ToString(), $"{OfferAcceptedMessage}:{offer.Number}",
-                    TimeSpan.FromDays(1), token), ct).ConfigureAwait(false);
+            var (outcome, offer) = await store.AcceptAsync(owner, applicationId, offerNumber,
+                (offer, token) => process.PublishAsync(new ProcessMessage(OfferAcceptedMessage, offer.ApplicationId.ToString(),
+                    $"{OfferAcceptedMessage}:{offer.Number}", TimeSpan.FromDays(1)), token), ct).ConfigureAwait(false);
             switch (outcome)
             {
                 case AcceptOutcome.Accepted or AcceptOutcome.AlreadyAccepted:
-                    await applications.OfferAcceptedAsync(id, offer!.Number, ct).ConfigureAwait(false);
+                    await applications.OfferAcceptedAsync(applicationId, offer!.Number, ct).ConfigureAwait(false);
                     return TypedResults.NoContent();
                 case AcceptOutcome.NotFound:
-                    return NotFound(id);
+                    return NotFound(applicationId);
                 case AcceptOutcome.WrongNumber:
-                    return Conflict($"'{request.OfferNumber}' is not the offer of this application.");
+                    return Conflict($"'{offerNumber}' is not the offer of this application.");
                 case AcceptOutcome.Expired:
                     return Conflict($"The offer expired on {offer!.ValidUntil.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}.");
                 default:

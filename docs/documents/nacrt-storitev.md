@@ -109,10 +109,10 @@ Vsaka faza: koda, testi xUnit (proti PostgreSQL in Kafki v vsebnikih), pregled k
 
 ### Faza 5: proces
 
-- [ ] Dispečer outboxa: `application-received`, `supplement-received` (odjemalca `applications` in `offers` v Keycloaku in Camundi).
-- [ ] Konektorji na `S_dop`, `T_ponudba`, `I_ponudba`, `T_polica`, `E_sklenjeno`, `S_zavrni`, `E_zaprta`, `E_potekla`, `E_vodja`; nadomestki samo za agente (testni primer iz `externalReference`).
-- [ ] Offers in Policies v Compose; procesni testi in `camunda/tests/applications.py` brez lastnega objavljanja sporočil.
-- [ ] Interna dopolnitev (testni skript) samo v `CAKA_DOPOLNITEV`, kot pri stranki.
+- [x] Dispečer outboxa: `application-received`, `supplement-received` (odjemalca `applications` in `offers` v Keycloaku, v Camundi vloga `connectors`).
+- [x] Konektorji na `S_dop`, `T_ponudba`, `I_ponudba`, `T_polica`, `E_sklenjeno`, `S_zavrni`, `E_zaprta`, `E_potekla`, `E_vodja`; nadomestki samo za agente (testni primer iz `externalReference`).
+- [x] Offers in Policies v Compose; procesni testi in `camunda/tests/applications.py` brez lastnega objavljanja sporočil (ponudbo sprejmejo prek notranje poti Offers, ker testne vloge nimajo lastnika).
+- [x] Interna dopolnitev (testni skript) samo v `CAKA_DOPOLNITEV`, kot pri stranki.
 
 ### Faza 6: Kafka in Notifications
 

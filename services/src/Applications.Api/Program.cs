@@ -1,10 +1,12 @@
 using Applications.Api.Data;
 using Applications.Api.Domain;
 using Applications.Api.Endpoints;
+using Applications.Api.Integration;
 using Insurance.Common;
 using Insurance.Common.Auth;
 using Insurance.Common.Data;
 using Insurance.Common.Health;
+using Insurance.Common.Process;
 using Microsoft.AspNetCore.Http.Features;
 
 if (HealthProbe.Requested(args))
@@ -20,6 +22,11 @@ builder.Services.AddSingleton<ApplicationStore>();
 builder.Services.AddSingleton<RecordStore>();
 builder.Services.AddSingleton<CustomerStore>();
 builder.Services.AddSingleton<MilestoneStore>();
+
+// outbox dispatcher: submissions start the process, supplements continue it (own Keycloak client applications)
+builder.Services.AddProcessMessages();
+builder.Services.AddSingleton<ProcessDispatcher>();
+builder.Services.AddHostedService(services => services.GetRequiredService<ProcessDispatcher>());
 
 // the customer's token on /api/v1/me (Keycloak, client customer-portal, audience applications)
 builder.Services.AddCustomerAuthentication(audience: "applications");

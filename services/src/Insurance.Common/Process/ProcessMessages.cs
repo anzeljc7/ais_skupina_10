@@ -6,14 +6,24 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Insurance.Common.Process;
 
+/// <summary>
+/// A message to the process: name and correlation key (the application id) as in the model, a message id that makes a
+/// repeated publication a no-op within the time to live, and the variables it sets (e.g. applicationId on a start event).
+/// </summary>
+public sealed record ProcessMessage(
+    string Name,
+    string CorrelationKey,
+    string MessageId,
+    TimeSpan TimeToLive,
+    IReadOnlyDictionary<string, object?>? Variables = null);
+
 /// <summary>Messages to the process (Camunda), correlated by the application id.</summary>
 public interface IProcessMessages
 {
     /// <summary>
-    /// Publishes the message. The message id makes a repeated publication a no-op (within the time to live); throws
-    /// <see cref="ProcessUnavailableException"/> when Camunda cannot be reached or refuses the message.
+    /// Publishes the message; throws <see cref="ProcessUnavailableException"/> when Camunda cannot be reached or refuses it.
     /// </summary>
-    Task PublishAsync(string name, string correlationKey, string messageId, TimeSpan timeToLive, CancellationToken ct);
+    Task PublishAsync(ProcessMessage message, CancellationToken ct);
 }
 
 public sealed class ProcessUnavailableException(string message, Exception? inner = null) : Exception(message, inner);
@@ -31,14 +41,16 @@ public sealed class CamundaMessages(IHttpClientFactory clients, IConfiguration c
     private string? _token;
     private DateTimeOffset _tokenExpires;
 
-    public async Task PublishAsync(string name, string correlationKey, string messageId, TimeSpan timeToLive, CancellationToken ct)
+    public async Task PublishAsync(ProcessMessage message, CancellationToken ct)
     {
+        var (name, correlationKey) = (message.Name, message.CorrelationKey);
         var baseUrl = configuration["Camunda:RestUrl"] ?? "http://camunda:8080";
         try
         {
             using var request = new HttpRequestMessage(HttpMethod.Post, $"{baseUrl.TrimEnd('/')}/v2/messages/publication")
             {
-                Content = JsonContent.Create(new Publication(name, correlationKey, (long)timeToLive.TotalMilliseconds, messageId)),
+                Content = JsonContent.Create(new Publication(name, correlationKey, (long)message.TimeToLive.TotalMilliseconds,
+                    message.MessageId, message.Variables)),
             };
             request.Headers.Authorization = new("Bearer", await TokenAsync(ct).ConfigureAwait(false));
             using var response = await clients.CreateClient(HttpClientName).SendAsync(request, ct).ConfigureAwait(false);
@@ -91,7 +103,12 @@ public sealed class CamundaMessages(IHttpClientFactory clients, IConfiguration c
 
     public void Dispose() => _tokenLock.Dispose();
 
-    private sealed record Publication(string Name, string CorrelationKey, long TimeToLive, string MessageId);
+    private sealed record Publication(
+        string Name,
+        string CorrelationKey,
+        long TimeToLive,
+        string MessageId,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyDictionary<string, object?>? Variables);
 
     private sealed record TokenResponse(
         [property: JsonPropertyName("access_token")] string AccessToken,

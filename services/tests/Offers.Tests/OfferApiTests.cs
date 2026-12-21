@@ -185,6 +185,25 @@ public sealed class OfferApiTests : IDisposable
     }
 
     [Fact]
+    public async Task An_offer_without_owner_is_accepted_on_the_internal_route()
+    {
+        // applications submitted without a customer (process test) have offers without an owner
+        var applicationId = Guid.NewGuid();
+        var (_, created) = await Create(Premiums.Request(applicationId, owner: null));
+        var number = (string)created!["number"]!;
+
+        var accepted = await _internal.PostAsync($"{Url}/{number}/acceptance", null, Ct);
+        var again = await _internal.PostAsync($"{Url}/{number}/acceptance", null, Ct);
+        var unknown = await _internal.PostAsync($"{Url}/PON-2000-0000/acceptance", null, Ct);
+
+        Assert.Equal((HttpStatusCode.NoContent, HttpStatusCode.NoContent), (accepted.StatusCode, again.StatusCode));
+        Assert.Equal(HttpStatusCode.NotFound, unknown.StatusCode);
+        Assert.Equal("SPREJETA", (string?)(await _internal.GetFromJsonAsync<JsonNode>($"{Url}/{number}", Ct))!["status"]);
+        Assert.Single(_factory.Process.Published, p => p.CorrelationKey == applicationId.ToString());
+        Assert.Contains(_factory.Applications.Accepted, a => a.ApplicationId == applicationId && a.OfferNumber == number);
+    }
+
+    [Fact]
     public async Task Without_accepted_terms_it_is_400()
     {
         var (applicationId, number) = await Offered();

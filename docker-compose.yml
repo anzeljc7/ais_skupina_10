@@ -51,6 +51,12 @@ services:
       # customer tokens (/api/v1/me): issuer is the public URL, keys are read inside the network
       Auth__Issuer: http://localhost:8180/realms/ais10
       Auth__JwksUrl: http://keycloak:8080/realms/ais10/protocol/openid-connect/certs
+      # outbox dispatcher: submissions start the process, supplements continue it (own Keycloak client);
+      # it retries until Camunda is up, so no dependency here (connectors depend on Applications)
+      Camunda__RestUrl: http://camunda:8080
+      Camunda__TokenUrl: http://keycloak:8080/realms/ais10/protocol/openid-connect/token
+      Camunda__ClientId: applications
+      Camunda__ClientSecret: ${APPLICATIONS_CLIENT_SECRET:-applications-dev-secret}
     depends_on:
       postgres:
         condition: service_healthy
@@ -201,6 +207,8 @@ services:
       CAMUNDA_CLIENT_SECRET: ${CAMUNDA_CLIENT_SECRET:-camunda-dev-secret}
       CONNECTORS_CLIENT_SECRET: ${CONNECTORS_CLIENT_SECRET:-connectors-dev-secret}
       CAMUNDA_AUTOMATION_CLIENT_SECRET: ${CAMUNDA_AUTOMATION_CLIENT_SECRET:-automation-dev-secret}
+      APPLICATIONS_CLIENT_SECRET: ${APPLICATIONS_CLIENT_SECRET:-applications-dev-secret}
+      OFFERS_CLIENT_SECRET: ${OFFERS_CLIENT_SECRET:-offers-dev-secret}
       TEST_USER_PASSWORD: ${TEST_USER_PASSWORD:-geslo-dev}
     depends_on:
       postgres:
@@ -262,8 +270,12 @@ services:
       # `up --wait` does not check one-shot containers; this makes a failed model deployment fail `up`
       camunda-deploy:
         condition: service_completed_successfully
-      # the process step "Ustvari spis vloge" calls Applications
+      # process steps call Applications (case file, milestones), Offers (offer) and Policies (policy)
       applications:
+        condition: service_healthy
+      offers:
+        condition: service_healthy
+      policies:
         condition: service_healthy
     mem_limit: 512m
     healthcheck:
@@ -288,7 +300,7 @@ services:
         condition: service_healthy
     restart: "no"
 
-  # stand-ins for agents and services that do not exist yet (camunda/stubs/worker.py); replaced one by one
+  # stand-ins for the agents (camunda/stubs/worker.py), replaced one by one
   camunda-stubs:
     build:
       context: ./camunda/stubs

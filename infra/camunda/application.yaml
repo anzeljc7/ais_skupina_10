@@ -43,9 +43,13 @@ camunda:
             - tehnik
           clients:
             - camunda-automation
+        # connectors is the smallest default role that may publish messages (MESSAGE:CREATE) and so start and continue
+        # instances: the services Applications (dispatcher) and Offers (acceptance) have it too
         connectors:
           clients:
             - connectors
+            - applications
+            - offers
   data:
     # history for Operate and Tasklist lives in our PostgreSQL (database camunda), not in Elasticsearch
     secondary-storage:

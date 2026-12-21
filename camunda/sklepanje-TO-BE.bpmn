@@ -90,7 +90,7 @@
           <zeebe:input source="20" target="readTimeoutInSeconds" />
         </zeebe:ioMapping>
         <zeebe:taskHeaders>
-          <zeebe:header key="resultExpression" value="={caseFile: {status: response.body.status, documents: for d in response.body.documents return {id: d.id, round: d.round, kind: d.kind, view: d.view}}}" />
+          <zeebe:header key="resultExpression" value="={caseFile: {status: response.body.status, owner: response.body.owner, externalReference: response.body.externalReference, documents: for d in response.body.documents return {id: d.id, round: d.round, kind: d.kind, view: d.view}}}" />
           <zeebe:header key="retryBackoff" value="PT2S" />
         </zeebe:taskHeaders>
       </bpmn:extensionElements>
@@ -121,10 +121,21 @@
     </bpmn:exclusiveGateway>
     <bpmn:sendTask id="S_dop" name="Pošlji zahtevo&#10;za dopolnitev">
       <bpmn:extensionElements>
-        <zeebe:taskDefinition type="request-supplement" retries="3" />
+        <zeebe:taskDefinition type="io.camunda:http-json:1" retries="3" />
         <zeebe:ioMapping>
+          <zeebe:input source="noAuth" target="authentication.type" />
+          <zeebe:input source="POST" target="method" />
+          <zeebe:input source="=&#34;http://applications:8080/api/v1/applications/&#34; + applicationId + &#34;/supplement-request&#34;" target="url" />
+          <zeebe:input source="={&#34;Content-Type&#34;: &#34;application/json&#34;, &#34;X-Actor&#34;: &#34;camunda&#34;}" target="headers" />
+          <zeebe:input source="={round: if supplementRound = null then 1 else supplementRound + 1, missing: if missing = null then [] else missing, comment: if supplementRequestedBy = &#34;tehnik&#34; then (if review.comment = null or review.comment = &#34;&#34; then &#34;Za odločitev potrebujemo dodatne podatke.&#34; else review.comment) else null, requestedBy: if supplementRequestedBy = &#34;tehnik&#34; then &#34;tehnik&#34; else &#34;agent&#34;}" target="body" />
+          <zeebe:input source="10" target="connectionTimeoutInSeconds" />
+          <zeebe:input source="20" target="readTimeoutInSeconds" />
           <zeebe:output source="=if supplementRound = null then 1 else supplementRound + 1" target="supplementRound" />
+          <zeebe:output source="=null" target="supplementRequestedBy" />
         </zeebe:ioMapping>
+        <zeebe:taskHeaders>
+          <zeebe:header key="retryBackoff" value="PT2S" />
+        </zeebe:taskHeaders>
       </bpmn:extensionElements>
       <bpmn:incoming>Flow_32</bpmn:incoming>
       <bpmn:outgoing>Flow_6</bpmn:outgoing>
@@ -134,7 +145,23 @@
       <bpmn:outgoing>Flow_7</bpmn:outgoing>
     </bpmn:receiveTask>
     <bpmn:endEvent id="E_zaprta" name="Vloga zaprta (nepopolna)">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="io.camunda:http-json:1" retries="3" />
+        <zeebe:ioMapping>
+          <zeebe:input source="noAuth" target="authentication.type" />
+          <zeebe:input source="POST" target="method" />
+          <zeebe:input source="=&#34;http://applications:8080/api/v1/applications/&#34; + applicationId + &#34;/closure&#34;" target="url" />
+          <zeebe:input source="={&#34;Content-Type&#34;: &#34;application/json&#34;, &#34;X-Actor&#34;: &#34;camunda&#34;}" target="headers" />
+          <zeebe:input source="={}" target="body" />
+          <zeebe:input source="10" target="connectionTimeoutInSeconds" />
+          <zeebe:input source="20" target="readTimeoutInSeconds" />
+        </zeebe:ioMapping>
+        <zeebe:taskHeaders>
+          <zeebe:header key="retryBackoff" value="PT2S" />
+        </zeebe:taskHeaders>
+      </bpmn:extensionElements>
       <bpmn:incoming>Flow_8</bpmn:incoming>
+      <bpmn:messageEventDefinition id="E_zaprta_def" />
     </bpmn:endEvent>
     <bpmn:intermediateCatchEvent id="LC_dop" name="Dopolnitev">
       <bpmn:outgoing>Flow_9</bpmn:outgoing>
@@ -235,14 +262,39 @@
     </bpmn:serviceTask>
     <bpmn:serviceTask id="T_ponudba" name="Sestavi in&#10;preveri ponudbo">
       <bpmn:extensionElements>
-        <zeebe:taskDefinition type="create-offer" retries="3" />
+        <zeebe:taskDefinition type="io.camunda:http-json:1" retries="3" />
+        <zeebe:ioMapping>
+          <zeebe:input source="noAuth" target="authentication.type" />
+          <zeebe:input source="POST" target="method" />
+          <zeebe:input source="http://offers:8080/api/v1/offers" target="url" />
+          <zeebe:input source="={&#34;Content-Type&#34;: &#34;application/json&#34;}" target="headers" />
+          <zeebe:input source="={applicationId: applicationId, owner: caseFile.owner, premium: premium, justification: justification, rulesVersion: rulesVersion, customer: {name: application.customer.name}, vehicle: {make: application.vehicle.make, model: application.vehicle.model, registration: application.vehicle.registration, powerKw: application.vehicle.powerKw}, reviewed: review != null}" target="body" />
+          <zeebe:input source="10" target="connectionTimeoutInSeconds" />
+          <zeebe:input source="20" target="readTimeoutInSeconds" />
+        </zeebe:ioMapping>
+        <zeebe:taskHeaders>
+          <zeebe:header key="resultExpression" value="={offer: response.body}" />
+          <zeebe:header key="retryBackoff" value="PT2S" />
+        </zeebe:taskHeaders>
       </bpmn:extensionElements>
       <bpmn:incoming>Flow_19</bpmn:incoming>
       <bpmn:outgoing>Flow_20</bpmn:outgoing>
     </bpmn:serviceTask>
     <bpmn:intermediateThrowEvent id="I_ponudba" name="Ponudba poslana">
       <bpmn:extensionElements>
-        <zeebe:taskDefinition type="send-offer" retries="3" />
+        <zeebe:taskDefinition type="io.camunda:http-json:1" retries="3" />
+        <zeebe:ioMapping>
+          <zeebe:input source="noAuth" target="authentication.type" />
+          <zeebe:input source="POST" target="method" />
+          <zeebe:input source="=&#34;http://applications:8080/api/v1/applications/&#34; + applicationId + &#34;/offer&#34;" target="url" />
+          <zeebe:input source="={&#34;Content-Type&#34;: &#34;application/json&#34;, &#34;X-Actor&#34;: &#34;camunda&#34;}" target="headers" />
+          <zeebe:input source="={number: offer.number, mtpl: offer.mtpl, casco: offer.casco, total: offer.total, validUntil: offer.validUntil, tariff: offer.tariff, rulesVersion: offer.rulesVersion, considered: offer.considered, justification: offer.justification, vehicle: if offer.vehicle = null then null else {make: offer.vehicle.make, model: offer.vehicle.model, registration: offer.vehicle.registration}, reviewed: offer.reviewed}" target="body" />
+          <zeebe:input source="10" target="connectionTimeoutInSeconds" />
+          <zeebe:input source="20" target="readTimeoutInSeconds" />
+        </zeebe:ioMapping>
+        <zeebe:taskHeaders>
+          <zeebe:header key="retryBackoff" value="PT2S" />
+        </zeebe:taskHeaders>
       </bpmn:extensionElements>
       <bpmn:incoming>Flow_20</bpmn:incoming>
       <bpmn:outgoing>Flow_34</bpmn:outgoing>
@@ -260,14 +312,39 @@
     </bpmn:intermediateCatchEvent>
     <bpmn:serviceTask id="T_polica" name="Izdaj&#10;polico">
       <bpmn:extensionElements>
-        <zeebe:taskDefinition type="issue-policy" retries="3" />
+        <zeebe:taskDefinition type="io.camunda:http-json:1" retries="3" />
+        <zeebe:ioMapping>
+          <zeebe:input source="noAuth" target="authentication.type" />
+          <zeebe:input source="POST" target="method" />
+          <zeebe:input source="http://policies:8080/api/v1/policies" target="url" />
+          <zeebe:input source="={&#34;Content-Type&#34;: &#34;application/json&#34;}" target="headers" />
+          <zeebe:input source="={applicationId: applicationId, offerNumber: offer.number}" target="body" />
+          <zeebe:input source="10" target="connectionTimeoutInSeconds" />
+          <zeebe:input source="20" target="readTimeoutInSeconds" />
+        </zeebe:ioMapping>
+        <zeebe:taskHeaders>
+          <zeebe:header key="resultExpression" value="={policy: {number: response.body.number, validFrom: response.body.validFrom, validTo: response.body.validTo, fileName: response.body.fileName}}" />
+          <zeebe:header key="retryBackoff" value="PT2S" />
+        </zeebe:taskHeaders>
       </bpmn:extensionElements>
       <bpmn:incoming>Flow_36</bpmn:incoming>
       <bpmn:outgoing>Flow_37</bpmn:outgoing>
     </bpmn:serviceTask>
     <bpmn:endEvent id="E_sklenjeno" name="Zavarovanje sklenjeno">
       <bpmn:extensionElements>
-        <zeebe:taskDefinition type="send-policy" retries="3" />
+        <zeebe:taskDefinition type="io.camunda:http-json:1" retries="3" />
+        <zeebe:ioMapping>
+          <zeebe:input source="noAuth" target="authentication.type" />
+          <zeebe:input source="POST" target="method" />
+          <zeebe:input source="=&#34;http://applications:8080/api/v1/applications/&#34; + applicationId + &#34;/policy&#34;" target="url" />
+          <zeebe:input source="={&#34;Content-Type&#34;: &#34;application/json&#34;, &#34;X-Actor&#34;: &#34;camunda&#34;}" target="headers" />
+          <zeebe:input source="={number: policy.number, validFrom: policy.validFrom, validTo: policy.validTo, fileName: policy.fileName}" target="body" />
+          <zeebe:input source="10" target="connectionTimeoutInSeconds" />
+          <zeebe:input source="20" target="readTimeoutInSeconds" />
+        </zeebe:ioMapping>
+        <zeebe:taskHeaders>
+          <zeebe:header key="retryBackoff" value="PT2S" />
+        </zeebe:taskHeaders>
       </bpmn:extensionElements>
       <bpmn:incoming>Flow_37</bpmn:incoming>
       <bpmn:messageEventDefinition id="E_sklenjeno_def" />
@@ -280,13 +357,33 @@
       </bpmn:timerEventDefinition>
     </bpmn:intermediateCatchEvent>
     <bpmn:endEvent id="E_potekla" name="Ponudba ni sprejeta">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="io.camunda:http-json:1" retries="3" />
+        <zeebe:ioMapping>
+          <zeebe:input source="noAuth" target="authentication.type" />
+          <zeebe:input source="POST" target="method" />
+          <zeebe:input source="=&#34;http://applications:8080/api/v1/applications/&#34; + applicationId + &#34;/offer-expiry&#34;" target="url" />
+          <zeebe:input source="={&#34;Content-Type&#34;: &#34;application/json&#34;, &#34;X-Actor&#34;: &#34;camunda&#34;}" target="headers" />
+          <zeebe:input source="={}" target="body" />
+          <zeebe:input source="10" target="connectionTimeoutInSeconds" />
+          <zeebe:input source="20" target="readTimeoutInSeconds" />
+        </zeebe:ioMapping>
+        <zeebe:taskHeaders>
+          <zeebe:header key="retryBackoff" value="PT2S" />
+        </zeebe:taskHeaders>
+      </bpmn:extensionElements>
       <bpmn:incoming>Flow_39</bpmn:incoming>
+      <bpmn:messageEventDefinition id="E_potekla_def" />
     </bpmn:endEvent>
     <bpmn:userTask id="U_pregled" name="Preglej primer&#10;in odloči">
       <bpmn:extensionElements>
         <zeebe:userTask />
         <zeebe:formDefinition formId="review" />
         <zeebe:assignmentDefinition candidateGroups="tehnik" />
+        <zeebe:ioMapping>
+          <zeebe:output source="=review" target="review" />
+          <zeebe:output source="=if review.decision = &#34;zahtevaj_dopolnitev&#34; then &#34;tehnik&#34; else null" target="supplementRequestedBy" />
+        </zeebe:ioMapping>
       </bpmn:extensionElements>
       <bpmn:incoming>Flow_17</bpmn:incoming>
       <bpmn:outgoing>Flow_21</bpmn:outgoing>
@@ -299,7 +396,19 @@
     </bpmn:exclusiveGateway>
     <bpmn:sendTask id="S_zavrni" name="Obvesti stranko&#10;o zavrnitvi">
       <bpmn:extensionElements>
-        <zeebe:taskDefinition type="notify-rejection" retries="3" />
+        <zeebe:taskDefinition type="io.camunda:http-json:1" retries="3" />
+        <zeebe:ioMapping>
+          <zeebe:input source="noAuth" target="authentication.type" />
+          <zeebe:input source="POST" target="method" />
+          <zeebe:input source="=&#34;http://applications:8080/api/v1/applications/&#34; + applicationId + &#34;/rejection&#34;" target="url" />
+          <zeebe:input source="={&#34;Content-Type&#34;: &#34;application/json&#34;, &#34;X-Actor&#34;: &#34;camunda&#34;}" target="headers" />
+          <zeebe:input source="={}" target="body" />
+          <zeebe:input source="10" target="connectionTimeoutInSeconds" />
+          <zeebe:input source="20" target="readTimeoutInSeconds" />
+        </zeebe:ioMapping>
+        <zeebe:taskHeaders>
+          <zeebe:header key="retryBackoff" value="PT2S" />
+        </zeebe:taskHeaders>
       </bpmn:extensionElements>
       <bpmn:incoming>Flow_23</bpmn:incoming>
       <bpmn:outgoing>Flow_24</bpmn:outgoing>
@@ -313,7 +422,19 @@
     </bpmn:intermediateThrowEvent>
     <bpmn:endEvent id="E_vodja" name="Opozorilo vodji">
       <bpmn:extensionElements>
-        <zeebe:taskDefinition type="notify-manager" retries="3" />
+        <zeebe:taskDefinition type="io.camunda:http-json:1" retries="3" />
+        <zeebe:ioMapping>
+          <zeebe:input source="noAuth" target="authentication.type" />
+          <zeebe:input source="POST" target="method" />
+          <zeebe:input source="=&#34;http://applications:8080/api/v1/applications/&#34; + applicationId + &#34;/review-overdue&#34;" target="url" />
+          <zeebe:input source="={&#34;Content-Type&#34;: &#34;application/json&#34;, &#34;X-Actor&#34;: &#34;camunda&#34;}" target="headers" />
+          <zeebe:input source="={}" target="body" />
+          <zeebe:input source="10" target="connectionTimeoutInSeconds" />
+          <zeebe:input source="20" target="readTimeoutInSeconds" />
+        </zeebe:ioMapping>
+        <zeebe:taskHeaders>
+          <zeebe:header key="retryBackoff" value="PT2S" />
+        </zeebe:taskHeaders>
       </bpmn:extensionElements>
       <bpmn:incoming>Flow_26</bpmn:incoming>
       <bpmn:messageEventDefinition id="E_vodja_def" />

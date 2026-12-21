@@ -118,24 +118,23 @@ public sealed class ApplicationStore(NpgsqlDataSource dataSource, TimeProvider c
                 return new SubmitResult(SubmitOutcome.NotFound, applicationId);
             }
 
-            // a supplement answers a request: the process continues (V_OBRAVNAVI). The customer may supplement only
-            // while the process waits; the internal route (test harness) also in other statuses until the process
-            // reports its requests (S_dop as a connector, phase 5 of docs/documents/nacrt-storitev.md)
-            if (owner is not null && locked.Status == ApplicationStatus.AwaitingSupplement && locked.Deadline <= clock.GetUtcNow())
+            // a supplement answers the process's request (S_dop) before the deadline; the process continues (V_OBRAVNAVI)
+            // when the dispatcher passes it on as supplement-received. The same for the customer and the internal route.
+            if (locked.Status != ApplicationStatus.AwaitingSupplement)
+            {
+                return new SubmitResult(SubmitOutcome.NotAwaitingSupplement, applicationId);
+            }
+
+            if (locked.Deadline <= clock.GetUtcNow())
             {
                 return new SubmitResult(SubmitOutcome.SupplementDeadlinePassed, applicationId);
             }
 
-            if (locked.Status == ApplicationStatus.AwaitingSupplement)
+            await using (var resume = new NpgsqlCommand("UPDATE applications SET status = @status WHERE id = @id", connection, tx))
             {
-                await using var resume = new NpgsqlCommand("UPDATE applications SET status = @status WHERE id = @id", connection, tx);
                 resume.Parameters.AddWithValue("id", applicationId);
                 resume.Parameters.AddWithValue("status", ApplicationStatus.InProgress);
                 await resume.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
-            }
-            else if (owner is not null)
-            {
-                return new SubmitResult(SubmitOutcome.NotAwaitingSupplement, applicationId);
             }
 
             int round;

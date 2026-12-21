@@ -3,7 +3,9 @@ using Applications.Tests;
 using Insurance.TestSupport;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Insurance.Common.Process;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
 using Testcontainers.PostgreSql;
 
 [assembly: AssemblyFixture(typeof(PostgresFixture))]
@@ -28,11 +30,19 @@ public sealed class PostgresFixture : IAsyncLifetime
 /// </summary>
 public sealed class ApplicationsApiFactory(PostgresFixture database) : WebApplicationFactory<Program>
 {
+    /// <summary>Messages to the process; the dispatcher does not run on its own in tests (ProcessDispatcherTests call it).</summary>
+    public FakeProcess Process { get; } = new();
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseSetting("ConnectionStrings:Applications", database.ConnectionString);
         builder.UseSetting("Auth:Issuer", TestTokens.Issuer);
-        builder.ConfigureTestServices(services => services.UseTestKey());
+        builder.UseSetting("Process:Dispatch", "false");
+        builder.ConfigureTestServices(services =>
+        {
+            services.UseTestKey();
+            services.AddSingleton<IProcessMessages>(Process);
+        });
     }
 
     /// <summary>A client that calls as the given customer (audience applications).</summary>

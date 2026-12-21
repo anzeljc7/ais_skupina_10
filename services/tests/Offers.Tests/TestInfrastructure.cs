@@ -26,25 +26,6 @@ public sealed class PostgresFixture : IAsyncLifetime
     public async ValueTask DisposeAsync() => await _container.DisposeAsync();
 }
 
-/// <summary>Messages the service published to the process; can be made to fail like an unreachable Camunda.</summary>
-public sealed class FakeProcess : IProcessMessages
-{
-    public ConcurrentQueue<(string Name, string CorrelationKey, string MessageId)> Published { get; } = new();
-
-    public bool Unavailable { get; set; }
-
-    public Task PublishAsync(string name, string correlationKey, string messageId, TimeSpan timeToLive, CancellationToken ct)
-    {
-        if (Unavailable)
-        {
-            throw new ProcessUnavailableException("test: Camunda is down");
-        }
-
-        Published.Enqueue((name, correlationKey, messageId));
-        return Task.CompletedTask;
-    }
-}
-
 /// <summary>Milestones the service reported to Applications.</summary>
 public sealed class FakeApplications : IApplicationsMilestones
 {

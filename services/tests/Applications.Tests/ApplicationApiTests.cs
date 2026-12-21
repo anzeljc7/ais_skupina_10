@@ -170,15 +170,22 @@ public sealed class ApplicationApiTests : IDisposable
         Assert.Equal(2, body!["items"]!.AsArray().Count);
     }
 
+    private async Task RequestSupplement(string id, int round) =>
+        Assert.Equal(HttpStatusCode.OK, (await _client.PostAsJsonAsync($"{Url}/{id}/supplement-request",
+            new { round, missing = new[] { "potrdilo" } }, Ct)).StatusCode);
+
     [Fact]
     public async Task Supplements_get_the_next_rounds_and_are_idempotent()
     {
         var id = await SubmitV04();
+        await _client.PostAsync($"{Url}/{id}/case-file", null, Ct);
         var key = TestFiles.Key();
         var photo = TestFiles.V04().Single(f => f.Slot == "foto_zadaj");
 
+        await RequestSupplement(id, 1);
         var first = await _client.SendAsync(TestFiles.Post($"{Url}/{id}/supplements", TestFiles.Form([photo]), key), Ct);
         var replay = await _client.SendAsync(TestFiles.Post($"{Url}/{id}/supplements", TestFiles.Form([photo]), key), Ct);
+        await RequestSupplement(id, 2);
         var second = await _client.SendAsync(TestFiles.Post($"{Url}/{id}/supplements",
             TestFiles.Form([TestFiles.Text("sporocilo", "Pošiljam še potrdilo.")]), TestFiles.Key()), Ct);
 
@@ -187,9 +194,21 @@ public sealed class ApplicationApiTests : IDisposable
         Assert.Equal(HttpStatusCode.Created, second.StatusCode);
         var documents = await _client.GetFromJsonAsync<JsonNode>($"{Url}/{id}/documents?round=2", Ct);
         Assert.Equal("sporocilo", (string?)documents!["items"]![0]!["kind"]);
-        var events = await Events(id);
-        Assert.Equal(["ApplicationSubmitted", "SupplementReceived", "SupplementReceived"], events.Select(e => (string)e!["type"]!));
-        Assert.Equal([1, 2], events.Skip(1).Select(e => (int)e!["payload"]!["round"]!));
+        var received = (await Events(id)).Where(e => (string?)e!["type"] == "SupplementReceived").ToList();
+        Assert.Equal([1, 2], received.Select(e => (int)e!["payload"]!["round"]!));
+    }
+
+    [Fact]
+    public async Task A_supplement_without_a_request_is_409()
+    {
+        var id = await SubmitV04();
+        await _client.PostAsync($"{Url}/{id}/case-file", null, Ct);
+
+        var response = await _client.SendAsync(TestFiles.Post($"{Url}/{id}/supplements",
+            TestFiles.Form([TestFiles.Text("sporocilo", "x")]), TestFiles.Key()), Ct);
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.Equal(["ApplicationSubmitted", "CaseFileCreated"], (await Events(id)).Select(e => (string)e!["type"]!));
     }
 
     [Fact]

@@ -127,6 +127,12 @@ public static class ApplicationEndpoints
             case SubmitOutcome.Conflict:
                 return TypedResults.Problem(statusCode: StatusCodes.Status409Conflict, title: "Idempotency key reused",
                     detail: "The Idempotency-Key was already used for a different submission.");
+            case SubmitOutcome.NotAwaitingSupplement:
+                return TypedResults.Problem(statusCode: StatusCodes.Status409Conflict, title: "No supplement requested",
+                    detail: "The application does not wait for a supplement.");
+            case SubmitOutcome.SupplementDeadlinePassed:
+                return TypedResults.Problem(statusCode: StatusCodes.Status409Conflict, title: "Supplement deadline passed",
+                    detail: "The deadline for the supplement has passed.");
         }
 
         var application = (await store.GetAsync(result.ApplicationId, ct).ConfigureAwait(false))!;

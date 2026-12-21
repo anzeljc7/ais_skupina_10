@@ -92,9 +92,10 @@ audience=$(sed -nE 's/.*"aud":(\[[^]]*\]|"[^"]*").*/\1/p' <<<"$payload" | tr -d 
 [ "$(sorted "$audience")" = "$(sorted "applications notifications offers policies")" ]
 check "customer-portal: token audience is exactly: applications, offers, policies, notifications" $?
 
-for client in connectors camunda-automation; do
+# connectors and test scripts; Applications (dispatcher) and Offers (acceptance) publish messages to the process
+for client in connectors camunda-automation applications offers; do
   secret_var=$(echo "${client}_CLIENT_SECRET" | tr 'a-z-' 'A-Z_')
-  default_secret=$([ "$client" = connectors ] && echo connectors-dev-secret || echo automation-dev-secret)
+  default_secret=$([ "$client" = camunda-automation ] && echo automation-dev-secret || echo "$client-dev-secret")
   response=$(token_response "$client" -d grant_type=client_credentials -d "client_secret=${!secret_var:-$default_secret}")
   payload=$(jwt_payload "$(sed -nE 's/.*"access_token":"([^"]+)".*/\1/p' <<<"$response")" 2>/dev/null || true)
   grep -q '"aud":"camunda"' <<<"$payload" && grep -q "\"client_id\":\"$client\"" <<<"$payload"

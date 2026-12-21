@@ -46,6 +46,8 @@ Gesla in skrivnosti imajo v `docker-compose.yml` razvojne privzete vrednosti. Za
 | `camunda` | authorization code (zaupni odjemalec), prijava v Operate in Tasklist | `tehnik` |
 | `camunda-automation` | client credentials, namestitev modelov in testi | – (vloga v Camundi) |
 | `connectors` | client credentials, izvajalec konektorjev | – (vloga v Camundi) |
+| `applications` | client credentials, Applications objavi procesu `application-received` in `supplement-received` | – (vloga v Camundi) |
+| `offers` | client credentials, Offers objavi procesu `offer-accepted` | – (vloga v Camundi) |
 | `customer-portal` | authorization code + PKCE S256 (javni odjemalec), preusmeritve samo na `http://localhost:4200/*` | `stranka` |
 
 Odjemalci imajo izklopljen »Full scope allowed«. V žeton gredo samo vloge, naštete v `scopeMappings`. Password grant (direct access grants) je izklopljen povsod.
@@ -94,7 +96,7 @@ Zdravje je na upravljalskem portu 9000 (`/health/ready`), ki ni izpostavljen gos
 - **Operate:** <http://localhost:8080/operate>, **Tasklist:** <http://localhost:8080/tasklist>. Nastavitve so v `camunda/application.yaml`.
 - **Prijava je prek Keycloaka** (realm `ais10`, odjemalec `camunda`). Brskalnik preusmeri na `localhost:8180`, Camunda pa žetone in ključe bere prek `keycloak:8080`, zato v nastavitvah ni `issuer-uri`, ampak ločeni naslovi.
 - **Pravice:** vklopljene. Vloga realma `tehnik` se s pravilom `tehnik` preslika v vlogo Camunde `admin` (poenostavitev za prototip). Uporabnik z drugo vlogo (npr. `stranka1`) se prijavi, nima pa dostopa do nobene komponente. Testni uporabnik: `tehnik1` / `TEST_USER_PASSWORD` (privzeto `geslo-dev`).
-- **REST API** (`http://localhost:8080/v2`) zahteva žeton z občinstvom `camunda`. Strojni odjemalci v realmu: `camunda-automation` (vloga `admin`; namestitev modelov, testi) in `connectors` (vloga `connectors`). Camunda jih loči od ljudi po zahtevku `client_id`.
+- **REST API** (`http://localhost:8080/v2`) zahteva žeton z občinstvom `camunda`. Strojni odjemalci v realmu: `camunda-automation` (vloga `admin`; namestitev modelov, testi), `connectors` (vloga `connectors`) ter storitvi `applications` in `offers` (vloga `connectors`, najmanjša privzeta vloga, ki sme objavljati sporočila). Camunda jih loči od ljudi po zahtevku `client_id`.
 
 ```bash
 TOKEN=$(curl -s -X POST localhost:8180/realms/ais10/protocol/openid-connect/token \

@@ -7,31 +7,24 @@ Izvedljivi modeli procesa sklepanja. Ob vsakem `docker compose up` jih vsebnik `
 | `sklepanje-TO-BE.bpmn` | proces TO-BE, id procesa `underwriting`; isti model je slika 2 v [konkretizaciji](../docs/documents/konkretizacija.md) |
 | `underwriting-rules.dmn` | tabeli DMN `flags` (Zastavice, COLLECT) in `route` (Pot, FIRST), različica `pravila-v1` |
 | `forms/review.form` | obrazec tehnika za nalogo »Preglej primer in odloči« |
-| `stubs/` | nadomestki za agente in storitve, ki še ne obstajajo (vsebnik `camunda-stubs`) |
+| `stubs/` | nadomestki za agente (vsebnik `camunda-stubs`) |
 | `tests/` | testi v tekoči Camundi: tabeli DMN proti kalkulatorju (`test_rules.py`) in razvojne vloge skozi celoten proces (`test_process.py`) |
 
-Model urejaš v [Camunda Modeler](https://camunda.com/download/modeler/). Po spremembi poženi `docker compose up --build -d --wait` in se nova različica namesti. Če se spremeni diagram, ponovno izvozi `docs/bpmn/sklepanje-TO-BE.png` (zadnja sprememba diagrama: dogodek napake »Register ni dosegljiv« na nalogi »Preveri podatke« z opombo »Zastavica S1: vlogo pregleda tehnik«).
+Model urejaš v [Camunda Modeler](https://camunda.com/download/modeler/). Po spremembi poženi `docker compose up --build -d --wait` in se nova različica namesti. Če se spremeni diagram, ponovno izvozi `docs/bpmn/sklepanje-TO-BE.png` (zadnja sprememba diagrama: končna dogodka »Vloga zaprta (nepopolna)« in »Ponudba ni sprejeta« sta postala dogodka s sporočilom, ker stranki sporočita izid).
 
 Model AS-IS (`docs/bpmn/sklepanje-AS-IS.bpmn`) ni izvedljiv in ostaja v `docs/`.
 
 ## Zagon instance
 
-Vloga ima dva koraka:
+Proces zažene Applications:
 
-1. **Oddaja:** stranka odda dokumente v Applications (`POST /api/v1/applications`, glej [services/README.md](../services/README.md)) in dobi `id` vloge.
-2. **Zagon procesa:** sporočilo `application-received` s ključem korelacije `applicationId` (ta `id`). Dokler je instanca za vlogo aktivna, ponovno sporočilo z istim ključem ne ustvari nove instance. Ponovna oddaja z istim `Idempotency-Key` vrne isto vlogo, zato dvakrat oddana vloga (V32) ustvari eno vlogo in eno instanco.
+1. **Oddaja:** stranka odda dokumente v Applications (portal: `POST /api/v1/me/applications`; testni skript: `POST /api/v1/applications`, glej [services/README.md](../services/README.md)) in dobi `id` vloge.
+2. **Zagon procesa:** dispečer outboxa v Applications za dogodek `ApplicationSubmitted` objavi sporočilo `application-received` s ključem korelacije in spremenljivko `applicationId` (ta `id`). Dokler je instanca za vlogo aktivna, ponovno sporočilo z istim ključem ne ustvari nove instance. Ponovna oddaja z istim `Idempotency-Key` vrne isto vlogo, zato dvakrat oddana vloga (V32) ustvari eno vlogo in eno instanco.
 
-Dokler vmesnika za stranko ni, oboje naredi pomožni skript iz dokumentov testne vloge (samo razvojne vloge; nadomestki agentov za testni primer potrebujejo spremenljivko `testCase`):
-
-```bash
-python camunda/tests/applications.py V04     # odda dokumente iz test-documents/development/V04 in zažene proces
-```
-
-Ročno prek REST API Camunde (zahteva žeton, glej [infra/README.md](../infra/README.md#camunda)):
+Testno vlogo odda pomožni skript iz njenih dokumentov (samo razvojne vloge). Za zunanjo oznako vloge vzame id testnega primera, iz katere nadomestki agentov vedo, za kateri primer odgovarjajo:
 
 ```bash
-curl -X POST localhost:8080/v2/messages/publication -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{
-  "name": "application-received", "correlationKey": "<id vloge>", "variables": { "applicationId": "<id vloge>", "testCase": "V04" } }'
+python camunda/tests/applications.py V04     # odda dokumente iz test-documents/development/V04; Applications zažene proces
 ```
 
 ## Naloge (job types)
@@ -42,21 +35,27 @@ Vsako servisno nalogo izvede delavec, ki prevzame nalogo z danim tipom.
 | --- | --- | --- | --- |
 | `T_spis` | Ustvari spis vloge | REST konektor `io.camunda:http-json:1` | storitev Applications, `POST /api/v1/applications/{applicationId}/case-file` |
 | `A_sprejem` | Izlušči podatke, ugotovi manjkajoče | `agent-intake` | agent za sprejem |
-| `S_dop` | Pošlji zahtevo za dopolnitev | `request-supplement` | storitev Notifications |
+| `S_dop` | Pošlji zahtevo za dopolnitev | REST konektor `io.camunda:http-json:1` | storitev Applications, `POST .../{applicationId}/supplement-request` |
 | `T_preveri` | Preveri podatke, zaznaj neskladja | REST konektor `io.camunda:http-json:1` | storitev Registries, `POST /api/v1/verifications` |
 | `A_ocena` | Oceni vozilo na podlagi fotografij | `agent-vehicle-assessment` | agent za oceno vozila |
 | `T_premija` | Izračunaj premijo | REST konektor `io.camunda:http-json:1` | storitev Premium, `POST /api/v1/premiums/calculate` |
 | `A_utemelji` | Utemelji ponudbo | `agent-offer-justification` | agent za utemeljitev |
-| `T_ponudba` | Sestavi in preveri ponudbo | `create-offer` | storitev Offers |
-| `I_ponudba` | Ponudba poslana | `send-offer` | storitev Notifications |
-| `T_polica` | Izdaj polico | `issue-policy` | storitev Policies |
-| `E_sklenjeno` | Zavarovanje sklenjeno (polica stranki) | `send-policy` | storitev Notifications |
-| `S_zavrni` | Obvesti stranko o zavrnitvi | `notify-rejection` | storitev Notifications |
-| `E_vodja` | Opozorilo vodji (24 h brez odločitve) | `notify-manager` | storitev Notifications |
+| `T_ponudba` | Sestavi in preveri ponudbo | REST konektor `io.camunda:http-json:1` | storitev Offers, `POST /api/v1/offers` |
+| `I_ponudba` | Ponudba poslana | REST konektor `io.camunda:http-json:1` | storitev Applications, `POST .../{applicationId}/offer` |
+| `T_polica` | Izdaj polico | REST konektor `io.camunda:http-json:1` | storitev Policies, `POST /api/v1/policies` |
+| `E_sklenjeno` | Zavarovanje sklenjeno (polica stranki) | REST konektor `io.camunda:http-json:1` | storitev Applications, `POST .../{applicationId}/policy` |
+| `S_zavrni` | Obvesti stranko o zavrnitvi | REST konektor `io.camunda:http-json:1` | storitev Applications, `POST .../{applicationId}/rejection` |
+| `E_zaprta` | Vloga zaprta (7 dni brez odgovora) | REST konektor `io.camunda:http-json:1` | storitev Applications, `POST .../{applicationId}/closure` |
+| `E_potekla` | Ponudba ni sprejeta (30 dni) | REST konektor `io.camunda:http-json:1` | storitev Applications, `POST .../{applicationId}/offer-expiry` |
+| `E_vodja` | Opozorilo vodji (24 h brez odločitve) | REST konektor `io.camunda:http-json:1` | storitev Applications, `POST .../{applicationId}/review-overdue` |
 
-Naloge, ki kličejo storitve .NET, izvede REST konektor Camunde (vsebnik `connectors`); zahtevek in rezultat sta zapisana v modelu (vhod `body`, glava `resultExpression`). Ko bodo Applications, Offers, Policies in Notifications izvedene, dobijo njihovi koraki konektor enako. Ostale naloge zdaj izvajajo nadomestki (glej spodaj).
+Naloge, ki kličejo storitve .NET, izvede REST konektor Camunde (vsebnik `connectors`); zahtevek in rezultat sta zapisana v modelu (vhod `body`, glava `resultExpression`). Agente zdaj izvajajo nadomestki (glej spodaj).
 
-**Spis** odpre konektor na `T_spis`: Applications vlogo prestavi v stanje `V_OBRAVNAVI` in zapiše dogodek `CaseFileCreated` (klicatelj `camunda`); ponoven klic ne spremeni ničesar. Rezultat je `caseFile` (stanje in seznam dokumentov: `id`, `round`, `kind`, `view`). Neznan `applicationId` je incident.
+**Mejniki za stranko** (`S_dop`, `I_ponudba`, `E_sklenjeno`, `S_zavrni`, `E_zaprta`, `E_potekla`, `E_vodja`) gredo v Applications, ki preveri prehod stanja, shrani posnetek in zapiše dogodek (klicatelj `camunda`); iz Applications jih bo stranka videla v portalu, iz dnevnika dogodkov pa jih bo prebrala Notifications. Ponovljen mejnik z enakimi podatki je brez učinka, nedovoljen prehod je 409 (incident). Zahteva za dopolnitev pove krog, manjkajoče dokumente agenta (`missing`) in, če jo zahteva tehnik, njegov komentar (`requestedBy: tehnik`; to si zapomni izhod naloge `U_pregled` v `supplementRequestedBy`). Zavrnitev stranki pove privzet razlog; komentar tehnika je interni.
+
+**Ponudbo** sestavi Offers iz `premium`, `justification` in `rulesVersion`, z lastnikom vloge (`caseFile.owner`, iz spisa), imenom stranke in vozilom iz `application`; rezultat je `offer` (številka, veljavnost, zneski, `considered`, utemeljitev). Sprejem ponudbe stranka sporoči Offers, ki objavi `offer-accepted`. **Polico** izda Policies za sprejeto ponudbo; rezultat je `policy` (številka, obdobje, ime datoteke).
+
+**Spis** odpre konektor na `T_spis`: Applications vlogo prestavi v stanje `V_OBRAVNAVI` in zapiše dogodek `CaseFileCreated` (klicatelj `camunda`); ponoven klic ne spremeni ničesar. Rezultat je `caseFile` (stanje, lastnik `owner`, zunanja oznaka `externalReference` in seznam dokumentov: `id`, `round`, `kind`, `view`). Neznan `applicationId` je incident.
 
 **Preverba** pošlje podatke iz `application` in rezultat zapiše v `verification`. Odziv 503 (nedosegljiv register, vloga V30) konektor pretvori v napako BPMN `REGISTRY_UNAVAILABLE`, ki jo ujame dogodek `B_register`: nastavi `error = "registri"` in `verification = null`, proces gre naprej do pravil in dobi zastavico S1.
 
@@ -66,11 +65,13 @@ Naloge, ki kličejo storitve .NET, izvede REST konektor Camunde (vsebnik `connec
 
 ## Sporočila
 
-| Sporočilo | Element | Ključ korelacije |
-| --- | --- | --- |
-| `application-received` | začetek procesa | `applicationId` (en aktiven proces na vlogo) |
-| `supplement-received` | `R_dop` Počakaj na dopolnitev | `=applicationId` |
-| `offer-accepted` | `I_sprejem` Ponudba sprejeta | `=applicationId` |
+| Sporočilo | Element | Ključ korelacije | Objavi |
+| --- | --- | --- | --- |
+| `application-received` | začetek procesa | `applicationId` (en aktiven proces na vlogo) | Applications (dispečer, po `ApplicationSubmitted`) |
+| `supplement-received` | `R_dop` Počakaj na dopolnitev | `=applicationId` | Applications (dispečer, po `SupplementReceived`) |
+| `offer-accepted` | `I_sprejem` Ponudba sprejeta | `=applicationId` | Offers (sprejem stranke) |
+
+Storitvi objavljata s svojima odjemalcema v Keycloaku (`applications`, `offers`; vloga Camunde `connectors`). Dispečer dogodek označi šele, ko Camunda sporočilo sprejme; ob izpadu Camunde poskuša znova, po vrsti dogodkov.
 
 ## Spremenljivke, od katerih je odvisna pot
 
@@ -79,6 +80,7 @@ Naloge, ki kličejo storitve .NET, izvede REST konektor Camunde (vsebnik `connec
 | `applicationId` | sporočilo `application-received` | ključ korelacije sporočil |
 | `missing` (seznam) | agent za sprejem | `G_dop`: dopolnitev, če ni prazen in je bilo manj kot 3 krogov |
 | `supplementRound` (število) | izhod naloge `S_dop`, +1 na krog | `G_dop` |
+| `supplementRequestedBy` | izhod naloge `U_pregled` (`tehnik` ob odločitvi `zahtevaj_dopolnitev`); `S_dop` ga pobriše | `S_dop`: kdo zahteva dopolnitev |
 | `application.insurance.type` | agent za sprejem | `G_kasko`: `"AO+KASKO"` pomeni oceno vozila |
 | `flags`, `route`, `rulesVersion` | tabela DMN `route` (izhod `routing`) | `G_zast`: `route = "PREGLED"` gre k tehniku; `flags` je seznam `{code, reason}`, prazen, če zastavic ni |
 | `review.decision` | obrazec tehnika | `G_odl`: `potrdi` ali `brez_kaska` → premija, `zahtevaj_dopolnitev` → dopolnitev, `zavrni_neveljavno` → zavrnitev |
@@ -108,16 +110,15 @@ python -m pytest -q camunda/tests      # Camunda mora teči
 
 ## Nadomestki (`stubs/`)
 
-Vsebnik `camunda-stubs` izvaja naloge, ki še nimajo izvajalca: `agent-intake`, `request-supplement`, `agent-vehicle-assessment`, `agent-offer-justification`, `create-offer`, `send-offer`, `issue-policy`, `send-policy`, `notify-rejection`, `notify-manager`. Vsak nadomestek zamenja pravi agent ali storitev z istim job type.
+Vsebnik `camunda-stubs` izvaja naloge agentov: `agent-intake`, `agent-vehicle-assessment`, `agent-offer-justification`. Vsak nadomestek zamenja pravi agent z istim job type.
 
-- Agenta za sprejem in oceno vozila vrneta, kar za vlogo določa testni primer (`test-cases/data/test_set.json`, samo branje). Testni primer izbere spremenljivka `testCase`, ki jo nastavi oddaja testne vloge (`tests/applications.py`); `applicationId` je `id` iz Applications in testnega primera ne pove. Vrednost vozila agent za oceno dobi iz Registries (`/value-estimates`), kot jo bo dobil pravi agent prek orodja.
+- Agenta za sprejem in oceno vozila vrneta, kar za vlogo določa testni primer (`test-cases/data/test_set.json`, samo branje). Testni primer je zunanja oznaka vloge (`caseFile.externalReference`), ki jo nastavi oddaja testne vloge (`tests/applications.py`); vloga iz portala je nima, zato je zanjo do pravih agentov incident. Vrednost vozila agent za oceno dobi iz Registries (`/value-estimates`), kot jo bo dobil pravi agent prek orodja.
 - Pred zadnjim krogom dopolnitve testnega primera vrne agent za sprejem nepopolno vlogo, zato proces vpraša stranko.
 - Napaka agenta za sprejem iz testnega primera (V33) nastavi `error`; napaka agenta za oceno (V31) nastavi `error = "ocena"` brez ocene. Ko bodo agenti pravi, napake postanejo dogodki napake v modelu, tako kot pri preverbi.
-- Storitve, ki še ne obstajajo (ponudba, polica, obvestila), nalogo samo zaključijo.
 
 ## Procesni test
 
-`tests/test_process.py` pošlje vseh 12 razvojnih vlog skozi celoten proces: odda prave dokumente vloge v Applications, ob vsaki dopolnitvi naloži dokumente iz mape `supplement_<n>` (če obstaja) in pošlje odgovor, zaključi nalogo tehnika z odločitvijo iz testnega primera in sprejme ponudbo. Primerja zastavice, pot, izid in premijo s pričakovanimi, nato v Applications preveri spis: stanje `V_OBRAVNAVI`, vse naložene dokumente in dnevnik dogodkov (`ApplicationSubmitted`, `CaseFileCreated`, nato `SupplementReceived` za vsak krog z dokumenti).
+`tests/test_process.py` pošlje vseh 12 razvojnih vlog skozi celoten proces: odda prave dokumente vloge v Applications (ta zažene proces), ob vsaki zahtevi za dopolnitev naloži dokumente iz mape `supplement_<n>` (Applications nadaljuje proces), zaključi nalogo tehnika z odločitvijo iz testnega primera in sprejme ponudbo prek Offers (notranja pot, testne vloge nimajo lastnika). Primerja zastavice, pot, izid in premijo s pričakovanimi, nato preveri, kar vidi stranka: v Applications končno stanje (npr. `SKLENJENO`), vse naložene dokumente in dnevnik dogodkov (`ApplicationSubmitted`, `CaseFileCreated`, za vsak krog `SupplementRequested` in `SupplementReceived`, nato mejniki izida, npr. `OfferSent`, `OfferAccepted`, `PolicyIssued`), v Offers sprejeto ponudbo s premijo procesa in v Policies polico zanjo.
 
 Poti, ki jih nobena razvojna vloga ne prehodi (imajo jih samo zadržane vloge), test preveri tako, da razvojni vlogi da drugačno odločitev tehnika ali stranke; testni podatki se ne spremenijo:
 
@@ -140,12 +141,13 @@ python -m pytest -q camunda/tests/test_process.py   # potreben je celoten sklad 
 
 | Del | Stanje |
 | --- | --- |
-| Model se namesti, instanca se zažene, prijava prek Keycloaka | izvedeno, `infra/camunda/smoke_test.py` |
+| Model se namesti, Applications zažene instanco ob oddaji, prijava prek Keycloaka | izvedeno, `infra/camunda/smoke_test.py` |
 | Tabeli DMN `flags` in `route` | izvedeno, `tests/test_rules.py`: 35 vlog se ujema s kalkulatorjem (V13 se zapre pred pravili) |
-| REST konektorji do Registries, Premium in Applications (spis vloge) | izvedeno; razvojne vloge oddajo prave dokumente, test preveri spis in dnevnik dogodkov |
+| REST konektorji do Registries, Premium, Applications (spis vloge in mejniki), Offers in Policies | izvedeno; razvojne vloge oddajo prave dokumente, test preveri stanje, dnevnik dogodkov, ponudbo in polico |
+| Applications zažene in nadaljuje proces (dispečer outboxa), Offers sporoči sprejem ponudbe | izvedeno |
 | Zastavica S1, ko register ni dosegljiv (dogodek napake »Register ni dosegljiv« z opombo na diagramu) | izvedeno |
 | Obrazec za tehnika | izvedeno (`forms/review.form`) |
-| Nadomestki za agente in storitve, ki še ne obstajajo | izvedeno (`stubs/`) |
+| Nadomestki za agente | izvedeno (`stubs/`) |
 | Razvojne vloge skozi celoten proces | izvedeno, `tests/test_process.py`: vseh 12, izid in premija na cent |
 | Zavrnitev, dopolnitev po pregledu, časovniki 7 dni, 24 ur in 30 dni | izvedeno, `tests/test_process.py` |
 | Zastavica S1 ob napaki pravega agenta (dogodki napake na agentnih nalogah) | z agenti |
