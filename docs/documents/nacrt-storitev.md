@@ -101,7 +101,7 @@ Vsaka faza: koda, testi xUnit (proti PostgreSQL in Kafki v vsebnikih), pregled k
 
 ### Faza 3: Offers
 
-- [ ] Sestava in preverba ponudbe, sprejem (Camunda, Applications), PDF; baza `offers`.
+- [x] Sestava in preverba ponudbe, sprejem (Camunda, Applications), PDF; baza `offers`. Odjemalec `offers` v Keycloaku in vloga v Camundi prideta v fazi 5; do takrat sprejem v Compose vrne 503.
 
 ### Faza 4: Policies
 

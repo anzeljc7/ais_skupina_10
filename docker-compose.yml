@@ -60,6 +60,34 @@ services:
       - /tmp
     restart: unless-stopped
 
+  # Offers: step "Sestavi in preveri ponudbo", the customer's acceptance and the offer PDF
+  offers:
+    build:
+      context: ./services
+      dockerfile: src/Offers.Api/Dockerfile
+    image: ais10/offers:local
+    ports:
+      - "127.0.0.1:8086:8080"
+    environment:
+      Logging__Console__FormatterName: json
+      ConnectionStrings__Offers: Host=postgres;Port=5432;Database=offers;Username=offers;Password=${OFFERS_DB_PASSWORD:-offers-dev}
+      # customer tokens (/api/v1/me): issuer is the public URL, keys are read inside the network
+      Auth__Issuer: http://localhost:8180/realms/ais10
+      Auth__JwksUrl: http://keycloak:8080/realms/ais10/protocol/openid-connect/certs
+      # acceptance: message offer-accepted to the process (own Keycloak client), then Applications
+      Camunda__RestUrl: http://camunda:8080
+      Camunda__TokenUrl: http://keycloak:8080/realms/ais10/protocol/openid-connect/token
+      Camunda__ClientId: offers
+      Camunda__ClientSecret: ${OFFERS_CLIENT_SECRET:-offers-dev-secret}
+      Applications__Url: http://applications:8080
+    depends_on:
+      postgres:
+        condition: service_healthy
+    read_only: true
+    tmpfs:
+      - /tmp
+    restart: unless-stopped
+
   # MCP server for agents over Registries (one tool, oceni_vrednost)
   mcp-registries:
     build:
@@ -113,6 +141,7 @@ services:
       KEYCLOAK_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:-keycloak-dev}
       CAMUNDA_DB_PASSWORD: ${CAMUNDA_DB_PASSWORD:-camunda-dev}
       APPLICATIONS_DB_PASSWORD: ${APPLICATIONS_DB_PASSWORD:-applications-dev}
+      OFFERS_DB_PASSWORD: ${OFFERS_DB_PASSWORD:-offers-dev}
     volumes:
       - postgres-data:/var/lib/postgresql
       - ./infra/postgres/initdb:/docker-entrypoint-initdb.d:ro
