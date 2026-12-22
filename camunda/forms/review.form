@@ -55,7 +55,7 @@
           "type": "group",
           "label": "Popravki (samo pri potrditvi; prazno pomeni brez popravka)",
           "path": "corrections",
-          "conditional": { "hide": "=decision != \"potrdi\"" },
+          "conditional": { "hide": "=review.decision != \"potrdi\"" },
           "components": [
             {
               "id": "premiumClass",
