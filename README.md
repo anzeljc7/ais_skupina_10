@@ -7,6 +7,7 @@ Digitalna transformacija sklepanja avtomobilskega zavarovanja (AO in kasko) z ag
 | `docs/` | prijava teme, konkretizacija problema, ciljev in tehničnih zahtev, modela BPMN AS-IS in TO-BE |
 | `test-cases/` | kalkulator pričakovanih rezultatov (Python, paket `underwriting`), testna zbirka 36 vlog, podatki simuliranih registrov, dokazi |
 | `test-documents/` | dokumenti strank za 36 vlog (`development/` in `held-out/`) |
+| [evaluation/as-is/](evaluation/as-is/README.md) | Ročna obravnava v paru, časovni žigi in poročilo za primerjavo AS-IS s TO-BE. Zagon s `python evaluation/as-is/app.py --open`. |
 | `services/` | mikrostoritve .NET: `Registries.Api` (simulirani registri in preverba podatkov), `Premium.Api` (izračun premije), `Applications.Api` (spis vloge z dokumenti in dnevnikom dogodkov), `Offers.Api` (ponudba), `Policies.Api` (polica) in `Notifications.Api` (sporočila stranki in dogodki v živo); glej [services/README.md](services/README.md) |
 | `mcp-servers/` | strežniki MCP v Pythonu, ki agentom odpirajo orodja: `mcp-registries` (vrednost vozila) in `mcp-applications` (dokumenti, izluščeni podatki, ocena vozila); glej [mcp-servers/README.md](mcp-servers/README.md) |
 | `camunda/` | izvedljiv model procesa TO-BE (BPMN), tabeli DMN, obrazec tehnika, nadomestki za agente in storitve; glej [camunda/README.md](camunda/README.md) |

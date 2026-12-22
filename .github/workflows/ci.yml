@@ -18,6 +18,9 @@ jobs:
           python-version: "3.12"
       - run: pip install pytest
       - run: python -m pytest -q
+      - name: AS-IS manual evaluation tool
+        working-directory: .
+        run: python -m unittest discover -s evaluation/as-is -v
       - name: Service reference is up to date
         run: python export_reference.py --check
 
