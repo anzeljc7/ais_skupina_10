@@ -1,178 +1,20 @@
-# npm test -- --watch=false (2026-12-14)
+# npm test -- --watch=false (2026-12-22)
+
+> portal@0.0.0 test
+> ng test --watch=false
+
 ❯ Building...
 ✔ Building...
-Application bundle generation complete. [9.072 seconds] - 2026-12-14T12:43:53.675Z
+Application bundle generation complete. [13.166 seconds] - 2026-12-22T15:54:50.072Z
 
 
  RUN  v5.1.2 C:/Users/timpe/OneDrive/Namizje/Faks/mag/1.letnik/AIS/ais_skupina_10/frontend/portal
 
- ✓  portal  src/app/pages/new-application/wizard.spec.ts > NewApplicationWizard > shows the deductible only for casco 283ms
- ✓  portal  src/app/pages/new-application/wizard.spec.ts > NewApplicationWizard > needs the text before step 3 and the registration certificate before step 4 291ms
-stdout | src/app/core/sim/sim-backend.spec.ts > SimBackend > seeds the sample data for stranka1 and nothing for a new customer
-[api] GET /api/v1/me/applications 
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
 
-stdout | src/app/core/sim/sim-backend.spec.ts > SimBackend > seeds the sample data for stranka1 and nothing for a new customer
-[api] GET /api/v1/me/messages 
-
-stdout | src/app/core/sim/sim-backend.spec.ts > SimBackend > seeds the sample data for stranka1 and nothing for a new customer
-[api] GET /api/v1/me/applications 
-
- ✓  portal  src/app/pages/new-application/wizard.spec.ts > NewApplicationWizard > a guest is asked to sign in or register on submit; the draft goes along 743ms
- ✓  portal  src/app/core/sim/sim-backend.spec.ts > SimBackend > seeds the sample data for stranka1 and nothing for a new customer 90ms
-stdout | src/app/core/sim/sim-backend.spec.ts > SimBackend > a complete AO application gets an offer
-[api] POST /api/v1/applications (multipart, Idempotency-Key, Bearer token) {
-  insuranceType: 'AO',
-  deductible: null,
-  parts: [ 'vloga', 'prometno_dovoljenje', 'potrdilo_o_skodnem_dogajanju' ]
-}
-
- ✓  portal  src/app/core/draft.service.spec.ts > wizard rules > step 2 needs the customer text, step 3 the registration certificate 7ms
- ✓  portal  src/app/core/draft.service.spec.ts > wizard rules > submission needs text, certificate and the confirmation 2ms
- ✓  portal  src/app/core/draft.service.spec.ts > wizard rules > counts missing photos only for casco 1ms
- ✓  portal  src/app/core/draft.service.spec.ts > wizard rules > sends photos only for casco 3ms
- ✓  portal  src/app/core/draft.service.spec.ts > wizard rules > refuses files Applications would refuse 17ms
- ✓  portal  src/app/core/application.spec.ts > progressSteps > shows a new application in processing 10ms
- ✓  portal  src/app/core/application.spec.ts > progressSteps > marks the customer turn orange: supplement in step 2, offer in step 3 3ms
- ✓  portal  src/app/core/application.spec.ts > progressSteps > stops a rejected, closed or expired application 2ms
- ✓  portal  src/app/core/application.spec.ts > progressSteps > completes all four steps when insured 1ms
- ✓  portal  src/app/core/application.spec.ts > checklist > has no photo step for AO 2ms
- ✓  portal  src/app/core/application.spec.ts > checklist > shows the technician review in progress for casco 1ms
- ✓  portal  src/app/core/application.spec.ts > checklist > starts with the application received 1ms
- ✓  portal  src/app/core/application.spec.ts > customer texts > names the vehicle once it is known 1ms
- ✓  portal  src/app/core/application.spec.ts > customer texts > describes the coverage 1ms
- ✓  portal  src/app/core/application.spec.ts > customer texts > describes a row by state 1ms
- ✓  portal  src/app/core/application.spec.ts > format > formats amounts as Slovenian euros 159ms
- ✓  portal  src/app/core/application.spec.ts > format > counts days left in Slovenian 1ms
- ✓  portal  src/app/core/application.spec.ts > format > shows file sizes 1ms
- ✓  portal  src/app/core/draft.service.spec.ts > DraftService > keeps the draft and its idempotency key across a reload 115ms
- ✓  portal  src/app/core/draft.service.spec.ts > DraftService > reset starts a new draft with a new key 13ms
-stdout | src/app/core/sim/sim-backend.spec.ts > SimBackend > a complete AO application gets an offer
-[api] GET /api/v1/me/applications/30848ee1-471f-4203-8935-82f8942edd8d 
-
-stdout | src/app/core/sim/sim-backend.spec.ts > SimBackend > without the claims certificate it asks for a supplement, then makes an offer
-[api] POST /api/v1/applications (multipart, Idempotency-Key, Bearer token) {
-  insuranceType: 'AO',
-  deductible: null,
-  parts: [ 'vloga', 'prometno_dovoljenje' ]
-}
-
-stdout | src/app/core/sim/sim-backend.spec.ts > SimBackend > without the claims certificate it asks for a supplement, then makes an offer
-[api] GET /api/v1/me/applications/62492125-6e50-42eb-975d-6ba074d2dd06 
-
-stdout | src/app/core/sim/sim-backend.spec.ts > SimBackend > without the claims certificate it asks for a supplement, then makes an offer
-[api] POST /api/v1/applications/62492125-6e50-42eb-975d-6ba074d2dd06/supplements (multipart, Idempotency-Key) { parts: [ 'potrdilo_o_skodnem_dogajanju' ] }
-
-stdout | src/app/core/sim/sim-backend.spec.ts > SimBackend > without the claims certificate it asks for a supplement, then makes an offer
-[api] GET /api/v1/me/applications/62492125-6e50-42eb-975d-6ba074d2dd06 
-
-stdout | src/app/core/sim/sim-backend.spec.ts > SimBackend > a message instead of the document is enough; the offer uses the starting premium class
-[api] POST /api/v1/applications (multipart, Idempotency-Key, Bearer token) {
-  insuranceType: 'AO',
-  deductible: null,
-  parts: [ 'vloga', 'prometno_dovoljenje' ]
-}
-
-stdout | src/app/core/sim/sim-backend.spec.ts > SimBackend > a message instead of the document is enough; the offer uses the starting premium class
-[api] POST /api/v1/applications/3eb72e20-5ae0-4703-8887-e62a1009946d/supplements (multipart, Idempotency-Key) { parts: [ 'sporocilo' ] }
-
-stdout | src/app/core/sim/sim-backend.spec.ts > SimBackend > a message instead of the document is enough; the offer uses the starting premium class
-[api] GET /api/v1/me/applications/3eb72e20-5ae0-4703-8887-e62a1009946d 
-
- ✓  portal  src/app/core/sim/sim-backend.spec.ts > SimBackend > a complete AO application gets an offer 405ms
- ✓  portal  src/app/core/sim/sim-backend.spec.ts > SimBackend > without the claims certificate it asks for a supplement, then makes an offer 31ms
-stdout | src/app/core/sim/sim-backend.spec.ts > SimBackend > casco without photos asks for the missing photos
-[api] POST /api/v1/applications (multipart, Idempotency-Key, Bearer token) {
-  insuranceType: 'AO+KASKO',
-  deductible: 1,
-  parts: [ 'vloga', 'prometno_dovoljenje', 'potrdilo_o_skodnem_dogajanju' ]
-}
-
-stdout | src/app/core/sim/sim-backend.spec.ts > SimBackend > casco without photos asks for the missing photos
-[api] GET /api/v1/me/applications/628cb071-75c1-49dd-a9c1-4141cb2e26b9 
-
-stdout | src/app/core/sim/sim-backend.spec.ts > SimBackend > casco with all photos: offer with the deductible and accepted offer gets a policy
-[api] POST /api/v1/applications (multipart, Idempotency-Key, Bearer token) {
-  insuranceType: 'AO+KASKO',
-  deductible: 2,
-  parts: [
-    'vloga',
-    'prometno_dovoljenje',
-    'potrdilo_o_skodnem_dogajanju',
-    'foto_spredaj',
-    'foto_zadaj',
-    'foto_levo',
-    'foto_desno',
-    'foto_stevec'
-  ]
-}
-
-stdout | src/app/core/sim/sim-backend.spec.ts > SimBackend > casco with all photos: offer with the deductible and accepted offer gets a policy
-[api] GET /api/v1/me/applications/e789a77a-349a-48d3-9100-8e85e343010e 
-
-stdout | src/app/core/sim/sim-backend.spec.ts > SimBackend > casco with all photos: offer with the deductible and accepted offer gets a policy
-[api] POST /api/v1/me/applications/e789a77a-349a-48d3-9100-8e85e343010e/offer/acceptance { offerNumber: 'PON-2026-0160', termsAccepted: true }
-
-stdout | src/app/core/sim/sim-backend.spec.ts > SimBackend > casco with all photos: offer with the deductible and accepted offer gets a policy
-[api] GET /api/v1/me/applications/e789a77a-349a-48d3-9100-8e85e343010e 
-
-stdout | src/app/core/sim/sim-backend.spec.ts > SimBackend > the same Idempotency-Key returns the same application (V32)
-[api] POST /api/v1/applications (multipart, Idempotency-Key, Bearer token) {
-  insuranceType: 'AO',
-  deductible: null,
-  parts: [ 'vloga', 'prometno_dovoljenje', 'potrdilo_o_skodnem_dogajanju' ]
-}
-
-stdout | src/app/core/sim/sim-backend.spec.ts > SimBackend > the same Idempotency-Key returns the same application (V32)
-[api] POST /api/v1/applications (multipart, Idempotency-Key, Bearer token) {
-  insuranceType: 'AO',
-  deductible: null,
-  parts: [ 'vloga', 'prometno_dovoljenje', 'potrdilo_o_skodnem_dogajanju' ]
-}
-
-stdout | src/app/core/sim/sim-backend.spec.ts > SimBackend > the same Idempotency-Key returns the same application (V32)
-[api] GET /api/v1/me/applications 
-
- ✓  portal  src/app/core/sim/sim-backend.spec.ts > SimBackend > a message instead of the document is enough; the offer uses the starting premium class 83ms
- ✓  portal  src/app/core/sim/sim-backend.spec.ts > SimBackend > casco without photos asks for the missing photos 45ms
- ✓  portal  src/app/core/sim/sim-backend.spec.ts > SimBackend > casco with all photos: offer with the deductible and accepted offer gets a policy 42ms
-stdout | src/app/core/sim/sim-backend.spec.ts > SimBackend > keeps uploaded documents for download
-[api] POST /api/v1/applications (multipart, Idempotency-Key, Bearer token) {
-  insuranceType: 'AO',
-  deductible: null,
-  parts: [ 'vloga', 'prometno_dovoljenje', 'potrdilo_o_skodnem_dogajanju' ]
-}
-
-stdout | src/app/core/sim/sim-backend.spec.ts > SimBackend > keeps uploaded documents for download
-[api] GET /api/v1/applications/ca13e69c-3866-40b2-9f8a-baac158101ed/documents/76371ea2-01b6-4eca-9db8-eae17fb266de/content 
-
-stdout | src/app/core/sim/sim-backend.spec.ts > SimBackend > a dropped connection loses events, the stored state is still right
-[api] POST /api/v1/applications (multipart, Idempotency-Key, Bearer token) {
-  insuranceType: 'AO',
-  deductible: null,
-  parts: [ 'vloga', 'prometno_dovoljenje', 'potrdilo_o_skodnem_dogajanju' ]
-}
-
-stdout | src/app/core/sim/sim-backend.spec.ts > SimBackend > a dropped connection loses events, the stored state is still right
-[api] GET /api/v1/me/applications/733d87cc-e221-418a-85c5-932fb3c47d51 
-
- ✓  portal  src/app/core/sim/sim-backend.spec.ts > SimBackend > the same Idempotency-Key returns the same application (V32) 11ms
- ✓  portal  src/app/core/sim/sim-backend.spec.ts > SimBackend > keeps uploaded documents for download 38ms
- ✓  portal  src/app/core/sim/sim-backend.spec.ts > SimBackend > a dropped connection loses events, the stored state is still right 20ms
- ✓  portal  src/app/core/sim/sim-backend.spec.ts > simulator helpers > reads make, model and plate from the customer text 3ms
- ✓  portal  src/app/core/sim/sim-backend.spec.ts > simulator helpers > counts documents in Slovenian 3ms
- ✓  portal  src/app/core/store/application.store.spec.ts > applyEvent > ApplicationUpdated sets status, progress, vehicle and history 9ms
- ✓  portal  src/app/core/store/application.store.spec.ts > applyEvent > SupplementRequested waits for the customer 1ms
- ✓  portal  src/app/core/store/application.store.spec.ts > applyEvent > OfferReady replaces the supplement with the offer 1ms
- ✓  portal  src/app/core/store/application.store.spec.ts > applyEvent > final events end the application 1ms
- ✓  portal  src/app/core/store/application.store.spec.ts > applyEvent > ignores events of unknown applications 1ms
- ✓  portal  src/app/core/store/application.store.spec.ts > ApplicationStore > groups applications for the overview 65ms
- ✓  portal  src/app/core/store/application.store.spec.ts > ApplicationStore > marks messages read and unread 25ms
- ✓  portal  src/app/core/store/application.store.spec.ts > ApplicationStore > adds a live message once 10ms
- ✓  portal  src/app/core/store/application.store.spec.ts > ApplicationStore > accepting an offer waits for the policy 21ms
- ✓  portal  src/app/core/store/application.store.spec.ts > ApplicationStore > a reload that overlaps a live event reads again instead of overwriting it 7ms
-
- Test Files  5 passed (5)
-      Tests  44 passed (44)
-   Start at  13:43:55
-   Duration  13.76s (environment 67%, setup 26%, tests 4%, worker 1%, import 1%, transform 1%)
+ Test Files  8 passed (8)
+      Tests  63 passed (63)
+   Start at  16:54:51
+   Duration  14.10s (environment 76%, setup 17%, transform 3%, tests 2%, worker 1%, import 1%)
 

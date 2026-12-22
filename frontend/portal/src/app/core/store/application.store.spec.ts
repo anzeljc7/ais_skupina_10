@@ -53,6 +53,13 @@ describe('applyEvent', () => {
     expect(find(applyEvent(apps, 'OfferExpired', { applicationId: OCTAVIA, occurredAt: at }), OCTAVIA).status).toBe('POTEKLA');
   });
 
+  it('applies an event once, even if a REST answer already contained it', () => {
+    const offered = applyEvent(apps, 'OfferExpired', { applicationId: OCTAVIA, occurredAt: '2026-12-14T09:00:00Z' });
+    // the same moment as the database and the event write it
+    const again = applyEvent(offered, 'OfferExpired', { applicationId: OCTAVIA, occurredAt: '2026-12-14T09:00:00.000+00:00' });
+    expect(find(again, OCTAVIA)).toBe(find(offered, OCTAVIA));
+  });
+
   it('ignores events of unknown applications', () => {
     expect(applyEvent(apps, 'OfferExpired', { applicationId: 'other', occurredAt: at })).toEqual(apps);
   });
@@ -64,6 +71,8 @@ describe('ApplicationStore', () => {
   const applications = {
     list: vi.fn(() => (resolveList ? new Promise<Application[]>((r) => (resolveList = r)) : Promise.resolve(structuredClone(SEED_APPLICATIONS)))),
   };
+  const get = vi.fn(async (id: string) => structuredClone(SEED_APPLICATIONS.find((a) => a.id === id)));
+  const accept = vi.fn(async () => undefined);
   const messages = { list: vi.fn(async () => structuredClone(SEED_MESSAGES) as Message[]), markRead: vi.fn(async () => undefined), markUnread: vi.fn(async () => undefined) };
 
   beforeEach(() => {
@@ -71,9 +80,9 @@ describe('ApplicationStore', () => {
     vi.clearAllMocks();
     TestBed.configureTestingModule({
       providers: [
-        { provide: ApplicationsApi, useValue: applications },
+        { provide: ApplicationsApi, useValue: { ...applications, get } },
         { provide: MessagesApi, useValue: messages },
-        { provide: OffersApi, useValue: { accept: vi.fn(async () => undefined) } },
+        { provide: OffersApi, useValue: { accept } },
       ],
     });
     store = TestBed.inject(ApplicationStore);
@@ -120,5 +129,44 @@ describe('ApplicationStore', () => {
     resolveList = undefined;
     await reloading;
     expect(applications.list).toHaveBeenCalledTimes(2);
+  });
+
+  it('reports a failed load and recovers', async () => {
+    applications.list.mockRejectedValueOnce(new Error('503'));
+    await store.reload();
+    expect([store.failed(), store.loaded()]).toEqual([true, false]);
+    await store.reload();
+    expect([store.failed(), store.loaded()]).toEqual([false, true]);
+  });
+
+  it('drops an answer that comes after sign-out', async () => {
+    resolveList = () => undefined;
+    const reloading = store.reload();
+    store.clear();
+    resolveList(structuredClone(SEED_APPLICATIONS));
+    await reloading;
+    expect(store.applications()).toEqual([]);
+    expect(store.loaded()).toBe(false);
+  });
+
+  it('reads an application it does not know when an event names it', async () => {
+    store.apply('OfferExpired', { applicationId: OCTAVIA, occurredAt: at });
+    await vi.waitFor(() => expect(store.application(OCTAVIA)).toBeDefined());
+    expect(get).toHaveBeenCalledWith(OCTAVIA);
+  });
+
+  it('a refused acceptance reads the real state again', async () => {
+    await store.reload();
+    accept.mockRejectedValueOnce(new Error('409'));
+    await expect(store.acceptOffer(OCTAVIA)).rejects.toThrow('409');
+    expect(store.application(OCTAVIA)?.status).toBe('PONUDBA');
+    expect(applications.list).toHaveBeenCalledTimes(2);
+  });
+
+  it('a message that could not be marked read stays unread', async () => {
+    await store.reload();
+    messages.markRead.mockRejectedValueOnce(new Error('503'));
+    await store.setRead('m1', true);
+    expect(store.unreadCount()).toBe(2);
   });
 });

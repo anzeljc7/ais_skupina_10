@@ -3,6 +3,7 @@ import { RouterOutlet } from '@angular/router';
 import { environment } from '../environments/environment';
 import { AuthService } from './core/auth/auth.service';
 import { SessionService } from './core/session.service';
+import { ApplicationStore } from './core/store/application.store';
 import { DemoPanel } from './dev/demo-panel';
 import { Header } from './layout/header';
 import { Toasts } from './layout/toasts';
@@ -16,6 +17,10 @@ import { Toasts } from './layout/toasts';
     @if (reconnecting()) {
       <div class="banner" role="status">Povezava je bila prekinjena. Ponovno se povezujemo, podatki se bodo osvežili sami.</div>
     }
+    @if (store.failed()) {
+      <div class="banner" role="alert">Podatkov trenutno ne moremo osvežiti.
+        <button type="button" class="btn link" data-action="retry-load" (click)="store.reload()">Poskusi znova</button></div>
+    }
     <main><router-outlet /></main>
     <footer class="footer">Zavarovalnica AIS je izmišljena. Študijski prototip AIS, skupina 10; vsi podatki so izmišljeni.</footer>
     <app-toasts />
@@ -24,6 +29,7 @@ import { Toasts } from './layout/toasts';
 export class App {
   private readonly auth = inject(AuthService);
   private readonly session = inject(SessionService);
+  protected readonly store = inject(ApplicationStore);
 
   protected readonly reconnecting = computed(() => this.session.connection() === 'Reconnecting');
   protected readonly demo = computed(() => environment.simulator && this.auth.signedIn());

@@ -1,6 +1,6 @@
-// Backend in the browser for the services that do not exist yet (actions.md, section 6). It keeps each
+// Backend in the browser for work on the portal without the services (environment.simulator). It keeps each
 // customer's applications and messages in localStorage (files in IndexedDB), runs a scripted version of the
-// underwriting process after a submission, and pushes the same events the real backend will send over SignalR.
+// underwriting process after a submission, and pushes the same events the real backend sends over SignalR.
 // Nothing here decides anything for real: amounts and texts are fictional.
 import { Injectable, inject } from '@angular/core';
 import { AuthService } from '../auth/auth.service';

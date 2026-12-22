@@ -1,4 +1,4 @@
-import { Injectable, effect, inject, untracked } from '@angular/core';
+import { Injectable, computed, effect, inject, untracked } from '@angular/core';
 import { CustomerHub } from './api/apis';
 import { vehicleName } from './application';
 import { AuthService } from './auth/auth.service';
@@ -43,14 +43,19 @@ export class SessionService {
       this.toast.show('Povezava vzpostavljena', 'Podatki so osveženi.');
     });
 
+    // by customer, not by token: a renewed token must not load everything again
+    const customer = computed(() => this.auth.user()?.sub);
     effect(() => {
-      const user = this.auth.user();
-      untracked(() => (user ? this.open() : this.close()));
+      const signedIn = customer() !== undefined;
+      untracked(() => void (signedIn ? this.open() : this.close()));
     });
   }
 
   private async open(): Promise<void> {
-    await Promise.all([this.store.reload(), this.hub.start()]);
+    void this.store.reload();
+    await this.hub.start();
+    // events between the first read and the connection were missed
+    if (this.hub.state() === 'Connected') void this.store.reload();
   }
 
   private close(): void {

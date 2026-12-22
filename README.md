@@ -10,7 +10,7 @@ Digitalna transformacija sklepanja avtomobilskega zavarovanja (AO in kasko) z ag
 | `services/` | mikrostoritve .NET: `Registries.Api` (simulirani registri in preverba podatkov), `Premium.Api` (izračun premije), `Applications.Api` (spis vloge z dokumenti in dnevnikom dogodkov), `Offers.Api` (ponudba), `Policies.Api` (polica) in `Notifications.Api` (sporočila stranki in dogodki v živo); glej [services/README.md](services/README.md) |
 | `mcp-servers/` | strežniki MCP v Pythonu, ki agentom odpirajo orodja: `mcp-registries` (vrednost vozila) in `mcp-applications` (dokumenti, izluščeni podatki, ocena vozila); glej [mcp-servers/README.md](mcp-servers/README.md) |
 | `camunda/` | izvedljiv model procesa TO-BE (BPMN), tabeli DMN, obrazec tehnika, nadomestki za agente in storitve; glej [camunda/README.md](camunda/README.md) |
-| `frontend/` | portal za stranko v Angularju (`portal/`, prijava prek Keycloaka, podatki zaenkrat iz simulatorja v brskalniku; storitve so dosegljive prek prehoda `:8090`) in klikabilen mock (`mock/`); glej [frontend/portal/README.md](frontend/portal/README.md) |
+| `frontend/` | portal za stranko v Angularju (`portal/`, prijava prek Keycloaka, podatki in dogodki v živo iz storitev prek prehoda `:8090`) in klikabilen mock (`mock/`); glej [frontend/portal/README.md](frontend/portal/README.md) |
 | `infra/` | infrastruktura: PostgreSQL, Camunda, Keycloak (realm `ais10`, vloge `stranka`, `tehnik`, `agent`), Kafka in prehod za portal (nginx); glej [infra/README.md](infra/README.md) |
 
 ## Hitri zagon

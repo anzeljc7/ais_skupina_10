@@ -54,12 +54,25 @@ const REDUCERS: { [K in AppEvent]: (a: Application, e: HubEvents[K]) => Applicat
   }),
 };
 
-/** Applies an application event; events for unknown applications are ignored (the next reload brings them). */
+/**
+ * An event can arrive after the REST answer that already contains it (Kafka is slower than a read). Applying it
+ * again would repeat the history entry and set the status back, so it is recognised by its time and text.
+ */
+const alreadyApplied = (a: Application, updated: Application): boolean => {
+  const entry = updated.history[updated.history.length - 1];
+  return a.history.some((h) => h.text === entry.text && Date.parse(h.at) === Date.parse(entry.at));
+};
+
+/** Applies an application event once; events for unknown applications are ignored (the store reads those). */
 export const applyEvent = <K extends AppEvent>(
   applications: Application[],
   name: K,
   event: HubEvents[K],
 ): Application[] =>
-  applications.map((a) => (a.id === event.applicationId ? REDUCERS[name](a, event) : a));
+  applications.map((a) => {
+    if (a.id !== event.applicationId) return a;
+    const updated = REDUCERS[name](a, event);
+    return alreadyApplied(a, updated) ? a : updated;
+  });
 
 export const APP_EVENTS = Object.keys(REDUCERS) as AppEvent[];
