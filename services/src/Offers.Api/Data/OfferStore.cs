@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
+using Insurance.Common;
 using Npgsql;
 using NpgsqlTypes;
 using Offers.Api.Contracts;
@@ -51,7 +52,11 @@ public sealed class OfferStore(NpgsqlDataSource dataSource, TimeProvider clock)
         considered::text, justification, justification_source, vehicle::text, reviewed, created_at, accepted_at, customer::text
         """;
 
-    public DateOnly Today => DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
+    /// <summary>
+    /// Today in Slovenia: the offer is valid through its last day there; the process timer (I_potek) fires at the start of
+    /// the next day in Europe/Ljubljana, so an acceptance the offer allows still finds the process waiting.
+    /// </summary>
+    public DateOnly Today => SlovenianFormat.Day(clock.GetUtcNow());
 
     /// <summary>Creates the application's offer; if it already has one, returns that one (created: false).</summary>
     public async Task<(OfferResponse Offer, bool Created)> CreateAsync(NewOffer offer, CancellationToken ct)
@@ -93,7 +98,7 @@ public sealed class OfferStore(NpgsqlDataSource dataSource, TimeProvider clock)
             p.Add(new NpgsqlParameter("owner", NpgsqlDbType.Text) { Value = (object?)offer.Owner ?? DBNull.Value });
             p.AddWithValue("status", Open);
             p.AddWithValue("now", now);
-            p.AddWithValue("validUntil", DateOnly.FromDateTime(now.UtcDateTime).AddDays(Domain.OfferComposer.ValidityDays));
+            p.AddWithValue("validUntil", SlovenianFormat.Day(now).AddDays(Domain.OfferComposer.ValidityDays));
             p.AddWithValue("type", offer.InsuranceType);
             p.Add(new NpgsqlParameter("deductible", NpgsqlDbType.Integer) { Value = (object?)offer.Deductible ?? DBNull.Value });
             p.AddWithValue("mtpl", offer.Mtpl);

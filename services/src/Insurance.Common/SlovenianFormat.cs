@@ -23,7 +23,10 @@ public static class SlovenianFormat
     public static string Date(DateOnly date) => $"{date.Day}. {date.Month}. {date.Year}";
 
     /// <summary>The calendar day of a moment in Slovenia (a deadline at 23.30 UTC is already the next day in Ljubljana).</summary>
-    public static string Date(DateTimeOffset moment) => Date(DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(moment, Slovenia).DateTime));
+    public static string Date(DateTimeOffset moment) => Date(Day(moment));
+
+    /// <summary>The calendar day in Slovenia on which the moment falls.</summary>
+    public static DateOnly Day(DateTimeOffset moment) => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(moment, Slovenia).DateTime);
 
     /// <summary>Europe/Ljubljana; Windows without ICU knows it only by its Windows id; UTC if neither is installed.</summary>
     public static readonly TimeZoneInfo Slovenia = Find("Europe/Ljubljana") ?? Find("Central Europe Standard Time") ?? TimeZoneInfo.Utc;

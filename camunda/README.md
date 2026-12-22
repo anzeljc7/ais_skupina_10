@@ -59,7 +59,7 @@ Naloge, ki kličejo storitve .NET, izvede REST konektor Camunde (vsebnik `connec
 
 **Preverba** pošlje podatke iz `application` in rezultat zapiše v `verification`. Odziv 503 (nedosegljiv register, vloga V30) konektor pretvori v napako BPMN `REGISTRY_UNAVAILABLE`, ki jo ujame dogodek `B_register`: nastavi `error = "registri"` in `verification = null`, proces gre naprej do pravil in dobi zastavico S1.
 
-**Premija** sestavi zahtevek tako kot kalkulator: moč in prvo registracijo iz registra (iz `verification.mismatches`, če se razlikujeta od vloge), premijski razred iz evidence (`verification.premiumClass`) ali popravka tehnika (`review.corrections.premiumClass`), kasko samo pri `AO+KASKO`, če tehnik ni izbral `brez_kaska`, z zavarovalno vsoto iz ocene vozila ali popravka tehnika. Rezultat je v `premium`.
+**Premija** sestavi zahtevek tako kot kalkulator: moč in prvo registracijo iz registra (iz `verification.mismatches`, če se razlikujeta od vloge), premijski razred iz evidence (`verification.premiumClass`) ali popravka tehnika (`review.corrections.premiumClass`), kasko samo pri `AO+KASKO` (kritje stranke iz portala ima prednost pred izluščenim), če tehnik ni izbral `brez_kaska`, s franšizo iz istega kritja, z zavarovalno vsoto iz ocene vozila ali popravka tehnika. Rezultat je v `premium`.
 
 `D_pot` (Določi zastavice in pot) izvede Camunda sama s tabelo DMN `route` (zahteva tabelo `flags`). `U_pregled` (Preglej primer in odloči) je uporabniška naloga za skupino `tehnik` v Tasklistu z obrazcem `review`: povzetek vloge, zastavice z razlogi, neskladja z dokazi in ocena vozila; tehnik izbere odločitev, po potrebi vnese popravka (premijski razred, vrednost vozila) in utemeljitev. Rezultat je `review` (`decision`, `corrections`, `comment`).
 
@@ -81,11 +81,12 @@ Storitvi objavljata s svojima odjemalcema v Keycloaku (`applications`, `offers`;
 | `missing` (seznam) | agent za sprejem | `G_dop`: dopolnitev, če ni prazen in je bilo manj kot 3 krogov |
 | `supplementRound` (število) | izhod naloge `S_dop`, +1 na krog | `G_dop` |
 | `supplementRequestedBy` | izhod naloge `U_pregled` (`tehnik` ob odločitvi `zahtevaj_dopolnitev`); `S_dop` ga pobriše | `S_dop`: kdo zahteva dopolnitev |
-| `application.insurance.type` | agent za sprejem | `G_kasko`: `"AO+KASKO"` pomeni oceno vozila |
+| `caseFile.cover` (`type`, `deductible`) | `T_spis` iz Applications: kritje, ki ga je stranka izbrala v portalu; `null` pri testnih oddajah | ima prednost pred `application.insurance` v `G_kasko`, `D_pot` in `T_premija` |
+| `application.insurance.type` | agent za sprejem (iz besedila vloge) | `G_kasko`: `"AO+KASKO"` pomeni oceno vozila (če stranka kritja ni izbrala) |
 | `flags`, `route`, `rulesVersion` | tabela DMN `route` (izhod `routing`) | `G_zast`: `route = "PREGLED"` gre k tehniku; `flags` je seznam `{code, reason}`, prazen, če zastavic ni |
-| `review.decision` | obrazec tehnika | `G_odl`: `potrdi` ali `brez_kaska` → premija, `zahtevaj_dopolnitev` → dopolnitev, `zavrni_neveljavno` → zavrnitev |
+| `review.decision` | obrazec tehnika | `G_odl`: `potrdi` ali `brez_kaska` → premija, `zahtevaj_dopolnitev` → dopolnitev (obrazec jo ponudi samo pred tretjim krogom), `zavrni_neveljavno` → zavrnitev |
 
-Časovniki: 7 dni na dopolnitev (`B_7dni`), 24 ur za odločitev tehnika (`B_24h`, ne prekine naloge), 30 dni za sprejem ponudbe (`I_potek`).
+Časovniki: 7 dni na dopolnitev (`B_7dni`), 24 ur za odločitev tehnika (`B_24h`, ne prekine naloge), 30 dni za sprejem ponudbe (`I_potek`: ob začetku dneva po `validUntil` ponudbe po slovenskem času, zato ponudba velja ves zadnji dan, kot piše v ponudbi in sporočilu stranki).
 
 ## Tabeli DMN
 
@@ -97,7 +98,7 @@ Vhodi tabele `flags` so spremenljivke procesa:
 | --- | --- | --- |
 | `verification` | odziv `POST /api/v1/verifications` (Registries); `null`, če register ni dosegljiv | N1–N4, T1, T4, T5 |
 | `assessment` (`photoRegistrationMatch`, `kmDeviation`, `damages`, `missingViews`, `value`) | agent za oceno vozila (kasko); `null` brez ocene | N5, N6, T2, T3, Z2 |
-| `application.insurance.type` | agent za sprejem | T4 (samo kasko) |
+| `application.insurance.type` | agent za sprejem; `D_pot` ga nadomesti s kritjem stranke (`caseFile.cover`), če ga je izbrala | T4 (samo kasko) |
 | `confidence` | najnižja zanesljivost, ki jo vrneta agenta | Z1 (< 0,80) |
 | `error` | proces, ko agent ali orodje ne uspe | S1 |
 | `supplementRound`, `missing` | proces in agent za sprejem | D1 (3 krogi in še manjka) |
@@ -142,9 +143,9 @@ python -m pytest -q camunda/tests/test_process.py   # potreben je celoten sklad 
 `tests/test_customer_journey.py` gre skozi vlogo V04 tako kot portal, vse prek prehoda `http://localhost:8090`:
 
 1. stranka `stranka1` se prijavi v Keycloak (authorization code s PKCE) in se poveže na hub `/hubs/customer` (negotiate, nato WebSocket z žetonom v poizvedbi);
-2. odda dokumente iz `test-documents/development/V04/submission` s kritjem iz testnega primera (`/api/v1/me/applications`);
+2. odda dokumente iz `test-documents/development/V04/submission` (`/api/v1/me/applications`); v obrazcu izbere samo AO, čeprav besedilo vloge prosi za AO in kasko;
 3. test instanci nastavi `testCase = V04`; če je nadomestek nalogo prevzel prej, razreši njegov incident;
-4. v živo dobi korak `spis`, `OfferReady` s premijo 857,90 EUR in sporočilo `offer`, prenese ponudbo kot PDF (Offers) in jo sprejme;
+4. v živo dobi korak `spis`, `OfferReady` samo za AO (premija AO iz testnega primera, kasko 0,00) in sporočilo `offer`, prenese ponudbo kot PDF (Offers) in jo sprejme;
 5. dobi `PolicyIssued` in sporočilo `policy`, prenese polico kot PDF (Policies), vloga je `SKLENJENO`, sporočili sta po vrsti (najnovejše prvo) in eno označi kot prebrano;
 6. proces se konča.
 

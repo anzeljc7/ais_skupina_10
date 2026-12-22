@@ -42,7 +42,8 @@ APPLICATION_FILE = {
     "PONUDBA_POTEKLA": ("POTEKLA", ["OfferSent", "OfferExpired"]),
     "CAKA_DOPOLNITEV": ("CAKA_DOPOLNITEV", ["SupplementRequested"]),
 }
-SUPPLEMENT_TIMEOUT, DECISION_TIMEOUT, OFFER_VALIDITY = timedelta(days=7), timedelta(hours=24), timedelta(days=30)
+# the offer is valid through its 30th day (Slovenian time, Offers); its timer fires at the start of the next day
+SUPPLEMENT_TIMEOUT, DECISION_TIMEOUT, OFFER_VALIDITY = timedelta(days=7), timedelta(hours=24), timedelta(days=31)
 TIMEOUT = 120
 
 

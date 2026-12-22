@@ -47,6 +47,12 @@ public sealed partial class ProcessDispatcher(NpgsqlDataSource dataSource, IProc
                 LogUnavailable(logger, e.Message);
                 wait = Backoff;
             }
+            catch (Exception e) when (e is not OperationCanceledException)
+            {
+                // anything else must not stop the service; the event stays pending and is tried again
+                LogFailed(logger, e);
+                wait = Backoff;
+            }
 
             await Task.Delay(wait, clock, stoppingToken).ConfigureAwait(false);
         }
@@ -106,4 +112,7 @@ public sealed partial class ProcessDispatcher(NpgsqlDataSource dataSource, IProc
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Process messages not passed on, retrying: {Reason}")]
     private static partial void LogUnavailable(ILogger logger, string reason);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Process messages not passed on, retrying")]
+    private static partial void LogFailed(ILogger logger, Exception exception);
 }

@@ -20,6 +20,9 @@ public sealed class OfferComposerTests
     [InlineData("Skupaj 1.044,90 in 412.50", new[] { "1044.90", "412.50" })]
     [InlineData("razred 5, 110 kW, 3 leta, franšiza 1 %, 18.600 brez valute", new string[0])]
     [InlineData("faktor razreda 0,55", new[] { "0.55" })]
+    [InlineData("Skupna premija znaša 950 evrov, kasko 412,5 EUR", new[] { "950", "412.5" })]
+    [InlineData("premija 225,50 eur oziroma € 857,90 ali EUR 18.600", new[] { "225.50", "857.90", "18600" })]
+    [InlineData("vrednost 18.600 evra in 1.044,9 €", new[] { "18600", "1044.9" })]
     public void Amounts_are_numbers_with_a_currency_or_two_decimals(string text, string[] expected) =>
         Assert.Equal(expected.Select(e => decimal.Parse(e, System.Globalization.CultureInfo.InvariantCulture)), OfferComposer.Amounts(text));
 
@@ -29,6 +32,9 @@ public sealed class OfferComposerTests
     [InlineData("Brez zneskov: upoštevali smo razred 5 in starost vozila.", "agent")]
     [InlineData("Premija AO je 230,00 EUR.", "predloga")]
     [InlineData("Vozilo je vredno 19.000 EUR.", "predloga")]
+    [InlineData("Skupna premija znaša 950 evrov.", "predloga")]
+    [InlineData("Kasko znaša 632,5 EUR.", "predloga")]
+    [InlineData("Kasko znaša 632,4 EUR, skupaj 857,90 evra.", "agent")]
     [InlineData("   ", "predloga")]
     public void Only_amounts_of_the_premium_record_keep_the_agents_text(string text, string source) =>
         Assert.Equal(source, OfferComposer.Justification(text, V04).Source);
@@ -61,7 +67,10 @@ public sealed class OfferComposerTests
 
 public sealed class CamundaMessagesTests
 {
-    private sealed class Camunda(Func<HttpRequestMessage, HttpStatusCode> publication) : HttpMessageHandler
+    private const string Token = """{"access_token":"t1","expires_in":300}""";
+
+    private sealed class Camunda(Func<HttpRequestMessage, HttpStatusCode> publication, string token = Token, TimeSpan? delay = null)
+        : HttpMessageHandler
     {
         public List<string> Calls { get; } = [];
 
@@ -69,20 +78,27 @@ public sealed class CamundaMessagesTests
         {
             var body = request.Content is null ? "" : await request.Content.ReadAsStringAsync(cancellationToken);
             Calls.Add($"{request.RequestUri!.AbsolutePath} {request.Headers.Authorization} {body}");
-            return request.RequestUri.AbsolutePath.EndsWith("/token", StringComparison.Ordinal)
-                ? new HttpResponseMessage(HttpStatusCode.OK)
-                {
-                    Content = new StringContent("""{"access_token":"t1","expires_in":300}""", Encoding.UTF8, "application/json"),
-                }
-                : new HttpResponseMessage(publication(request));
+            if (request.RequestUri.AbsolutePath.EndsWith("/token", StringComparison.Ordinal))
+            {
+                return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(token, Encoding.UTF8, "application/json") };
+            }
+
+            if (delay is { } wait)
+            {
+                await Task.Delay(wait, cancellationToken);
+            }
+
+            return new HttpResponseMessage(publication(request));
         }
     }
 
-    private static (CamundaMessages Messages, Camunda Handler) Create(Func<HttpRequestMessage, HttpStatusCode> publication)
+    private static (CamundaMessages Messages, Camunda Handler) Create(Func<HttpRequestMessage, HttpStatusCode> publication,
+        string token = Token, TimeSpan? delay = null, TimeSpan? timeout = null)
     {
-        var handler = new Camunda(publication);
+        var handler = new Camunda(publication, token, delay);
         var services = new ServiceCollection();
-        services.AddHttpClient(CamundaMessages.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => handler);
+        services.AddHttpClient(CamundaMessages.HttpClientName, client => client.Timeout = timeout ?? TimeSpan.FromSeconds(10))
+            .ConfigurePrimaryHttpMessageHandler(() => handler);
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["Camunda:RestUrl"] = "http://camunda:8080",
@@ -125,5 +141,27 @@ public sealed class CamundaMessagesTests
         await duplicate.PublishAsync(new("offer-accepted", "app-1", "m-1", TimeSpan.FromHours(1)), CancellationToken.None);
         await Assert.ThrowsAsync<ProcessUnavailableException>(() =>
             failing.PublishAsync(new("offer-accepted", "app-1", "m-1", TimeSpan.FromHours(1)), CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task A_slow_camunda_or_a_bad_token_response_is_unavailable()
+    {
+        var (slow, _) = Create(_ => HttpStatusCode.OK, delay: TimeSpan.FromSeconds(5), timeout: TimeSpan.FromMilliseconds(200));
+        var (badToken, _) = Create(_ => HttpStatusCode.OK, token: "<html>proxy error</html>");
+
+        await Assert.ThrowsAsync<ProcessUnavailableException>(() =>
+            slow.PublishAsync(new("offer-accepted", "app-1", "m-1", TimeSpan.FromHours(1)), CancellationToken.None));
+        await Assert.ThrowsAsync<ProcessUnavailableException>(() =>
+            badToken.PublishAsync(new("offer-accepted", "app-1", "m-1", TimeSpan.FromHours(1)), CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task A_cancelled_caller_is_not_unavailable()
+    {
+        var (slow, _) = Create(_ => HttpStatusCode.OK, delay: TimeSpan.FromSeconds(5));
+        using var cancelled = new CancellationTokenSource(TimeSpan.FromMilliseconds(200));
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            slow.PublishAsync(new("offer-accepted", "app-1", "m-1", TimeSpan.FromHours(1)), cancelled.Token));
     }
 }

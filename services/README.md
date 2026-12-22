@@ -145,7 +145,7 @@ curl -X POST localhost:8083/api/v1/applications -H "Idempotency-Key: demo-1" \
 
 ### Offers (`http://localhost:8086`)
 
-Korak procesa »Sestavi in preveri ponudbo« (`T_ponudba`) in sprejem ponudbe. Ena ponudba na vlogo, številka `PON-llll-nnnn`, velja 30 dni (časovnik `I_potek`).
+Korak procesa »Sestavi in preveri ponudbo« (`T_ponudba`) in sprejem ponudbe. Ena ponudba na vlogo, številka `PON-llll-nnnn`, velja 30 dni, do vključno dneva `validUntil` po slovenskem času (časovnik `I_potek` se sproži ob začetku naslednjega dne).
 
 | Metoda | Pot | Kdo | Opis |
 | --- | --- | --- | --- |

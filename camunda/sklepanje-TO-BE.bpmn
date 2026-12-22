@@ -90,7 +90,7 @@
           <zeebe:input source="20" target="readTimeoutInSeconds" />
         </zeebe:ioMapping>
         <zeebe:taskHeaders>
-          <zeebe:header key="resultExpression" value="={caseFile: {status: response.body.status, owner: response.body.owner, externalReference: response.body.externalReference, documents: for d in response.body.documents return {id: d.id, round: d.round, kind: d.kind, view: d.view}}}" />
+          <zeebe:header key="resultExpression" value="={caseFile: {status: response.body.status, owner: response.body.owner, externalReference: response.body.externalReference, cover: if response.body.insuranceType = null then null else {type: response.body.insuranceType, deductible: response.body.deductible}, documents: for d in response.body.documents return {id: d.id, round: d.round, kind: d.kind, view: d.view}}}" />
           <zeebe:header key="retryBackoff" value="PT2S" />
         </zeebe:taskHeaders>
       </bpmn:extensionElements>
@@ -210,6 +210,7 @@
       <bpmn:extensionElements>
         <zeebe:calledDecision decisionId="route" resultVariable="routing" />
         <zeebe:ioMapping>
+          <zeebe:input source="=if caseFile.cover = null then application else context put(application, &#34;insurance&#34;, caseFile.cover)" target="application" />
           <zeebe:output source="=routing.flags" target="flags" />
           <zeebe:output source="=routing.route" target="route" />
           <zeebe:output source="=routing.rulesVersion" target="rulesVersion" />
@@ -238,10 +239,11 @@
           <zeebe:input source="={&#34;Content-Type&#34;: &#34;application/json&#34;}" target="headers" />
           <zeebe:input source="=if verification = null then null else (verification.mismatches[item.field = &#34;powerKw&#34;].registerValue)[1]" target="registerPowerKw" />
           <zeebe:input source="=if verification = null then null else (verification.mismatches[item.field = &#34;firstRegistration&#34;].registerValue)[1]" target="registerFirstRegistration" />
-          <zeebe:input source="=application.insurance.type = &#34;AO+KASKO&#34; and not(review != null and review.decision = &#34;brez_kaska&#34;)" target="withCasco" />
+          <zeebe:input source="=if caseFile.cover = null then application.insurance else caseFile.cover" target="cover" />
+          <zeebe:input source="=cover.type = &#34;AO+KASKO&#34; and not(review != null and review.decision = &#34;brez_kaska&#34;)" target="withCasco" />
           <zeebe:input source="=if review = null then null else review.corrections.premiumClass" target="correctedPremiumClass" />
           <zeebe:input source="=if review = null then null else review.corrections.value" target="correctedValue" />
-          <zeebe:input source="={calculationDate: application.applicationDate, driver: {birthDate: application.customer.birthDate, licenseDate: application.customer.licenseDate}, vehicle: {powerKw: if registerPowerKw = null then application.vehicle.powerKw else number(registerPowerKw), firstRegistration: if registerFirstRegistration = null then application.vehicle.firstRegistration else registerFirstRegistration}, premiumClass: if correctedPremiumClass != null then correctedPremiumClass else verification.premiumClass, casco: if withCasco then {sumInsured: if correctedValue != null then correctedValue else assessment.value, deductible: application.insurance.deductible} else null}" target="body" />
+          <zeebe:input source="={calculationDate: application.applicationDate, driver: {birthDate: application.customer.birthDate, licenseDate: application.customer.licenseDate}, vehicle: {powerKw: if registerPowerKw = null then application.vehicle.powerKw else number(registerPowerKw), firstRegistration: if registerFirstRegistration = null then application.vehicle.firstRegistration else registerFirstRegistration}, premiumClass: if correctedPremiumClass != null then correctedPremiumClass else verification.premiumClass, casco: if withCasco then {sumInsured: if correctedValue != null then correctedValue else assessment.value, deductible: cover.deductible} else null}" target="body" />
           <zeebe:input source="10" target="connectionTimeoutInSeconds" />
           <zeebe:input source="20" target="readTimeoutInSeconds" />
         </zeebe:ioMapping>
@@ -312,7 +314,7 @@
     </bpmn:intermediateCatchEvent>
     <bpmn:serviceTask id="T_polica" name="Izdaj&#10;polico">
       <bpmn:extensionElements>
-        <zeebe:taskDefinition type="io.camunda:http-json:1" retries="3" />
+        <zeebe:taskDefinition type="io.camunda:http-json:1" retries="5" />
         <zeebe:ioMapping>
           <zeebe:input source="noAuth" target="authentication.type" />
           <zeebe:input source="POST" target="method" />
@@ -324,7 +326,7 @@
         </zeebe:ioMapping>
         <zeebe:taskHeaders>
           <zeebe:header key="resultExpression" value="={policy: {number: response.body.number, validFrom: response.body.validFrom, validTo: response.body.validTo, fileName: response.body.fileName}}" />
-          <zeebe:header key="retryBackoff" value="PT2S" />
+          <zeebe:header key="retryBackoff" value="PT30S" />
         </zeebe:taskHeaders>
       </bpmn:extensionElements>
       <bpmn:incoming>Flow_36</bpmn:incoming>
@@ -353,7 +355,7 @@
       <bpmn:incoming>Flow_38</bpmn:incoming>
       <bpmn:outgoing>Flow_39</bpmn:outgoing>
       <bpmn:timerEventDefinition id="I_potek_def">
-        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">P30D</bpmn:timeDuration>
+        <bpmn:timeDate xsi:type="bpmn:tFormalExpression">=date and time(date(offer.validUntil) + duration("P1D"), time("00:00:00@Europe/Ljubljana"))</bpmn:timeDate>
       </bpmn:timerEventDefinition>
     </bpmn:intermediateCatchEvent>
     <bpmn:endEvent id="E_potekla" name="Ponudba ni sprejeta">
@@ -477,7 +479,7 @@
     <bpmn:sequenceFlow id="Flow_10" sourceRef="T_preveri" targetRef="G_kasko" />
     <bpmn:sequenceFlow id="Flow_43" sourceRef="B_register" targetRef="G_kasko" />
     <bpmn:sequenceFlow id="Flow_11" name="da" sourceRef="G_kasko" targetRef="A_ocena">
-      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=application.insurance.type = "AO+KASKO"</bpmn:conditionExpression>
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=(if caseFile.cover = null then application.insurance else caseFile.cover).type = "AO+KASKO"</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="Flow_13" name="ne" sourceRef="G_kasko" targetRef="G_zdruzi" />
     <bpmn:sequenceFlow id="Flow_12" sourceRef="A_ocena" targetRef="G_zdruzi" />

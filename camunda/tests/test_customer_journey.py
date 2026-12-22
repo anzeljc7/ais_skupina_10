@@ -1,6 +1,7 @@
 """The customer's whole path through the gateway (http://localhost:8090), the way the portal goes: login (Keycloak),
 live events on the SignalR hub, submission, the offer and its PDF, acceptance, the policy and its PDF, the messages.
-Test case V04 (AO + kasko, automatic route to the offer).
+Test case V04 (automatic route to the offer). Its text asks for AO + kasko, but the customer chooses AO only in the
+form: the process prices the cover chosen in the portal, so the offer is AO only (the premium of the test case's AO part).
 
 The agent stubs find a test case by the application's external reference, which a customer's submission does not have;
 the test names the case in the process variable testCase, which the stubs read first (camunda/stubs). If a stub
@@ -71,13 +72,17 @@ def until(condition, instance: Instance, what: str):
     pytest.fail(f"{what} did not happen within {TIMEOUT}s")
 
 
-def submission() -> tuple[bytes, str]:
-    """The case's submission folder with the cover the customer chose in the form (as the test case has it)."""
+def expected_mtpl() -> str:
     case = next(c for c in json.loads((applications.ROOT / "test-cases" / "data" / "test_set.json").read_text(encoding="utf-8"))
                 if c["id"] == CASE)
-    cover = case["steps"]["extraction"]["insurance"]
+    assert case["steps"]["extraction"]["insurance"]["type"] == "AO+KASKO"  # what the text asks for
+    return case["expected"]["premium"]["mtpl"]
+
+
+def submission() -> tuple[bytes, str]:
+    """The case's submission folder; in the form the customer chooses AO only."""
     files = applications.files_of(applications.case_folder(CASE) / "submission")
-    return applications.multipart(files, {"insuranceType": cover["type"], "deductible": str(cover["deductible"])})
+    return applications.multipart(files, {"insuranceType": "AO", "deductible": "0"})
 
 
 def test_gateway_passes_only_customer_routes():
@@ -105,7 +110,8 @@ def test_customer_gets_offer_and_policy_through_the_gateway(camunda):
 
         # the process runs to the offer; the customer sees its steps live
         offer = until(lambda: hub.wait("OfferReady", mine), instance, "OfferReady")["offer"]
-        assert {k: offer[k] for k in ("mtpl", "casco", "total")} == {"mtpl": "225.50", "casco": "632.40", "total": "857.90"}
+        mtpl = expected_mtpl()
+        assert {k: offer[k] for k in ("mtpl", "casco", "total")} == {"mtpl": mtpl, "casco": "0.00", "total": mtpl}
         # podatki and vozilo follow the agents' records (through MCP); the stubs record none, so only the case file shows
         steps = [e["progress"] for name, e in hub.events if name == "ApplicationUpdated" and mine(e)]
         assert steps[:1] == ["spis"], steps
@@ -113,6 +119,7 @@ def test_customer_gets_offer_and_policy_through_the_gateway(camunda):
 
         current = portal.call("GET", f"/api/v1/me/applications/{application_id}", token).json()
         assert current["status"] == "PONUDBA" and current["offer"]["number"] == offer["number"]
+        assert current["insuranceType"] == "AO"
         assert current["vehicle"]["registration"] == "LJ 14-TAD"
         document = portal.call("GET", f"/api/v1/me/applications/{application_id}/offer/document", token)
         assert document.status == 200 and document.body.startswith(b"%PDF")

@@ -8,7 +8,7 @@
     {
       "id": "summary",
       "type": "text",
-      "text": "# Pregled vloge {{applicationId}}\n\n**Stranka:** {{application.customer.name}} ({{application.customer.id}}), rojena {{application.customer.birthDate}}, izpit {{application.customer.licenseDate}}\n\n**Vozilo:** {{application.vehicle.make}} {{application.vehicle.model}}, {{application.vehicle.registration}}, VIN {{application.vehicle.vin}}, {{application.vehicle.powerKw}} kW, prva registracija {{application.vehicle.firstRegistration}}\n\n**Zavarovanje:** {{application.insurance.type}}"
+      "text": "# Pregled vloge {{applicationId}}\n\n**Stranka:** {{application.customer.name}} ({{application.customer.id}}), rojena {{application.customer.birthDate}}, izpit {{application.customer.licenseDate}}\n\n**Vozilo:** {{application.vehicle.make}} {{application.vehicle.model}}, {{application.vehicle.registration}}, VIN {{application.vehicle.vin}}, {{application.vehicle.powerKw}} kW, prva registracija {{application.vehicle.firstRegistration}}\n\n**Zavarovanje:** {{#if caseFile.cover = null}}{{application.insurance.type}}{{/if}}{{#if caseFile.cover != null}}{{caseFile.cover.type}} (izbira stranke v portalu{{#if caseFile.cover.deductible != null}}, franšiza {{caseFile.cover.deductible}} %{{/if}}){{/if}}"
     },
     {
       "id": "flags",
@@ -47,12 +47,8 @@
           "key": "decision",
           "label": "Odločitev",
           "validate": { "required": true },
-          "values": [
-            { "label": "Potrdi (po potrebi s popravki)", "value": "potrdi" },
-            { "label": "Ponudi samo AO (brez kaska)", "value": "brez_kaska" },
-            { "label": "Zahtevaj dopolnitev od stranke", "value": "zahtevaj_dopolnitev" },
-            { "label": "Zavrni neveljavno vlogo", "value": "zavrni_neveljavno" }
-          ]
+          "description": "Dopolnitev je mogoča največ v treh krogih; po tretjem krogu je ni več med možnostmi.",
+          "valuesExpression": "=concatenate([{label: \"Potrdi (po potrebi s popravki)\", value: \"potrdi\"}, {label: \"Ponudi samo AO (brez kaska)\", value: \"brez_kaska\"}], if supplementRound != null and supplementRound >= 3 then [] else [{label: \"Zahtevaj dopolnitev od stranke\", value: \"zahtevaj_dopolnitev\"}], [{label: \"Zavrni neveljavno vlogo\", value: \"zavrni_neveljavno\"}])"
         },
         {
           "id": "correctionsGroup",

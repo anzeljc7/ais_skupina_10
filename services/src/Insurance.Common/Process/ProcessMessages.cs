@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -21,7 +22,8 @@ public sealed record ProcessMessage(
 public interface IProcessMessages
 {
     /// <summary>
-    /// Publishes the message; throws <see cref="ProcessUnavailableException"/> when Camunda cannot be reached or refuses it.
+    /// Publishes the message; throws <see cref="ProcessUnavailableException"/> when Camunda or Keycloak cannot be reached,
+    /// does not answer in time or refuses it.
     /// </summary>
     Task PublishAsync(ProcessMessage message, CancellationToken ct);
 }
@@ -63,6 +65,15 @@ public sealed class CamundaMessages(IHttpClientFactory clients, IConfiguration c
         catch (HttpRequestException e)
         {
             throw new ProcessUnavailableException($"Camunda is not reachable for message {name}", e);
+        }
+        catch (TaskCanceledException e) when (!ct.IsCancellationRequested)
+        {
+            // the HttpClient timeout (10 s), not the caller
+            throw new ProcessUnavailableException($"Camunda or Keycloak did not answer in time for message {name}", e);
+        }
+        catch (JsonException e)
+        {
+            throw new ProcessUnavailableException("unreadable token response from Keycloak", e);
         }
     }
 

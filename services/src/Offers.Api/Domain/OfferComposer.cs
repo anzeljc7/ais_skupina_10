@@ -95,19 +95,24 @@ public static partial class OfferComposer
     }
 
     /// <summary>
-    /// Amounts in a text: numbers with a currency (18.600 EUR, 412,50 €) and numbers with two decimals (1.044,90; 412.50).
-    /// Whole numbers without a currency (premium class 5, 110 kW, 3 leta, 1 %) are not amounts.
+    /// Amounts in a text: numbers with a currency before or after them, in any case (18.600 EUR, 412,5 €, 950 evrov,
+    /// € 857,90) and numbers with two decimals (1.044,90; 412.50). Whole numbers without a currency (premium class 5,
+    /// 110 kW, 3 leta, 1 %) are not amounts.
     /// </summary>
     public static IEnumerable<decimal> Amounts(string text)
     {
         foreach (Match match in AmountPattern().Matches(text))
         {
             var whole = decimal.Parse(match.Groups["a"].Value.Replace(".", "", StringComparison.Ordinal), CultureInfo.InvariantCulture);
-            var cents = match.Groups["b"].Success ? decimal.Parse(match.Groups["b"].Value, CultureInfo.InvariantCulture) / 100m : 0m;
-            yield return whole + cents;
+            var fraction = match.Groups["b"].Success ? decimal.Parse("0." + match.Groups["b"].Value, CultureInfo.InvariantCulture) : 0m;
+            yield return whole + fraction;
         }
     }
 
-    [GeneratedRegex(@"(?<![\d.,])(?:(?<a>\d{1,3}(?:\.\d{3})+|\d+)(?:,(?<b>\d{2}))?\s?(?:EUR|€)|(?<a>\d{1,3}(?:\.\d{3})+|\d+),(?<b>\d{2})(?!\d)|(?<a>\d+)\.(?<b>\d{2})(?!\d))")]
+    // a: whole part (thousands with dots); b: one or two decimals after a comma, or two after a dot
+    [GeneratedRegex(@"(?<![\d.,])(?:(?<a>\d{1,3}(?:\.\d{3})+|\d+)(?:,(?<b>\d{1,2}))?\s?(?:eur|€|evr)" +
+                    @"|(?:\beur\w*|€)\s?(?<a>\d{1,3}(?:\.\d{3})+|\d+)(?:,(?<b>\d{1,2}))?(?![\d,])" +
+                    @"|(?<a>\d{1,3}(?:\.\d{3})+|\d+),(?<b>\d{2})(?!\d)|(?<a>\d+)\.(?<b>\d{2})(?!\d))",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex AmountPattern();
 }
