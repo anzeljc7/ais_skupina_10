@@ -8,7 +8,7 @@ Izvedljivi modeli procesa sklepanja. Ob vsakem `docker compose up` jih vsebnik `
 | `underwriting-rules.dmn` | tabeli DMN `flags` (Zastavice, COLLECT) in `route` (Pot, FIRST), različica `pravila-v1` |
 | `forms/review.form` | obrazec tehnika za nalogo »Preglej primer in odloči« |
 | `stubs/` | nadomestki za agente (vsebnik `camunda-stubs`) |
-| `tests/` | testi v tekoči Camundi: tabeli DMN proti kalkulatorju (`test_rules.py`) in razvojne vloge skozi celoten proces (`test_process.py`) |
+| `tests/` | testi v tekoči Camundi: tabeli DMN proti kalkulatorju (`test_rules.py`), razvojne vloge skozi celoten proces (`test_process.py`) in pot stranke prek prehoda (`test_customer_journey.py`, odjemalec portala v `portal.py`) |
 
 Model urejaš v [Camunda Modeler](https://camunda.com/download/modeler/). Po spremembi poženi `docker compose up --build -d --wait` in se nova različica namesti. Če se spremeni diagram, ponovno izvozi `docs/bpmn/sklepanje-TO-BE.png` (zadnja sprememba diagrama: končna dogodka »Vloga zaprta (nepopolna)« in »Ponudba ni sprejeta« sta postala dogodka s sporočilom, ker stranki sporočita izid).
 
@@ -112,7 +112,7 @@ python -m pytest -q camunda/tests      # Camunda mora teči
 
 Vsebnik `camunda-stubs` izvaja naloge agentov: `agent-intake`, `agent-vehicle-assessment`, `agent-offer-justification`. Vsak nadomestek zamenja pravi agent z istim job type.
 
-- Agenta za sprejem in oceno vozila vrneta, kar za vlogo določa testni primer (`test-cases/data/test_set.json`, samo branje). Testni primer je zunanja oznaka vloge (`caseFile.externalReference`), ki jo nastavi oddaja testne vloge (`tests/applications.py`); vloga iz portala je nima, zato je zanjo do pravih agentov incident. Vrednost vozila agent za oceno dobi iz Registries (`/value-estimates`), kot jo bo dobil pravi agent prek orodja.
+- Agenta za sprejem in oceno vozila vrneta, kar za vlogo določa testni primer (`test-cases/data/test_set.json`, samo branje). Testni primer je zunanja oznaka vloge (`caseFile.externalReference`), ki jo nastavi oddaja testne vloge (`tests/applications.py`); prednost ima spremenljivka procesa `testCase`. Vloga iz portala zunanje oznake nima, zato je zanjo do pravih agentov incident, razen če ji test nastavi `testCase` (`tests/test_customer_journey.py`). Vrednost vozila agent za oceno dobi iz Registries (`/value-estimates`), kot jo bo dobil pravi agent prek orodja.
 - Pred zadnjim krogom dopolnitve testnega primera vrne agent za sprejem nepopolno vlogo, zato proces vpraša stranko.
 - Napaka agenta za sprejem iz testnega primera (V33) nastavi `error`; napaka agenta za oceno (V31) nastavi `error = "ocena"` brez ocene. Ko bodo agenti pravi, napake postanejo dogodki napake v modelu, tako kot pri preverbi.
 
@@ -137,6 +137,23 @@ Poti, ki jih nobena razvojna vloga ne prehodi (imajo jih samo zadržane vloge), 
 python -m pytest -q camunda/tests/test_process.py   # potreben je celoten sklad z nadomestki
 ```
 
+## Pot stranke prek prehoda
+
+`tests/test_customer_journey.py` gre skozi vlogo V04 tako kot portal, vse prek prehoda `http://localhost:8090`:
+
+1. stranka `stranka1` se prijavi v Keycloak (authorization code s PKCE) in se poveže na hub `/hubs/customer` (negotiate, nato WebSocket z žetonom v poizvedbi);
+2. odda dokumente iz `test-documents/development/V04/submission` s kritjem iz testnega primera (`/api/v1/me/applications`);
+3. test instanci nastavi `testCase = V04`; če je nadomestek nalogo prevzel prej, razreši njegov incident;
+4. v živo dobi korak `spis`, `OfferReady` s premijo 857,90 EUR in sporočilo `offer`, prenese ponudbo kot PDF (Offers) in jo sprejme;
+5. dobi `PolicyIssued` in sporočilo `policy`, prenese polico kot PDF (Policies), vloga je `SKLENJENO`, sporočili sta po vrsti (najnovejše prvo) in eno označi kot prebrano;
+6. proces se konča.
+
+Koraka `podatki` in `vozilo` nastaneta iz zapisov agentov (prek MCP), ki jih nadomestki ne pišejo, zato ju test še ne pričakuje. Drugi test preveri, da prehod brez žetona vrne 401 in da interne poti ne spusti (404).
+
+```bash
+python -m pytest -q camunda/tests/test_customer_journey.py   # celoten sklad, tudi prehod
+```
+
 ## Stanje
 
 | Del | Stanje |
@@ -150,4 +167,5 @@ python -m pytest -q camunda/tests/test_process.py   # potreben je celoten sklad 
 | Nadomestki za agente | izvedeno (`stubs/`) |
 | Razvojne vloge skozi celoten proces | izvedeno, `tests/test_process.py`: vseh 12, izid in premija na cent |
 | Zavrnitev, dopolnitev po pregledu, časovniki 7 dni, 24 ur in 30 dni | izvedeno, `tests/test_process.py` |
+| Pot stranke prek prehoda (prijava, hub SignalR, oddaja, ponudba, sprejem, polica, sporočila) | izvedeno, `tests/test_customer_journey.py` |
 | Zastavica S1 ob napaki pravega agenta (dogodki napake na agentnih nalogah) | z agenti |

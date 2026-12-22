@@ -8,6 +8,7 @@ Komponente, ki jih ne pišemo sami, ampak jih samo nastavimo. Zaženejo se z `do
 | `keycloak/` | Keycloak 26 v optimiziranem (produkcijskem) načinu, realm `ais10`, podatki v PostgreSQL | 8180 |
 | `camunda/` | Camunda 8.10 (Zeebe, Operate, Tasklist v enem vsebniku), Connectors, samodejna namestitev modelov | 8080 |
 | – | Kafka 4.4 (`apache/kafka`, KRaft, en vozel): dogodki vloge iz Applications v Notifications | 9094 (samo `127.0.0.1`) |
+| `gateway/` | prehod za portal (nginx 1.30): poti stranke vseh storitev in hub SignalR na enem izvoru | 8090 (samo `127.0.0.1`) |
 
 ```bash
 docker compose up --build -d --wait
@@ -37,6 +38,26 @@ Gesla in skrivnosti imajo v `docker-compose.yml` razvojne privzete vrednosti. Za
   ```
 
 - Izguba volumna ne izgubi dogodkov: Applications jih hrani v dnevniku (`events`), Notifications pa sporočila v svoji bazi.
+
+## Prehod za portal
+
+Portal kliče storitve na enem izvoru, `http://localhost:8090`. Prehod (`gateway/default.conf`) razdeli poti stranke:
+
+| Pot | Storitev |
+| --- | --- |
+| `/api/v1/me/applications/{id}/offer/...` (sprejem, PDF ponudbe) | Offers |
+| `/api/v1/me/applications/{id}/policy/...` (PDF police) | Policies |
+| `/api/v1/me/applications...` (oddaja, dopolnitev, vloge, dokumenti) | Applications |
+| `/api/v1/me/messages...` | Notifications |
+| `/hubs/customer` (negotiate, WebSocket, long polling) | Notifications |
+
+- Drugih poti ne spusti (404 v obliki ProblemDetails); interne poti procesa, agentov in testov ostanejo v omrežju Docker. Glavo `X-Actor` odstrani, ker akterja poti stranke določi žeton.
+- Žeton preverja storitev, ne prehod; brez žetona je odgovor storitve 401.
+- V dnevnik dostopa zapiše pot brez poizvedbe, ker ima povezava na hub žeton v `access_token`.
+- Dev strežnik portala (`:4200`) posreduje `/api/v1/me` in `/hubs` prehodu (`frontend/portal/proxy.conf.json`), zato brskalnik vidi en izvor in CORS ni potreben.
+- Če storitev za potjo ne teče, prehod vrne 503 (ProblemDetails). Naslove storitev razreši ob vsakem klicu (DNS Dockerja), zato ponovno ustvarjen vsebnik najde brez ponovnega zagona.
+
+Celotno pot stranke prek prehoda preveri `python -m pytest -q camunda/tests/test_customer_journey.py`.
 
 ## Keycloak
 

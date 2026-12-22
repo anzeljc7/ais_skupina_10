@@ -67,7 +67,7 @@ jobs:
       - run: docker compose build
 
   platform:
-    name: Platform (Keycloak, Camunda, process end to end)
+    name: Platform (Keycloak, Camunda, gateway, process end to end)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -75,7 +75,7 @@ jobs:
       - run: docker compose up --build -d --wait
       - run: bash infra/keycloak/smoke-test.sh
       - run: python3 infra/camunda/smoke_test.py
-      - name: DMN tables against the calculator, development applications end to end
+      - name: DMN tables against the calculator, development applications end to end, the customer's path through the gateway
         run: pip install pytest && python3 -m pytest -q camunda/tests
       - name: MCP servers with real Keycloak tokens
         run: |

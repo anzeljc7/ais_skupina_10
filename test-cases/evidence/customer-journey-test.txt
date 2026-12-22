@@ -1,0 +1,11 @@
+# GATEWAY_URL=http://127.0.0.1:18090 TOKEN_URL=http://localhost:18180/realms/ais10/protocol/openid-connect/token CAMUNDA_URL=http://127.0.0.1:18080 python -m pytest -v -p no:cacheprovider camunda/tests/test_customer_journey.py (2026-12-22)
+============================= test session starts =============================
+platform win32 -- Python 3.12.4, pytest-9.0.2, pluggy-1.6.0 -- C:\Python312\python.exe
+rootdir: C:\Users\tilen\github\magisterij\ais_skupina_10
+plugins: anyio-4.11.0
+collecting ... collected 2 items
+
+camunda/tests/test_customer_journey.py::test_gateway_passes_only_customer_routes PASSED [ 50%]
+camunda/tests/test_customer_journey.py::test_customer_gets_offer_and_policy_through_the_gateway PASSED [100%]
+
+============================= 2 passed in 13.18s ==============================

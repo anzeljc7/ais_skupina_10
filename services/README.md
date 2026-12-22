@@ -11,6 +11,8 @@ Storitve iz dokumenta [»Konkretizacija problema, ciljev in tehničnih zahtev«]
 | `Applications.Api` | **korak 1: spis vloge**: oddaje in dopolnitve stranke z dokumenti, spis, izluščeni podatki, dnevnik dogodkov; vloge stranke, kot jih vidi v portalu (`/api/v1/me`) | PostgreSQL (baza `applications`), dokumenti v `bytea` | 8083 |
 | `Notifications.Api` | sporočila stranki in dogodki v živo za portal (SignalR) iz dogodkov vloge, ki jih Applications objavi v Kafko | PostgreSQL (baza `notifications`), Kafka | 8088 |
 
+Portal storitev ne kliče neposredno, ampak prek prehoda na `http://localhost:8090` ([infra/README.md](../infra/README.md#prehod-za-portal)): poti stranke `/api/v1/me/...` in hub `/hubs/customer` razdeli po storitvah, interne poti ostanejo v omrežju Docker.
+
 Skupna koda je v knjižnicah (niso storitve, nimajo svojega vsebnika):
 
 - `src/Insurance.Common`: migracije sheme, zdravje, dokumentacija API, preverjanje žetona stranke, sporočila procesu v Camundo, slovensko oblikovanje zneskov in datumov;

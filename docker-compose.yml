@@ -9,6 +9,7 @@
 # Policies:   http://localhost:8087  (OpenAPI: /openapi/v1.json)
 # Notifications: http://localhost:8088 (OpenAPI: /openapi/v1.json; SignalR hub /hubs/customer)
 # Kafka:      localhost:9094         (topic application-events; services use kafka:9092)
+# Gateway:    http://localhost:8090  (customer portal: /api/v1/me/... and /hubs/customer of all services)
 # Keycloak:   http://localhost:8180  (realm ais10, admin console: /admin)
 # PostgreSQL: localhost:5433         (one database and login role per component)
 # Camunda:    http://localhost:8080  (Operate: /operate, Tasklist: /tasklist, REST API: /v2; login via Keycloak)
@@ -124,6 +125,35 @@ services:
     read_only: true
     tmpfs:
       - /tmp
+    restart: unless-stopped
+
+  # Gateway of the customer portal: one origin for the customer's routes of Applications, Offers, Policies and
+  # Notifications (infra/gateway); internal routes do not pass
+  gateway:
+    image: nginx:1.30.9-alpine
+    ports:
+      - "127.0.0.1:8090:8080"
+    volumes:
+      - ./infra/gateway/default.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      applications:
+        condition: service_healthy
+      offers:
+        condition: service_healthy
+      policies:
+        condition: service_healthy
+      notifications:
+        condition: service_healthy
+    read_only: true
+    tmpfs:
+      - /var/cache/nginx
+      - /run
+      - /tmp
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
     restart: unless-stopped
 
   # Kafka (KRaft, one node): application events from Applications to Notifications. The services create the topic

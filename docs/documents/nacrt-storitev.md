@@ -121,10 +121,10 @@ Vsaka faza: koda, testi xUnit (proti PostgreSQL in Kafki v vsebnikih), pregled k
 
 ### Faza 7: prehod in dokumentacija
 
-- [ ] Prehod na `:8090`, CI, README-ji, `CLAUDE.md`, preizkus celotne poti ene vloge.
+- [x] Prehod na `:8090`, CI, README-ji, `CLAUDE.md`, preizkus celotne poti ene vloge (`camunda/tests/test_customer_journey.py`: V04 od prijave do police, vse prek prehoda in huba).
 
 ## Za druge ekipe
 
-- **Frontend:** oddaja, dopolnitev in prenos dokumenta so pod `/api/v1/me/applications/...` (`Location` kaže tja); `ApplicationUpdated` pride samo za korake obdelave (`spis`, `podatki`, `vozilo`; `registri` in `pregled` proces ne sporoča), ne pa za oddajo, dopolnitev in sprejem ponudbe, ki jih portal že pozna iz odgovora REST; `id` sporočila je UUID; vse poti gredo prek prehoda `http://localhost:8090`.
+- **Frontend:** oddaja, dopolnitev in prenos dokumenta so pod `/api/v1/me/applications/...` (`Location` kaže tja); `ApplicationUpdated` pride samo za korake obdelave (`spis`, `podatki`, `vozilo`; `registri` in `pregled` proces ne sporoča), ne pa za oddajo, dopolnitev in sprejem ponudbe, ki jih portal že pozna iz odgovora REST; `id` sporočila je UUID; vse poti gredo prek prehoda `http://localhost:8090`, ki mu dev strežnik portala posreduje `/api/v1/me` in `/hubs` (`proxy.conf.json`), zato portal kliče relativne poti in CORS ni potreben.
 - **Agenti:** vrsto zavarovanja in franšizo stranka zdaj izbere v obrazcu (polji vloge v Applications); agent za sprejem naj ju vzame od tam. Kode v `missing` naj bodo iz slovarja zgoraj.
 - **Vsi:** spremembe realma in nove baze zahtevajo `docker compose down -v`.

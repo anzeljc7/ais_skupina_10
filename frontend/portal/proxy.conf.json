@@ -1,7 +1,13 @@
 {
   "/api/v1/me": {
-    "target": "http://127.0.0.1:8083",
+    "target": "http://127.0.0.1:8090",
     "secure": false,
     "changeOrigin": true
+  },
+  "/hubs": {
+    "target": "http://127.0.0.1:8090",
+    "secure": false,
+    "changeOrigin": true,
+    "ws": true
   }
 }

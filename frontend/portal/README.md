@@ -25,7 +25,7 @@ npm run build               # produkcijska gradnja v dist/portal
 
 ## Prijava je prava, podatki so simulirani
 
-Prijava gre prek Keycloaka (authorization code + PKCE, knjižnica `oidc-client-ts`, žetoni v `sessionStorage`). Storitve, ki jih portal potrebuje (`/api/v1/me/...`, Offers, Policies, Notifications, hub SignalR `/hubs/customer`), še ne obstajajo, Applications pa še nima lastnika vloge in preverjanja žetona. Zato vse podatke zaenkrat daje **simulator v brskalniku** (`src/app/core/sim/`):
+Prijava gre prek Keycloaka (authorization code + PKCE, knjižnica `oidc-client-ts`, žetoni v `sessionStorage`). Storitve, ki jih portal potrebuje (Applications, Offers, Policies, Notifications in hub SignalR `/hubs/customer`), obstajajo in so dosegljive prek prehoda `http://localhost:8090` (`docker compose up --build -d --wait`); dev strežnik jim posreduje `/api/v1/me` in `/hubs` (`proxy.conf.json`). Portal jih še ne kliče: vse podatke zaenkrat daje **simulator v brskalniku** (`src/app/core/sim/`):
 
 - podatki vsake stranke so v `localStorage` (ključ `ais10.sim.<sub>`), naložene datoteke v IndexedDB, zato preživijo osvežitev strani;
 - po oddaji teče skriptan proces: koraki obdelave v živo, nato ponudba; brez potrdila o škodnem dogajanju ali brez fotografij (kasko) najprej zahteva za dopolnitev; po sprejemu ponudbe polica;
@@ -40,9 +40,9 @@ Komponente in `ApplicationStore` poznajo samo abstraktne razrede v `src/app/core
 
 1. napiši implementacijo s `HttpClient` (npr. `HttpApplicationsApi`) oziroma `@microsoft/signalr` za hub (`accessTokenFactory: () => auth.accessToken()`, `withAutomaticReconnect()`);
 2. v `src/app/core/sim/provide.ts` oziroma `app.config.ts` zamenjaj ponudnika za ta razred;
-3. pot do storitve dodaj v `proxy.conf.json` (zdaj `/api/v1/applications` → Applications na `127.0.0.1:8083`), da brskalnik ne potrebuje CORS.
+3. kliči relativne poti (`/api/v1/me/...`, `/hubs/customer`): `proxy.conf.json` jih pošlje prehodu na `127.0.0.1:8090`, zato brskalnik ne potrebuje CORS.
 
-Odprto pri pravi oddaji: `POST /api/v1/applications` sprejema samo dokumente po režah, vrste zavarovanja in franšize pa ne. Dokler zaledje ne doda polj, ju je treba zapisati v besedilo vloge (`vloga`), iz katerega ju prebere agent.
+Poti, polja in dogodki so opisani v [services/README.md](../../services/README.md); odstopanja od dogovora s frontendom so v [načrtu storitev](../../docs/documents/nacrt-storitev.md) (razdelek »Za druge ekipe«). Oddaja (`POST /api/v1/me/applications`) sprejme vrsto zavarovanja in franšizo v poljih `insuranceType` in `deductible`.
 
 ## Zgradba
 
