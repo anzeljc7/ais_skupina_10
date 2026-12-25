@@ -32,7 +32,112 @@
     {
       "id": "assessment",
       "type": "text",
-      "text": "## Ocena vozila (kasko)\n\n{{#if assessment}}Vrednost po katalogu: **{{assessment.value}} EUR**; poškodbe: {{assessment.damages}}; manjkajoči pogledi: {{assessment.missingViews}}; odstopanje kilometrov: {{assessment.kmDeviation}}{{/if}}{{#if error}}\n\n**Napaka agenta ali orodja:** {{error}}{{/if}}"
+      "text": "## Ocena vozila (kasko)\n\n{{#if assessment}}- **Vrednost po katalogu:** {{if assessment.value = null then \"ni podatka\" else string(assessment.value) + \" EUR\"}}\n- **Stanje vozila:** {{if assessment.condition = \"odlicno\" then \"odlično\" else if assessment.condition = \"slabse\" then \"slabše\" else if assessment.condition = null then \"ni podatka\" else assessment.condition}}\n- **Registrska oznaka na fotografiji:** {{if assessment.photoRegistrationMatch = null then \"ni odčitana\" else if assessment.photoRegistrationMatch then \"se ujema z vlogo\" else \"se NE ujema z vlogo\"}}\n- **Odstopanje kilometrov od navedenih:** {{if assessment.kmDeviation = null then \"ni podatka\" else replace(string(round half up(assessment.kmDeviation * 100, 1)), \"[.]\", \",\") + \" %\"}}\n- **Manjkajoči ali neuporabni pogledi:** {{if assessment.missingViews = null then \"ni podatka\" else if count(assessment.missingViews) = 0 then \"jih ni\" else string join(assessment.missingViews, \", \")}}\n- **Poškodbe:** {{if assessment.damages = null then \"ni podatka\" else if count(assessment.damages) = 0 then \"niso zaznane\" else string join(for d in assessment.damages return d.part + \": \" + d.type + \" (\" + d.severity + \")\", \"; \")}}{{/if}}{{#if error}}\n\n**Napaka agenta ali orodja:** {{error}}{{/if}}"
+    },
+    {
+      "id": "documentsMissing",
+      "type": "text",
+      "text": "**Dokumentov in fotografij ni bilo mogoče pripraviti za predogled.** Če jih za odločitev potrebuješ, nalogo pusti odprto in obvesti skrbnika.",
+      "conditional": { "hide": "=reviewDocuments != null and count(reviewDocuments) > 0" }
+    },
+    {
+      "id": "photosGroup",
+      "type": "group",
+      "label": "Fotografije vozila",
+      "showOutline": true,
+      "conditional": { "hide": "=reviewDocuments = null or count(reviewDocuments[kind = \"fotografija\"]) = 0" },
+      "components": [
+        {
+          "id": "photoFront",
+          "type": "documentPreview",
+          "label": "Spredaj",
+          "dataSource": "=reviewDocuments[kind = \"fotografija\" and view = \"spredaj\"].document",
+          "maxHeight": 360,
+          "conditional": { "hide": "=reviewDocuments = null or count(reviewDocuments[kind = \"fotografija\" and view = \"spredaj\"]) = 0" },
+          "layout": { "row": "photos1", "columns": 8 }
+        },
+        {
+          "id": "photoRear",
+          "type": "documentPreview",
+          "label": "Zadaj",
+          "dataSource": "=reviewDocuments[kind = \"fotografija\" and view = \"zadaj\"].document",
+          "maxHeight": 360,
+          "conditional": { "hide": "=reviewDocuments = null or count(reviewDocuments[kind = \"fotografija\" and view = \"zadaj\"]) = 0" },
+          "layout": { "row": "photos1", "columns": 8 }
+        },
+        {
+          "id": "photoLeft",
+          "type": "documentPreview",
+          "label": "Levo",
+          "dataSource": "=reviewDocuments[kind = \"fotografija\" and view = \"levo\"].document",
+          "maxHeight": 360,
+          "conditional": { "hide": "=reviewDocuments = null or count(reviewDocuments[kind = \"fotografija\" and view = \"levo\"]) = 0" },
+          "layout": { "row": "photos2", "columns": 8 }
+        },
+        {
+          "id": "photoRight",
+          "type": "documentPreview",
+          "label": "Desno",
+          "dataSource": "=reviewDocuments[kind = \"fotografija\" and view = \"desno\"].document",
+          "maxHeight": 360,
+          "conditional": { "hide": "=reviewDocuments = null or count(reviewDocuments[kind = \"fotografija\" and view = \"desno\"]) = 0" },
+          "layout": { "row": "photos2", "columns": 8 }
+        },
+        {
+          "id": "photoOdometer",
+          "type": "documentPreview",
+          "label": "Števec",
+          "dataSource": "=reviewDocuments[kind = \"fotografija\" and view = \"stevec\"].document",
+          "maxHeight": 360,
+          "conditional": { "hide": "=reviewDocuments = null or count(reviewDocuments[kind = \"fotografija\" and view = \"stevec\"]) = 0" },
+          "layout": { "row": "photos3", "columns": 8 }
+        }
+      ]
+    },
+    {
+      "id": "documentsGroup",
+      "type": "group",
+      "label": "Dokumenti stranke",
+      "showOutline": true,
+      "conditional": { "hide": "=reviewDocuments = null or count(reviewDocuments) = 0" },
+      "components": [
+        {
+          "id": "registrationDocument",
+          "type": "documentPreview",
+          "label": "Prometno dovoljenje",
+          "dataSource": "=reviewDocuments[kind = \"prometno_dovoljenje\"].document",
+          "maxHeight": 480,
+          "conditional": { "hide": "=reviewDocuments = null or count(reviewDocuments[kind = \"prometno_dovoljenje\"]) = 0" },
+          "layout": { "row": "documents1", "columns": 8 }
+        },
+        {
+          "id": "claimsCertificate",
+          "type": "documentPreview",
+          "label": "Potrdilo o škodnem dogajanju",
+          "dataSource": "=reviewDocuments[kind = \"potrdilo_o_skodnem_dogajanju\"].document",
+          "maxHeight": 480,
+          "conditional": { "hide": "=reviewDocuments = null or count(reviewDocuments[kind = \"potrdilo_o_skodnem_dogajanju\"]) = 0" },
+          "layout": { "row": "documents1", "columns": 8 }
+        },
+        {
+          "id": "customerTexts",
+          "type": "documentPreview",
+          "label": "Besedilo vloge in sporočila",
+          "dataSource": "=reviewDocuments[kind = \"vloga\" or kind = \"sporocilo\"].document",
+          "maxHeight": 480,
+          "conditional": { "hide": "=reviewDocuments = null or count(reviewDocuments[kind = \"vloga\" or kind = \"sporocilo\"]) = 0" },
+          "layout": { "row": "documents2", "columns": 8 }
+        },
+        {
+          "id": "attachments",
+          "type": "documentPreview",
+          "label": "Druge priloge",
+          "dataSource": "=reviewDocuments[kind = \"priloga\"].document",
+          "maxHeight": 480,
+          "conditional": { "hide": "=reviewDocuments = null or count(reviewDocuments[kind = \"priloga\"]) = 0" },
+          "layout": { "row": "documents2", "columns": 8 }
+        }
+      ]
     },
     {
       "id": "reviewGroup",

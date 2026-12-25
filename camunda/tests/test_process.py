@@ -219,6 +219,18 @@ def assert_offer_and_policy(variables: dict) -> None:
     assert (policy["offerNumber"], policy["total"]) == (offer["number"], offer["total"])
 
 
+def assert_review_documents(camunda, run: Run, variables: dict) -> None:
+    """The underwriter's form shows every document of the application, supplements included: Camunda holds a copy of
+    each with the file name (without it the form shows no preview) and the content from Applications."""
+    documents = applications.get(f"/api/v1/applications/{run.application_id}")["documents"]
+    copies = variables["reviewDocuments"]
+    assert [(c["kind"], c["view"], c["round"], c["document"]["metadata"]["fileName"]) for c in copies] == [
+        (d["kind"], d["view"], d["round"], d["fileName"]) for d in documents]
+    # contentHash of the local document store is the SHA-256 of the content
+    assert [(c["document"]["contentHash"], c["document"]["metadata"]["contentType"].split(";")[0]) for c in copies] == [
+        (d["sha256"], d["mediaType"].split(";")[0]) for d in documents]
+
+
 @pytest.mark.parametrize("case", DEVELOPMENT, ids=[c["id"] for c in DEVELOPMENT])
 def test_development_application(camunda, case):
     """All 12 development applications, with their real documents in Applications."""
@@ -228,6 +240,8 @@ def test_development_application(camunda, case):
     assert_application_file(run, outcome)
     assert variables["caseFile"]["status"] == "V_OBRAVNAVI"
     assert_offer_and_policy(variables)
+    if case["expected"]["route"] == "PREGLED":
+        assert_review_documents(camunda, run, variables)
 
 
 def test_duplicate_submission_creates_one_application_and_one_instance(camunda):
@@ -293,6 +307,31 @@ def test_underwriter_requests_supplement(camunda):
         assert "procesni test: dopolnitev" in events[-1]["payload"]["message"]
     finally:
         run.cancel()  # the instance waits for the customer
+
+
+def test_review_opens_without_documents_when_they_are_not_available(camunda):
+    """The underwriter gets the task even if the documents cannot be copied, after three attempts. The instance starts
+    at the subprocess with an application that Applications does not know, so its document list is a 404."""
+    _, found = camunda.call("POST", "/v2/process-definitions/search",
+                            {"filter": {"processDefinitionId": "underwriting", "isLatestVersion": True}})
+    status, instance = camunda.call("POST", "/v2/process-instances", {
+        "processDefinitionKey": found["items"][0]["processDefinitionKey"],
+        "startInstructions": [{"elementId": "P_dokumenti"}],
+        "variables": {"applicationId": str(uuid.uuid4())}})
+    assert status == 200, instance
+    key = instance["processInstanceKey"]
+    try:
+        deadline = time.monotonic() + 60
+        tasks: list[dict] = []
+        while not tasks and time.monotonic() < deadline:
+            time.sleep(1)
+            tasks = camunda.search("user-tasks", {"processInstanceKey": key, "state": "CREATED"})
+        assert [task["elementId"] for task in tasks] == ["U_pregled"]
+        assert not camunda.search("incidents", {"processInstanceKey": key})
+        assert "B_dokumenti" in completed_elements(camunda, key)
+        assert variables_of(camunda, key)["reviewDocuments"] == []
+    finally:
+        camunda.call("POST", f"/v2/process-instances/{key}/cancellation", {})
 
 
 def test_manager_is_alerted_after_24_hours_without_a_decision(camunda):

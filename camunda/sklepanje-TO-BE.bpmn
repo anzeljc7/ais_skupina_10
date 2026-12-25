@@ -12,6 +12,7 @@
     </bpmn:extensionElements>
   </bpmn:message>
   <bpmn:error id="Error_registry_unavailable" name="Register ni dosegljiv" errorCode="REGISTRY_UNAVAILABLE" />
+  <bpmn:error id="Error_documents_unavailable" name="Dokumenti niso dosegljivi" errorCode="DOCUMENTS_UNAVAILABLE" />
   <bpmn:collaboration id="Collaboration_tobe">
     <bpmn:participant id="P_stranka" name="Stranka" />
     <bpmn:participant id="P_zav" name="Zavarovalnica" processRef="underwriting" />
@@ -33,6 +34,8 @@
   <bpmn:process id="underwriting" name="Sklepanje AO in kaska – prenovljeni proces (TO-BE)" isExecutable="true">
     <bpmn:laneSet id="LaneSet_tobe">
       <bpmn:lane id="L_tehnik" name="Zavarovalni tehnik">
+        <bpmn:flowNodeRef>P_dokumenti</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>B_dokumenti</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>U_pregled</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>G_odl</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>S_zavrni</bpmn:flowNodeRef>
@@ -377,6 +380,80 @@
       <bpmn:incoming>Flow_39</bpmn:incoming>
       <bpmn:messageEventDefinition id="E_potekla_def" />
     </bpmn:endEvent>
+    <bpmn:subProcess id="P_dokumenti" name="Pripravi dokumente&#10;za pregled">
+      <bpmn:extensionElements>
+        <zeebe:ioMapping>
+          <zeebe:input source="=null" target="documentList" />
+          <zeebe:input source="=null" target="reviewDocuments" />
+          <zeebe:output source="=reviewDocuments" target="reviewDocuments" />
+        </zeebe:ioMapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_17</bpmn:incoming>
+      <bpmn:outgoing>Flow_44</bpmn:outgoing>
+      <bpmn:startEvent id="P_dok_start">
+        <bpmn:outgoing>Flow_46</bpmn:outgoing>
+      </bpmn:startEvent>
+      <bpmn:serviceTask id="T_dok_seznam" name="Preberi seznam&#10;dokumentov">
+        <bpmn:extensionElements>
+          <zeebe:taskDefinition type="io.camunda:http-json:1" retries="3" />
+          <zeebe:ioMapping>
+            <zeebe:input source="noAuth" target="authentication.type" />
+            <zeebe:input source="GET" target="method" />
+            <zeebe:input source="=&#34;http://applications:8080/api/v1/applications/&#34; + applicationId + &#34;/documents&#34;" target="url" />
+            <zeebe:input source="10" target="connectionTimeoutInSeconds" />
+            <zeebe:input source="20" target="readTimeoutInSeconds" />
+          </zeebe:ioMapping>
+          <zeebe:taskHeaders>
+            <zeebe:header key="resultExpression" value="={documentList: response.body.items}" />
+            <zeebe:header key="errorExpression" value="=if job.retries &lt;= 1 then bpmnError(&#34;DOCUMENTS_UNAVAILABLE&#34;, &#34;documents could not be prepared for the review&#34;) else null" />
+            <zeebe:header key="retryBackoff" value="PT2S" />
+          </zeebe:taskHeaders>
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_46</bpmn:incoming>
+        <bpmn:outgoing>Flow_47</bpmn:outgoing>
+      </bpmn:serviceTask>
+      <bpmn:serviceTask id="T_dok_prenos" name="Prenesi dokument&#10;v Camundo">
+        <bpmn:extensionElements>
+          <zeebe:taskDefinition type="io.camunda:http-json:1" retries="3" />
+          <zeebe:ioMapping>
+            <zeebe:input source="=null" target="document" />
+            <zeebe:input source="noAuth" target="authentication.type" />
+            <zeebe:input source="GET" target="method" />
+            <zeebe:input source="=&#34;http://applications:8080/api/v1/applications/&#34; + applicationId + &#34;/documents/&#34; + item.id + &#34;/content&#34;" target="url" />
+            <zeebe:input source="=true" target="storeResponse" />
+            <zeebe:input source="10" target="connectionTimeoutInSeconds" />
+            <zeebe:input source="20" target="readTimeoutInSeconds" />
+          </zeebe:ioMapping>
+          <zeebe:taskHeaders>
+            <zeebe:header key="resultExpression" value="={document: response.document}" />
+            <zeebe:header key="errorExpression" value="=if job.retries &lt;= 1 then bpmnError(&#34;DOCUMENTS_UNAVAILABLE&#34;, &#34;documents could not be prepared for the review&#34;) else null" />
+            <zeebe:header key="retryBackoff" value="PT2S" />
+          </zeebe:taskHeaders>
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_47</bpmn:incoming>
+        <bpmn:outgoing>Flow_48</bpmn:outgoing>
+        <bpmn:multiInstanceLoopCharacteristics isSequential="true">
+          <bpmn:extensionElements>
+            <zeebe:loopCharacteristics inputCollection="=documentList" inputElement="item" outputCollection="reviewDocuments" outputElement="={kind: item.kind, view: item.view, round: item.round, document: context put(document, [&#34;metadata&#34;, &#34;fileName&#34;], item.fileName)}" />
+          </bpmn:extensionElements>
+        </bpmn:multiInstanceLoopCharacteristics>
+      </bpmn:serviceTask>
+      <bpmn:endEvent id="P_dok_konec">
+        <bpmn:incoming>Flow_48</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:sequenceFlow id="Flow_46" sourceRef="P_dok_start" targetRef="T_dok_seznam" />
+      <bpmn:sequenceFlow id="Flow_47" sourceRef="T_dok_seznam" targetRef="T_dok_prenos" />
+      <bpmn:sequenceFlow id="Flow_48" sourceRef="T_dok_prenos" targetRef="P_dok_konec" />
+    </bpmn:subProcess>
+    <bpmn:boundaryEvent id="B_dokumenti" name="Dokumenti niso dosegljivi" attachedToRef="P_dokumenti">
+      <bpmn:extensionElements>
+        <zeebe:ioMapping>
+          <zeebe:output source="=[]" target="reviewDocuments" />
+        </zeebe:ioMapping>
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_45</bpmn:outgoing>
+      <bpmn:errorEventDefinition id="B_dokumenti_def" errorRef="Error_documents_unavailable" />
+    </bpmn:boundaryEvent>
     <bpmn:userTask id="U_pregled" name="Preglej primer&#10;in odloči">
       <bpmn:extensionElements>
         <zeebe:userTask />
@@ -387,7 +464,8 @@
           <zeebe:output source="=if review.decision = &#34;zahtevaj_dopolnitev&#34; then &#34;tehnik&#34; else null" target="supplementRequestedBy" />
         </zeebe:ioMapping>
       </bpmn:extensionElements>
-      <bpmn:incoming>Flow_17</bpmn:incoming>
+      <bpmn:incoming>Flow_44</bpmn:incoming>
+      <bpmn:incoming>Flow_45</bpmn:incoming>
       <bpmn:outgoing>Flow_21</bpmn:outgoing>
     </bpmn:userTask>
     <bpmn:exclusiveGateway id="G_odl" name="Odločitev?">
@@ -486,7 +564,7 @@
     <bpmn:sequenceFlow id="Flow_14" sourceRef="G_zdruzi" targetRef="D_pot" />
     <bpmn:sequenceFlow id="Flow_15" sourceRef="D_pot" targetRef="G_zast" />
     <bpmn:sequenceFlow id="Flow_16" name="ne · SAMODEJNO" sourceRef="G_zast" targetRef="G_zdruzi_premija" />
-    <bpmn:sequenceFlow id="Flow_17" name="da · PREGLED" sourceRef="G_zast" targetRef="U_pregled">
+    <bpmn:sequenceFlow id="Flow_17" name="da · PREGLED" sourceRef="G_zast" targetRef="P_dokumenti">
       <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=route = "PREGLED"</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="Flow_22" name="potrdi ali samo AO" sourceRef="G_odl" targetRef="G_zdruzi_premija">
@@ -502,6 +580,8 @@
     <bpmn:sequenceFlow id="Flow_36" sourceRef="I_sprejem" targetRef="T_polica" />
     <bpmn:sequenceFlow id="Flow_37" sourceRef="T_polica" targetRef="E_sklenjeno" />
     <bpmn:sequenceFlow id="Flow_39" sourceRef="I_potek" targetRef="E_potekla" />
+    <bpmn:sequenceFlow id="Flow_44" sourceRef="P_dokumenti" targetRef="U_pregled" />
+    <bpmn:sequenceFlow id="Flow_45" sourceRef="B_dokumenti" targetRef="U_pregled" />
     <bpmn:sequenceFlow id="Flow_21" sourceRef="U_pregled" targetRef="G_odl" />
     <bpmn:sequenceFlow id="Flow_23" name="zavrni neveljavno vlogo" sourceRef="G_odl" targetRef="S_zavrni">
       <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=review.decision = "zavrni_neveljavno"</bpmn:conditionExpression>
@@ -640,6 +720,9 @@
           <dc:Bounds x="1579" y="582" width="98" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P_dokumenti_di" bpmnElement="P_dokumenti" isExpanded="false" bioc:stroke="#4a5568" bioc:fill="#eef0f3" color:background-color="#eef0f3" color:border-color="#4a5568">
+        <dc:Bounds x="250" y="647" width="124" height="76" />
+      </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="U_pregled_di" bpmnElement="U_pregled" bioc:stroke="#2b5fb3" bioc:fill="#e3ecfb" color:background-color="#e3ecfb" color:border-color="#2b5fb3">
         <dc:Bounds x="433" y="647" width="124" height="76" />
       </bpmndi:BPMNShape>
@@ -672,6 +755,12 @@
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="N_s1_di" bpmnElement="N_s1">
         <dc:Bounds x="1500" y="645" width="220" height="90" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="B_dokumenti_di" bpmnElement="B_dokumenti">
+        <dc:Bounds x="332" y="629" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="377" y="628" width="54" height="40" />
+        </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="B_24h_di" bpmnElement="B_24h">
         <dc:Bounds x="446" y="705" width="36" height="36" />
@@ -799,9 +888,11 @@
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_17_di" bpmnElement="Flow_17">
         <di:waypoint x="495" y="505" />
-        <di:waypoint x="495" y="647" />
+        <di:waypoint x="495" y="570" />
+        <di:waypoint x="290" y="570" />
+        <di:waypoint x="290" y="647" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="506" y="550" width="75" height="14" />
+          <dc:Bounds x="506" y="530" width="75" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_33_di" bpmnElement="Flow_33">
@@ -844,6 +935,16 @@
       <bpmndi:BPMNEdge id="Flow_39_di" bpmnElement="Flow_39">
         <di:waypoint x="1524" y="560" />
         <di:waypoint x="1610" y="560" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_44_di" bpmnElement="Flow_44">
+        <di:waypoint x="374" y="695" />
+        <di:waypoint x="433" y="695" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_45_di" bpmnElement="Flow_45">
+        <di:waypoint x="350" y="629" />
+        <di:waypoint x="350" y="620" />
+        <di:waypoint x="495" y="620" />
+        <di:waypoint x="495" y="647" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_21_di" bpmnElement="Flow_21">
         <di:waypoint x="557" y="685" />
@@ -928,6 +1029,34 @@
         <bpmndi:BPMNLabel>
           <dc:Bounds x="1758" y="143" width="29" height="14" />
         </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+  <bpmndi:BPMNDiagram id="Diagram_dokumenti">
+    <bpmndi:BPMNPlane id="Plane_dokumenti" bpmnElement="P_dokumenti">
+      <bpmndi:BPMNShape id="P_dok_start_di" bpmnElement="P_dok_start">
+        <dc:Bounds x="180" y="122" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_dok_seznam_di" bpmnElement="T_dok_seznam" bioc:stroke="#4a5568" bioc:fill="#eef0f3" color:background-color="#eef0f3" color:border-color="#4a5568">
+        <dc:Bounds x="270" y="102" width="124" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_dok_prenos_di" bpmnElement="T_dok_prenos" bioc:stroke="#4a5568" bioc:fill="#eef0f3" color:background-color="#eef0f3" color:border-color="#4a5568">
+        <dc:Bounds x="450" y="102" width="124" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P_dok_konec_di" bpmnElement="P_dok_konec">
+        <dc:Bounds x="630" y="122" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_46_di" bpmnElement="Flow_46">
+        <di:waypoint x="216" y="140" />
+        <di:waypoint x="270" y="140" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_47_di" bpmnElement="Flow_47">
+        <di:waypoint x="394" y="140" />
+        <di:waypoint x="450" y="140" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_48_di" bpmnElement="Flow_48">
+        <di:waypoint x="574" y="140" />
+        <di:waypoint x="630" y="140" />
       </bpmndi:BPMNEdge>
     </bpmndi:BPMNPlane>
   </bpmndi:BPMNDiagram>

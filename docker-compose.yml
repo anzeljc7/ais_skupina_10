@@ -334,6 +334,8 @@ services:
     volumes:
       # Zeebe state: deployed models, running instances, timers, open user tasks
       - camunda-data:/usr/local/camunda/data
+      # documents shown in the technician's form
+      - camunda-documents:/usr/local/camunda/documents
       - ./infra/camunda/application.yaml:/usr/local/camunda/config/application.yaml:ro
     depends_on:
       postgres:
@@ -419,4 +421,5 @@ services:
 volumes:
   postgres-data:
   camunda-data:
+  camunda-documents:
   kafka-data:

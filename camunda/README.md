@@ -10,7 +10,7 @@ Izvedljivi modeli procesa sklepanja. Ob vsakem `docker compose up` jih vsebnik `
 | `stubs/` | nadomestki za agente (vsebnik `camunda-stubs`) |
 | `tests/` | testi v tekoči Camundi: tabeli DMN proti kalkulatorju (`test_rules.py`), razvojne vloge skozi celoten proces (`test_process.py`) in pot stranke prek prehoda (`test_customer_journey.py`, odjemalec portala v `portal.py`) |
 
-Model urejaš v [Camunda Modeler](https://camunda.com/download/modeler/). Po spremembi poženi `docker compose up --build -d --wait` in se nova različica namesti. Če se spremeni diagram, ponovno izvozi `docs/bpmn/sklepanje-TO-BE.png` (zadnja sprememba diagrama: končna dogodka »Vloga zaprta (nepopolna)« in »Ponudba ni sprejeta« sta postala dogodka s sporočilom, ker stranki sporočita izid).
+Model urejaš v [Camunda Modeler](https://camunda.com/download/modeler/). Po spremembi poženi `docker compose up --build -d --wait` in se nova različica namesti. Če se spremeni diagram, ponovno izvozi `docs/bpmn/sklepanje-TO-BE.png` (spremembi od zadnjega izvoza: končna dogodka »Vloga zaprta (nepopolna)« in »Ponudba ni sprejeta« sta postala dogodka s sporočilom, ker stranki sporočita izid; pred nalogo tehnika je podproces »Pripravi dokumente za pregled«).
 
 Model AS-IS (`docs/bpmn/sklepanje-AS-IS.bpmn`) ni izvedljiv in ostaja v `docs/`.
 
@@ -38,6 +38,7 @@ Vsako servisno nalogo izvede delavec, ki prevzame nalogo z danim tipom.
 | `S_dop` | Pošlji zahtevo za dopolnitev | REST konektor `io.camunda:http-json:1` | storitev Applications, `POST .../{applicationId}/supplement-request` |
 | `T_preveri` | Preveri podatke, zaznaj neskladja | REST konektor `io.camunda:http-json:1` | storitev Registries, `POST /api/v1/verifications` |
 | `A_ocena` | Oceni vozilo na podlagi fotografij | `agent-vehicle-assessment` | agent za oceno vozila |
+| `T_dok_seznam`, `T_dok_prenos` | podproces `P_dokumenti` Pripravi dokumente za pregled | REST konektor `io.camunda:http-json:1` | storitev Applications, `GET .../{applicationId}/documents` in `GET .../documents/{id}/content` |
 | `T_premija` | Izračunaj premijo | REST konektor `io.camunda:http-json:1` | storitev Premium, `POST /api/v1/premiums/calculate` |
 | `A_utemelji` | Utemelji ponudbo | `agent-offer-justification` | agent za utemeljitev |
 | `T_ponudba` | Sestavi in preveri ponudbo | REST konektor `io.camunda:http-json:1` | storitev Offers, `POST /api/v1/offers` |
@@ -61,7 +62,11 @@ Naloge, ki kličejo storitve .NET, izvede REST konektor Camunde (vsebnik `connec
 
 **Premija** sestavi zahtevek tako kot kalkulator: moč in prvo registracijo iz registra (iz `verification.mismatches`, če se razlikujeta od vloge), premijski razred iz evidence (`verification.premiumClass`) ali popravka tehnika (`review.corrections.premiumClass`), kasko samo pri `AO+KASKO` (kritje stranke iz portala ima prednost pred izluščenim), če tehnik ni izbral `brez_kaska`, s franšizo iz istega kritja, z zavarovalno vsoto iz ocene vozila ali popravka tehnika. Rezultat je v `premium`.
 
-`D_pot` (Določi zastavice in pot) izvede Camunda sama s tabelo DMN `route` (zahteva tabelo `flags`). `U_pregled` (Preglej primer in odloči) je uporabniška naloga za skupino `tehnik` v Tasklistu z obrazcem `review`: povzetek vloge, zastavice z razlogi, neskladja z dokazi in ocena vozila; tehnik izbere odločitev, po potrebi vnese popravka (premijski razred, vrednost vozila) in utemeljitev. Rezultat je `review` (`decision`, `corrections`, `comment`).
+`D_pot` (Določi zastavice in pot) izvede Camunda sama s tabelo DMN `route` (zahteva tabelo `flags`). `U_pregled` (Preglej primer in odloči) je uporabniška naloga za skupino `tehnik` v Tasklistu z obrazcem `review`: povzetek vloge, zastavice z razlogi, neskladja z dokazi, ocena vozila (vrednost, stanje, registrska oznaka, kilometri, manjkajoči pogledi, poškodbe), fotografije in dokumenti stranke; tehnik izbere odločitev, po potrebi vnese popravka (premijski razred, vrednost vozila) in utemeljitev. Rezultat je `review` (`decision`, `corrections`, `comment`).
+
+**Dokumenti v obrazcu.** Tasklist pokaže samo dokumente iz Camundine shrambe, slike z drugih naslovov blokira. Zato podproces `P_dokumenti` pred nalogo tehnika prebere seznam dokumentov vloge (vključno z dopolnitvami, ki jih v `caseFile.documents` ni) in vsakega prenese v shrambo (vhod konektorja `storeResponse`). Rezultat je `reviewDocuments`: seznam `{kind, view, round, document}`. Konektor dokumentu ne pripiše imena, obrazec pa brez njega predogleda ne pokaže, zato ime doda model (`metadata.fileName`). Fotografije in PDF so vidni v obrazcu, besedilo vloge je za prenos.
+
+Če priprava po treh poskusih ne uspe, jo prekine dogodek `B_dokumenti` (napaka BPMN `DOCUMENTS_UNAVAILABLE`): `reviewDocuments` je prazen, tehnik nalogo vseeno dobi, obrazec pa pove, da predogleda ni. Izvirniki ostanejo v Applications; kopije so v volumnu `camunda-documents` ([infra/README.md](../infra/README.md#camunda)).
 
 ## Sporočila
 
@@ -84,6 +89,7 @@ Storitvi objavljata s svojima odjemalcema v Keycloaku (`applications`, `offers`;
 | `caseFile.cover` (`type`, `deductible`) | `T_spis` iz Applications: kritje, ki ga je stranka izbrala v portalu; `null` pri testnih oddajah | ima prednost pred `application.insurance` v `G_kasko`, `D_pot` in `T_premija` |
 | `application.insurance.type` | agent za sprejem (iz besedila vloge) | `G_kasko`: `"AO+KASKO"` pomeni oceno vozila (če stranka kritja ni izbrala) |
 | `flags`, `route`, `rulesVersion` | tabela DMN `route` (izhod `routing`) | `G_zast`: `route = "PREGLED"` gre k tehniku; `flags` je seznam `{code, reason}`, prazen, če zastavic ni |
+| `reviewDocuments` | podproces `P_dokumenti` | obrazec `review`: fotografije in dokumenti; na pot ne vpliva |
 | `review.decision` | obrazec tehnika | `G_odl`: `potrdi` ali `brez_kaska` → premija, `zahtevaj_dopolnitev` → dopolnitev (obrazec jo ponudi samo pred tretjim krogom), `zavrni_neveljavno` → zavrnitev |
 
 Časovniki: 7 dni na dopolnitev (`B_7dni`), 24 ur za odločitev tehnika (`B_24h`, ne prekine naloge), 30 dni za sprejem ponudbe (`I_potek`: ob začetku dneva po `validUntil` ponudbe po slovenskem času, zato ponudba velja ves zadnji dan, kot piše v ponudbi in sporočilu stranki).
@@ -119,7 +125,7 @@ Vsebnik `camunda-stubs` izvaja naloge agentov: `agent-intake`, `agent-vehicle-as
 
 ## Procesni test
 
-`tests/test_process.py` pošlje vseh 12 razvojnih vlog skozi celoten proces: odda prave dokumente vloge v Applications (ta zažene proces), ob vsaki zahtevi za dopolnitev naloži dokumente iz mape `supplement_<n>` (Applications nadaljuje proces), zaključi nalogo tehnika z odločitvijo iz testnega primera in sprejme ponudbo prek Offers (notranja pot, testne vloge nimajo lastnika). Primerja zastavice, pot, izid in premijo s pričakovanimi, nato preveri, kar vidi stranka: v Applications končno stanje (npr. `SKLENJENO`), vse naložene dokumente in dnevnik dogodkov (`ApplicationSubmitted`, `CaseFileCreated`, za vsak krog `SupplementRequested` in `SupplementReceived`, nato mejniki izida, npr. `OfferSent`, `OfferAccepted`, `PolicyIssued`), v Offers sprejeto ponudbo s premijo procesa in v Policies polico zanjo.
+`tests/test_process.py` pošlje vseh 12 razvojnih vlog skozi celoten proces: odda prave dokumente vloge v Applications (ta zažene proces), ob vsaki zahtevi za dopolnitev naloži dokumente iz mape `supplement_<n>` (Applications nadaljuje proces), zaključi nalogo tehnika z odločitvijo iz testnega primera in sprejme ponudbo prek Offers (notranja pot, testne vloge nimajo lastnika). Primerja zastavice, pot, izid in premijo s pričakovanimi, nato preveri, kar vidi stranka: v Applications končno stanje (npr. `SKLENJENO`), vse naložene dokumente in dnevnik dogodkov (`ApplicationSubmitted`, `CaseFileCreated`, za vsak krog `SupplementRequested` in `SupplementReceived`, nato mejniki izida, npr. `OfferSent`, `OfferAccepted`, `PolicyIssued`), v Offers sprejeto ponudbo s premijo procesa in v Policies polico zanjo. Pri vlogah s pregledom preveri še, da ima obrazec tehnika vse dokumente vloge z enako vsebino.
 
 Poti, ki jih nobena razvojna vloga ne prehodi (imajo jih samo zadržane vloge), test preveri tako, da razvojni vlogi da drugačno odločitev tehnika ali stranke; testni podatki se ne spremenijo:
 
@@ -131,6 +137,7 @@ Poti, ki jih nobena razvojna vloga ne prehodi (imajo jih samo zadržane vloge), 
 | vloga oddana dvakrat (ista vloga, ena instanca) | V32 | V01, oddana in zagnana dvakrat |
 | tehnik ne odloči v 24 urah (opozorilo vodji) | – | V15 |
 | stranka ne sprejme ponudbe v 30 dneh | – | V01 |
+| dokumentov za obrazec ni mogoče pripraviti | – | instanca, zagnana pri `P_dokumenti` z neznano vlogo |
 
 Časovnike test sproži s premikom ure Camunde (`PUT /v2/clock`) in jo po vsakem testu ponastavi. Premik ure je v tej sliki Camunde dovoljen; to je primerno samo za lokalno okolje in CI.
 
@@ -164,7 +171,7 @@ python -m pytest -q camunda/tests/test_customer_journey.py   # celoten sklad, tu
 | REST konektorji do Registries, Premium, Applications (spis vloge in mejniki), Offers in Policies | izvedeno; razvojne vloge oddajo prave dokumente, test preveri stanje, dnevnik dogodkov, ponudbo in polico |
 | Applications zažene in nadaljuje proces (dispečer outboxa), Offers sporoči sprejem ponudbe | izvedeno |
 | Zastavica S1, ko register ni dosegljiv (dogodek napake »Register ni dosegljiv« z opombo na diagramu) | izvedeno |
-| Obrazec za tehnika | izvedeno (`forms/review.form`) |
+| Obrazec za tehnika s fotografijami in dokumenti | izvedeno (`forms/review.form`, podproces `P_dokumenti`), `tests/test_process.py` |
 | Nadomestki za agente | izvedeno (`stubs/`) |
 | Razvojne vloge skozi celoten proces | izvedeno, `tests/test_process.py`: vseh 12, izid in premija na cent |
 | Zavrnitev, dopolnitev po pregledu, časovniki 7 dni, 24 ur in 30 dni | izvedeno, `tests/test_process.py` |

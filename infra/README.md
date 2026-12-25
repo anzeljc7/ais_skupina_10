@@ -140,5 +140,6 @@ TOKEN=$(curl -s -X POST localhost:8180/realms/ais10/protocol/openid-connect/toke
 curl -H "Authorization: Bearer $TOKEN" localhost:8080/v2/topology
 ```
 - **Podatki:** stanje Zeebe (nameščeni modeli, instance v teku, časovniki, odprte naloge) je v volumnu `camunda-data`, zgodovina za Operate in Tasklist pa v bazi `camunda` v PostgreSQL. Elasticsearch ni potreben.
+- **Dokumenti:** kopije fotografij in dokumentov za obrazec tehnika so v lokalni shrambi Camunde (`camunda.document` v `camunda/application.yaml`, volumen `camunda-documents`). Privzeta shramba je v pomnilniku, zato bi odprte naloge ob ponovnem zagonu ostale brez fotografij. Kopij se ne briše samodejno; pobriše jih `docker compose down -v`. Lokalna shramba je primerna samo za razvoj.
 - **Modeli** so v mapi [`camunda/`](../camunda/README.md) v korenu repozitorija. Vir resnice je git; po `down -v` se ob naslednjem `up` namestijo znova.
 - Baza `camunda` se ustvari v `postgres/initdb/`, torej samo na praznem volumnu. Če imaš PostgreSQL iz časa pred Camundo, poženi enkrat `docker compose down -v`.

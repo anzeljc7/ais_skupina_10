@@ -1,27 +1,22 @@
-# CAMUNDA_URL=http://127.0.0.1:18080 TOKEN_URL=http://localhost:18180/realms/ais10/protocol/openid-connect/token APPLICATIONS_URL=http://127.0.0.1:18083 OFFERS_URL=http://127.0.0.1:18086 POLICIES_URL=http://127.0.0.1:18087 GATEWAY_URL=http://127.0.0.1:18090 python -m pytest -v -p no:cacheprovider camunda/tests/test_process.py (2026-12-22)
-============================= test session starts =============================
-platform win32 -- Python 3.12.4, pytest-9.0.2, pluggy-1.6.0 -- C:\Python312\python.exe
-rootdir: C:\Users\tilen\github\magisterij\ais_skupina_10
-plugins: anyio-4.11.0
-collecting ... collected 18 items
+# CAMUNDA_URL=http://localhost:18080 TOKEN_URL=http://localhost:18180/realms/ais10/protocol/openid-connect/token APPLICATIONS_URL=http://localhost:18083 OFFERS_URL=http://localhost:18086 POLICIES_URL=http://localhost:18087 GATEWAY_URL=http://localhost:18090 python -m pytest -q -p no:cacheprovider camunda/tests/test_process.py (2026-12-25)
+# run in five parts with -k: the first four in parallel, the last one (moves the engine clock) on its own
 
-camunda/tests/test_process.py::test_development_application[V01] PASSED  [  5%]
-camunda/tests/test_process.py::test_development_application[V04] PASSED  [ 11%]
-camunda/tests/test_process.py::test_development_application[V09] PASSED  [ 16%]
-camunda/tests/test_process.py::test_development_application[V14] PASSED  [ 22%]
-camunda/tests/test_process.py::test_development_application[V15] PASSED  [ 27%]
-camunda/tests/test_process.py::test_development_application[V18] PASSED  [ 33%]
-camunda/tests/test_process.py::test_development_application[V21] PASSED  [ 38%]
-camunda/tests/test_process.py::test_development_application[V23] PASSED  [ 44%]
-camunda/tests/test_process.py::test_development_application[V26] PASSED  [ 50%]
-camunda/tests/test_process.py::test_development_application[V30] PASSED  [ 55%]
-camunda/tests/test_process.py::test_development_application[V33] PASSED  [ 61%]
-camunda/tests/test_process.py::test_development_application[V34] PASSED  [ 66%]
-camunda/tests/test_process.py::test_duplicate_submission_creates_one_application_and_one_instance PASSED [ 72%]
-camunda/tests/test_process.py::test_application_closes_when_the_customer_does_not_answer_in_7_days PASSED [ 77%]
-camunda/tests/test_process.py::test_underwriter_rejects_invalid_application PASSED [ 83%]
-camunda/tests/test_process.py::test_underwriter_requests_supplement PASSED [ 88%]
-camunda/tests/test_process.py::test_manager_is_alerted_after_24_hours_without_a_decision PASSED [ 94%]
-camunda/tests/test_process.py::test_offer_expires_after_30_days PASSED   [100%]
+$ python -m pytest -q -p no:cacheprovider camunda/tests/test_process.py -k "V01 or V04 or V09 or V14"
+....                                                                     [100%]
+4 passed, 15 deselected in 231.43s (0:03:51)
 
-======================== 18 passed in 86.52s (0:01:26) ========================
+$ python -m pytest -q -p no:cacheprovider camunda/tests/test_process.py -k "V15 or V18 or V21 or V23"
+....                                                                     [100%]
+4 passed, 15 deselected in 205.33s (0:03:25)
+
+$ python -m pytest -q -p no:cacheprovider camunda/tests/test_process.py -k "V26 or V30 or V33 or V34"
+....                                                                     [100%]
+4 passed, 15 deselected in 191.66s (0:03:11)
+
+$ python -m pytest -q -p no:cacheprovider camunda/tests/test_process.py -k "not test_development and not (7_days or 24_hours or 30_days)"
+....                                                                     [100%]
+4 passed, 15 deselected in 119.41s (0:01:59)
+
+$ python -m pytest -q -p no:cacheprovider camunda/tests/test_process.py -k "7_days or 24_hours or 30_days"
+...                                                                      [100%]
+3 passed, 16 deselected in 126.42s (0:02:06)
