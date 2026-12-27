@@ -104,3 +104,49 @@ def test_tokens_are_counted_and_logged_per_application(caplog):
     caplog.set_level("INFO", logger="agent-intake")
     execute(ao_submission(), {"vloga": [VLOGA], "prometno_dovoljenje": [PROMETNO], "potrdilo": [POTRDILO]})
     assert f"application {APP}: 3 model calls, 300 input and 30 output tokens" in caplog.text
+
+
+# --- length of the VIN ---
+
+SHORT_VIN = PROMETNO | {"vehicle": PROMETNO["vehicle"] | {"vin": "SIM0000000000001"}}
+
+
+def scanned_submission() -> list:
+    return submission(doc("v", "vloga", VLOGA_TEXT), doc("p", "prometno_dovoljenje", image()))
+
+
+@pytest.mark.parametrize(("vin", "wrong"), [("SIM00000000000001", False), ("SIM 0000 0000 0000 01", False), (None, False),
+                                            ("SIM0000000000001", True), ("SIM000000000000001", True)])
+def test_a_vin_has_17_characters(vin, wrong):
+    assert (values.vin_problem(extraction(vehicle={"vin": vin})) is not None) == wrong
+
+
+def test_short_vin_from_a_scan_is_asked_again():
+    output, model = execute(scanned_submission(), {"vloga": [VLOGA], "prometno_dovoljenje": [SHORT_VIN, PROMETNO]})
+    assert output["application"]["vehicle"]["vin"] == "SIM00000000000001"
+    assert output["missing"] == [] and output["error"] is None
+    name, problems = model.calls[-1]
+    assert name == "prometno_dovoljenje" and "16 characters" in problems[0]
+
+
+def test_vin_that_stays_short_is_missing_and_the_rest_is_kept():
+    output, model = execute(scanned_submission(), {"vloga": [VLOGA], "prometno_dovoljenje": [SHORT_VIN] * 3})
+    assert len(model.calls) == 4  # two groups and two repetitions
+    assert output["application"]["vehicle"]["vin"] is None and output["application"]["vehicle"]["powerKw"] == 55
+    assert output["missing"] == ["vehicle.vin"] and output["error"] is None
+
+
+def test_invalid_answer_after_a_short_vin_keeps_the_earlier_one():
+    output, _ = execute(scanned_submission(), {"vloga": [VLOGA], "prometno_dovoljenje": [SHORT_VIN, "no", "no"]})
+    assert output["application"]["vehicle"]["powerKw"] == 55
+    assert output["missing"] == ["vehicle.vin"] and output["error"] is None
+
+
+def test_short_vin_does_not_use_up_the_budget():
+    # the certificate needs all its repetitions; the VIN is asked again only while calls are left
+    blocks = submission(doc("v", "vloga", VLOGA_TEXT), doc("p", "prometno_dovoljenje", image()),
+                        doc("c", "potrdilo_o_skodnem_dogajanju", image()))
+    output, model = execute(blocks, {"vloga": [VLOGA], "prometno_dovoljenje": [SHORT_VIN] * 3,
+                                     "potrdilo": ["no", "no", POTRDILO]})
+    assert len(model.calls) == 6 and output["error"] is None
+    assert output["application"]["certificate"]["premiumClass"] == 8 and output["missing"] == ["vehicle.vin"]

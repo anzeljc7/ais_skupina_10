@@ -9,6 +9,7 @@ preberi      code   preberi_vlogo; documents sorted into groups (application wit
 izlusci      model  one call per group that still needs an answer; at most MAX_CALLS calls per job, repetitions included
 preveri      code   validates each answer against the schema; an invalid one is asked again, at most MAX_REPETITIONS
                     times; identifiers and dates not in the text of text documents become null (intake.values);
+                    a VIN of the wrong length is asked again and becomes null if it stays wrong;
                     then merges the answers, each section from the documents that may contain it
 manjkajoce   code   the list `missing`, only codes of the closed list (intake.schema.MISSING_CODES)
 zapisi       code   zapisi_izluscene_podatke; returns the variables that complete the job
@@ -105,19 +106,32 @@ class Nodes:
         partials, repetitions = dict(state["partials"]), dict(state["repetitions"])
         problems: dict[str, list[str]] = {}
         pending: list[str] = []
+        wrong_vin: list[str] = []
         error = state.get("error")
 
         for name, answer in state["answers"].items():
             try:
-                partials[name] = _checked(Extraction.model_validate(answer), state["groups"][name])
+                partial = _checked(Extraction.model_validate(answer), state["groups"][name])
+                if problem := values.vin_problem(partial):
+                    # kept without the VIN, so the rest of the answer counts even if it is not asked again
+                    partial = values.without(partial, ["vehicle.vin"])
+                    repetitions[name] = repetitions.get(name, 0) + 1
+                    log.info("%s: VIN of the wrong length (answer %d)", name, repetitions[name])
+                    if repetitions[name] <= MAX_REPETITIONS:
+                        problems[name] = [problem]
+                        wrong_vin.append(name)
+                partials[name] = partial
                 continue
             except ValidationError as e:
                 problems[name] = _problem_lines(e)
             repetitions[name] = repetitions.get(name, 0) + 1
             if repetitions[name] <= MAX_REPETITIONS:
                 pending.append(name)
-            else:
+            elif name not in partials:  # an earlier answer with a wrong VIN is still usable
                 error = error or ERROR_INVALID_OUTPUT
+
+        if state["calls"] + len(pending) + len(wrong_vin) <= MAX_CALLS:
+            pending += wrong_vin  # only if calls are left: a missing VIN is no reason to end with an error
 
         if error:
             pending = []  # no more calls; what is valid so far is kept

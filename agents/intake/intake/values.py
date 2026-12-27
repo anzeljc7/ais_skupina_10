@@ -4,6 +4,8 @@ Only possible for groups whose documents are all text (vloga.txt, sporocilo.txt,
 check cannot be done; the agent relies on the confidence the model reports. A value that is not in the text becomes
 null, so it ends up in `missing` instead of in the case file (konkretizacija, 4.3: no VIN or registration that is not in
 the documents).
+
+The length of the VIN is checked for scans too: a model easily drops a character from a long number.
 """
 from __future__ import annotations
 
@@ -16,6 +18,7 @@ from intake.schema import Extraction
 
 CHECKED = ["vehicle.vin", "vehicle.registration", "vehicle.firstRegistration", "customer.birthDate",
            "customer.licenseDate"]
+VIN_LENGTH = 17
 
 
 def checkable(group: Group) -> bool:
@@ -29,6 +32,15 @@ def not_in_text(extraction: Extraction, group: Group) -> list[str]:
     compact = _compact(text)
     return [path for path in CHECKED if (value := _value(extraction, path)) is not None
             and not _appears(value, compact)]
+
+
+def vin_problem(extraction: Extraction) -> str | None:
+    """What is wrong with the length of the VIN, as a line for the model; None if it is right or there is no VIN."""
+    vin = _value(extraction, "vehicle.vin")
+    if vin is None or (length := len(_compact(vin))) == VIN_LENGTH:
+        return None
+    return (f"vehicle.vin: {vin!r} has {length} characters, a VIN has {VIN_LENGTH}. Read it again character by character "
+            "and count repeated characters; use null if you cannot read it with certainty")
 
 
 def without(extraction: Extraction, paths: list[str]) -> Extraction:

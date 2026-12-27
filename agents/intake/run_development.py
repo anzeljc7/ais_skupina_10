@@ -36,15 +36,11 @@ def compact(value: str | None) -> str | None:
     return None if value is None else re.sub(r"[\s\-]", "", value).upper()
 
 
-def start(camunda: Camunda, case_id: str) -> str:
+def start(case_id: str) -> str:
+    """Submits the application; Applications starts the process."""
     status, application = applications.submit(case_id)
     if status != 201:
         raise RuntimeError(f"{case_id}: submission failed with HTTP {status}: {application}")
-    status, body = camunda.call("POST", "/v2/messages/publication", {
-        "name": "application-received", "correlationKey": application["id"],
-        "variables": {"applicationId": application["id"], "testCase": case_id}})
-    if status != 200:
-        raise RuntimeError(f"{case_id}: process not started: HTTP {status} {body}")
     return application["id"]
 
 
@@ -102,7 +98,7 @@ def main() -> int:
         print(f"only development applications: {', '.join(DEVELOPMENT)}")
         return 2
     camunda = Camunda()
-    started = {case: start(camunda, case) for case in cases}
+    started = {case: start(case) for case in cases}
     print(f"submitted {len(started)} applications; waiting for the intake agent", flush=True)
     results: dict[str, tuple[bool, str, dict | None]] = {}
     instances: dict[str, str] = {}
