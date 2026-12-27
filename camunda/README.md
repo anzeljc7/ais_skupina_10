@@ -10,7 +10,7 @@ Izvedljivi modeli procesa sklepanja. Ob vsakem `docker compose up` jih vsebnik `
 | `stubs/` | nadomestki za agente (vsebnik `camunda-stubs`) |
 | `tests/` | testi v tekoči Camundi: tabeli DMN proti kalkulatorju (`test_rules.py`), razvojne vloge skozi celoten proces (`test_process.py`) in pot stranke prek prehoda (`test_customer_journey.py`, odjemalec portala v `portal.py`) |
 
-Model urejaš v [Camunda Modeler](https://camunda.com/download/modeler/). Po spremembi poženi `docker compose up --build -d --wait` in se nova različica namesti. Če se spremeni diagram, ponovno izvozi `docs/bpmn/sklepanje-TO-BE.png` (spremembi od zadnjega izvoza: končna dogodka »Vloga zaprta (nepopolna)« in »Ponudba ni sprejeta« sta postala dogodka s sporočilom, ker stranki sporočita izid; pred nalogo tehnika je podproces »Pripravi dokumente za pregled«; na preverbi je dogodek napake »Podatki niso popolni«).
+Model urejaš v [Camunda Modeler](https://camunda.com/download/modeler/). Po spremembi poženi `docker compose up --build -d --wait` in se nova različica namesti. Če se spremeni diagram, ponovno izvozi `docs/bpmn/sklepanje-TO-BE.png`.
 
 Model AS-IS (`docs/bpmn/sklepanje-AS-IS.bpmn`) ni izvedljiv in ostaja v `docs/`.
 
