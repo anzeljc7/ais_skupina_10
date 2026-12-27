@@ -2,10 +2,17 @@ using System.Text.Json;
 
 namespace Applications.Api.Contracts;
 
-/// <summary>The application (spis vloge) with its documents' metadata; document contents are fetched separately.</summary>
+/// <summary>
+/// The application (spis vloge) with its documents' metadata; document contents are fetched separately. Reference is the
+/// readable number for the customer; owner (the customer's subject) and the cover are null for internal submissions.
+/// </summary>
 public sealed record ApplicationResponse(
     Guid Id,
+    string Reference,
     string? ExternalReference,
+    string? Owner,
+    string? InsuranceType,
+    int? Deductible,
     string Status,
     DateTimeOffset CreatedAt,
     DateTimeOffset? CaseFileCreatedAt,

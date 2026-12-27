@@ -57,10 +57,7 @@ export class SimMessagesApi extends MessagesApi {
   }
 }
 
-/**
- * All data services simulated in the browser. When a real service exists, provide its HTTP implementation
- * instead of the simulated one here, e.g. `{ provide: ApplicationsApi, useClass: HttpApplicationsApi }`.
- */
+/** All data services simulated in the browser (environment.simulator); the real ones are in core/http. */
 export const provideSimulatedBackend = (): Provider[] => [
   { provide: ApplicationsApi, useExisting: SimApplicationsApi },
   { provide: OffersApi, useExisting: SimOffersApi },

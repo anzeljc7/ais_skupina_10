@@ -2,7 +2,7 @@
 
 Katalog vsega, kar stranka v portalu lahko naredi, kot je prikazano v klikabilnem mocku (`index.html`). Vsak element, ki nekaj naredi, ima v mocku atribut `data-action` z oznako iz stolpca **Akcija**, zato se mock in ta seznam ujemata.
 
-Izvedba v Angularju je v [`../portal`](../portal); oznake `data-action` so tam na istih elementih. Prijava je prava (Keycloak), vse ostale klice zaenkrat odgovarja simulator v brskalniku (`portal/src/app/core/sim`), dokler storitve iz razdelka 6 ne obstajajo.
+Izvedba v Angularju je v [`../portal`](../portal); oznake `data-action` so tam na istih elementih. Prijava, podatki in dogodki v živo so pravi (Keycloak in storitve prek prehoda, `portal/src/app/core/http`); simulator v brskalniku (`portal/src/app/core/sim`) je le za delo brez storitev. Stolpec **Stanje API** in razdelek 6 opisujeta stanje ob načrtovanju mocka; veljavne poti (vse pod `/api/v1/me/...`) so v [services/README.md](../../services/README.md).
 
 Portal je namenjen **stranki** (konkretizacija, razdelka 3.5 in 4.2: oddaja vloge in simuliran nabiralnik). Zavarovalni tehnik dela v Camunda Tasklistu z obrazcem `review` in v portalu nima zaslonov.
 
@@ -49,7 +49,7 @@ Gost (brez računa) lahko vidi začetno stran in izpolni ves čarovnik. Ob »Odd
 | `nav-home`, `nav-inbox` | glavni meni: Pregled, Sporočila (značka s številom neprebranih) | – | – |
 | `nav-new-application` | »Zavaruj vozilo«; v glavi na vseh straneh razen na pregledu (tam je velik gumb) in v čarovniku | – | – |
 
-Ob prekinitvi povezave SignalR se pod glavo pokaže pasica »Povezava je bila prekinjena …«; ob ponovni povezavi se podatki osvežijo.
+Ob prekinitvi povezave SignalR se pod glavo pokaže pasica »Povezava je bila prekinjena …«; ob ponovni povezavi se podatki osvežijo. Če branje podatkov ne uspe, portal (ne mock) pokaže pasico z gumbom »Poskusi znova« (`retry-load`), ki vloge in sporočila prebere znova.
 
 ### Pregled (`/`)
 

@@ -5,8 +5,8 @@ export const environment = {
     clientId: 'customer-portal',
   },
   /**
-   * Backend in the browser (core/sim) for the services that do not exist yet. While it is on, the demo panel
-   * ("Demo", bottom right) raises the events the backend will push over SignalR.
+   * false: the real services through the gateway (docker compose, :8090). true: a backend in the browser (core/sim)
+   * for work on the portal without them; the demo panel ("Demo", bottom right) then raises the live events.
    */
-  simulator: true,
+  simulator: false as boolean,
 };

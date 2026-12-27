@@ -1,0 +1,3 @@
+# CAMUNDA_URL=http://localhost:18080 TOKEN_URL=http://localhost:18180/realms/ais10/protocol/openid-connect/token APPLICATIONS_URL=http://localhost:18083 OFFERS_URL=http://localhost:18086 POLICIES_URL=http://localhost:18087 GATEWAY_URL=http://localhost:18090 python -m pytest -q -p no:cacheprovider camunda/tests/test_customer_journey.py (2026-12-25)
+..                                                                       [100%]
+2 passed in 63.51s (0:01:03)

@@ -17,6 +17,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Applications.Api\Applications.Api.csproj" />
+    <ProjectReference Include="..\Insurance.TestSupport\Insurance.TestSupport.csproj" />
   </ItemGroup>
 
   <ItemGroup>

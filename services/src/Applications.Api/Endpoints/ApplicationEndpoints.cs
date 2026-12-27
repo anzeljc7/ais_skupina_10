@@ -37,7 +37,7 @@ public static class ApplicationEndpoints
     internal static async Task<Results<Created<ApplicationResponse>, Ok<ApplicationResponse>, ValidationProblem, ProblemHttpResult>> Submit(
         HttpRequest request, ApplicationStore store, CancellationToken ct)
     {
-        var (submission, errors, tooLarge) = await SubmissionReader.ReadAsync(request, allowExternalReference: true, ct).ConfigureAwait(false);
+        var (submission, errors, tooLarge) = await SubmissionReader.ReadAsync(request, SubmissionReader.Kind.Internal, ct).ConfigureAwait(false);
         if (tooLarge)
         {
             return TooLarge();
@@ -48,15 +48,15 @@ public static class ApplicationEndpoints
             return TypedResults.ValidationProblem(errors);
         }
 
-        var result = await store.SubmitAsync(submission.IdempotencyKey, submission.ExternalReference, submission.Documents,
-            SubmissionReader.Actor(request), ct).ConfigureAwait(false);
+        var result = await store.SubmitAsync(submission.IdempotencyKey, submission.ExternalReference, cover: null, owner: null,
+            submission.Documents, SubmissionReader.Actor(request), ct).ConfigureAwait(false);
         return await RespondAsync(result, store, ct).ConfigureAwait(false);
     }
 
     internal static async Task<Results<Created<ApplicationResponse>, Ok<ApplicationResponse>, ValidationProblem, ProblemHttpResult>> AddSupplement(
         Guid id, HttpRequest request, ApplicationStore store, CancellationToken ct)
     {
-        var (submission, errors, tooLarge) = await SubmissionReader.ReadAsync(request, allowExternalReference: false, ct).ConfigureAwait(false);
+        var (submission, errors, tooLarge) = await SubmissionReader.ReadAsync(request, SubmissionReader.Kind.Supplement, ct).ConfigureAwait(false);
         if (tooLarge)
         {
             return TooLarge();
@@ -67,8 +67,8 @@ public static class ApplicationEndpoints
             return TypedResults.ValidationProblem(errors);
         }
 
-        var result = await store.AddSupplementAsync(id, submission.IdempotencyKey, submission.Documents, SubmissionReader.Actor(request), ct)
-            .ConfigureAwait(false);
+        var result = await store.AddSupplementAsync(id, submission.IdempotencyKey, submission.Documents, SubmissionReader.Actor(request),
+            owner: null, ct).ConfigureAwait(false);
         return await RespondAsync(result, store, ct).ConfigureAwait(false);
     }
 
@@ -127,6 +127,12 @@ public static class ApplicationEndpoints
             case SubmitOutcome.Conflict:
                 return TypedResults.Problem(statusCode: StatusCodes.Status409Conflict, title: "Idempotency key reused",
                     detail: "The Idempotency-Key was already used for a different submission.");
+            case SubmitOutcome.NotAwaitingSupplement:
+                return TypedResults.Problem(statusCode: StatusCodes.Status409Conflict, title: "No supplement requested",
+                    detail: "The application does not wait for a supplement.");
+            case SubmitOutcome.SupplementDeadlinePassed:
+                return TypedResults.Problem(statusCode: StatusCodes.Status409Conflict, title: "Supplement deadline passed",
+                    detail: "The deadline for the supplement has passed.");
         }
 
         var application = (await store.GetAsync(result.ApplicationId, ct).ConfigureAwait(false))!;
@@ -138,7 +144,7 @@ public static class ApplicationEndpoints
     private static ProblemHttpResult NotFound(Guid id) =>
         TypedResults.Problem(statusCode: StatusCodes.Status404NotFound, title: "Application not found", detail: $"No application '{id}'.");
 
-    private static ProblemHttpResult TooLarge() =>
+    internal static ProblemHttpResult TooLarge() =>
         TypedResults.Problem(statusCode: StatusCodes.Status413PayloadTooLarge, title: "Submission too large",
             detail: "At most 10 MB per file and 50 MB per submission.");
 }

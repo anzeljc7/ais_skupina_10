@@ -43,9 +43,13 @@ camunda:
             - tehnik
           clients:
             - camunda-automation
+        # connectors is the smallest default role that may publish messages (MESSAGE:CREATE) and so start and continue
+        # instances: the services Applications (dispatcher) and Offers (acceptance) have it too
         connectors:
           clients:
             - connectors
+            - applications
+            - offers
   data:
     # history for Operate and Tasklist lives in our PostgreSQL (database camunda), not in Elasticsearch
     secondary-storage:
@@ -54,5 +58,12 @@ camunda:
         url: jdbc:postgresql://postgres:5432/camunda
         username: camunda
         password: ${CAMUNDA_DB_PASSWORD:camunda-dev}
+  # Copies of the customer's documents and photos for the technician's form (subprocess P_dokumenti in the model).
+  # The default store is in memory: open tasks would lose their photos on a restart.
+  document:
+    default-store-id: local
+    local:
+      local:
+        path: /usr/local/camunda/documents
   mcp:
     enabled: false

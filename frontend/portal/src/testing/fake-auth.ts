@@ -17,7 +17,7 @@ export const fakeAuth = (user: Customer | null = NEW_CUSTOMER) => {
     login: vi.fn(async () => undefined),
     register: vi.fn(async () => undefined),
     logout: vi.fn(async () => current.set(null)),
-    accessToken: () => (current() ? 'token' : null),
+    freshToken: vi.fn(async () => (current() ? 'token' : null)),
   };
 };
 

@@ -5,7 +5,7 @@ import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, inject, 
   selector: 'app-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(document:keydown.escape)': 'closed.emit()' },
-  template: `<div class="modal-backdrop" (click)="$event.target === $event.currentTarget && closed.emit()">
+  template: `<div class="modal-backdrop" (click)="backdropClick($event)">
     <div class="modal" role="dialog" aria-modal="true" tabindex="-1"><ng-content /></div>
   </div>`,
 })
@@ -15,5 +15,10 @@ export class Dialog implements AfterViewInit {
 
   ngAfterViewInit(): void {
     (this.host.nativeElement.querySelector('.modal') as HTMLElement).focus();
+  }
+
+  /** Returns nothing: Angular cancels an event whose handler returns false, and checkboxes inside would not tick. */
+  protected backdropClick(e: Event): void {
+    if (e.target === e.currentTarget) this.closed.emit();
   }
 }

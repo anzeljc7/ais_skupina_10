@@ -3,8 +3,8 @@
     python infra/camunda/smoke_test.py
 
 Checks that the REST API requires a token, the model `underwriting` is deployed, a submitted application starts
-exactly one instance (a second submission with the same applicationId does not, test case V32) and the instance
-runs through the first steps (stub workers, REST connector to Registries). Login to Operate and Tasklist goes through Keycloak: tehnik1 (role tehnik) gets access,
+exactly one instance (Applications publishes application-received; a repeated message does not start a second one,
+test case V32) and the instance runs through the first steps (stub workers, REST connector to Registries). Login to Operate and Tasklist goes through Keycloak: tehnik1 (role tehnik) gets access,
 stranka1 does not. The test instance is cancelled at the end. Standard library only.
 """
 from __future__ import annotations
@@ -104,10 +104,12 @@ def browser_login(username: str) -> dict:
 
 
 def create_application() -> tuple[int, str]:
-    """A minimal submission (text of the application only) to Applications; the process opens its case file."""
+    """A minimal submission (text of the application only) to Applications, which starts the process; the external
+    reference V01 tells the agent stubs which test case to answer for (camunda/stubs)."""
     boundary = f"----smoke{uuid.uuid4().hex}"
     crlf = "\r\n"
-    body = (f'--{boundary}{crlf}Content-Disposition: form-data; name="vloga"{crlf}{crlf}'
+    body = (f'--{boundary}{crlf}Content-Disposition: form-data; name="externalReference"{crlf}{crlf}V01{crlf}'
+            f'--{boundary}{crlf}Content-Disposition: form-data; name="vloga"{crlf}{crlf}'
             f"Smoke test: prosim za ponudbo AO.{crlf}--{boundary}--{crlf}").encode()
     req = urllib.request.Request(f"{APPLICATIONS_URL}/api/v1/applications", data=body, method="POST", headers={
         "Content-Type": f"multipart/form-data; boundary={boundary}", "Idempotency-Key": f"smoke-{uuid.uuid4().hex}"})
@@ -139,18 +141,17 @@ def main() -> int:
 
     status, application_id = create_application()
     check("applications: submission is accepted (201)", status == 201, str(status))
-    message = {"name": "application-received", "correlationKey": application_id,
-               # testCase: the stub workers answer for test application V01 (camunda/stubs)
-               "variables": {"applicationId": application_id, "testCase": "V01"}}
-    status, _ = call("POST", "/v2/messages/publication", message)
-    check("start: message application-received is accepted", status == 200, str(status))
-    call("POST", "/v2/messages/publication", message)  # same application submitted twice (V32)
 
     def instances() -> list[str]:
         variables = search("/v2/variables/search", {"name": "applicationId", "value": json.dumps(application_id)})
         return sorted({v["processInstanceKey"] for v in variables})
 
     keys = eventually(instances)
+    check("start: Applications starts the process for the submission (message application-received)", bool(keys))
+    # the same message again, as after a dispatcher restart or a second submission (V32)
+    status, _ = call("POST", "/v2/messages/publication", {"name": "application-received", "correlationKey": application_id,
+                                                          "variables": {"applicationId": application_id}})
+    check("start: a repeated message application-received is accepted", status == 200, str(status))
     time.sleep(3)  # give a possible duplicate time to appear
     keys = instances()
     check("start: one instance per application, a duplicate submission is ignored", len(keys) == 1,

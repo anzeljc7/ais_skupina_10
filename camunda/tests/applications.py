@@ -1,4 +1,6 @@
-"""Submits a test application's documents to Applications, the way the customer portal will, and starts the process.
+"""Submits a test application's documents to Applications, the way the customer portal does; Applications starts the
+process (its dispatcher publishes application-received). The case id is the external reference, from which the agent
+stubs take the test case.
 
 Used by the process test; also runnable by hand (the whole stack must run):
 
@@ -6,7 +8,8 @@ Used by the process test; also runnable by hand (the whole stack must run):
 
 Documents are read (never written) from test-documents/development/<case>/submission and supplement_<n>. The file name
 gives the document slot: foto_spredaj_2.jpg -> foto_spredaj. Held-out applications are refused unless --held-out is
-given: they are for the final evaluation only. Standard library only.
+given: they are for the final evaluation only. Test applications have no owner (no customer account), so their offer
+is accepted through Offers' internal route. Standard library only.
 """
 from __future__ import annotations
 
@@ -22,6 +25,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 APPLICATIONS_URL = os.environ.get("APPLICATIONS_URL", "http://localhost:8083").rstrip("/")
+OFFERS_URL = os.environ.get("OFFERS_URL", "http://localhost:8086").rstrip("/")
+POLICIES_URL = os.environ.get("POLICIES_URL", "http://localhost:8087").rstrip("/")
 MEDIA_TYPES = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".pdf": "application/pdf", ".txt": "text/plain"}
 
 
@@ -68,9 +73,20 @@ def post(path: str, files, fields: dict[str, str], idempotency_key: str) -> tupl
         return e.code, json.loads(e.read() or b"{}")
 
 
-def get(path: str) -> dict:
-    with urllib.request.urlopen(f"{APPLICATIONS_URL}{path}", timeout=30) as response:
+def get(path: str, base: str = APPLICATIONS_URL) -> dict:
+    with urllib.request.urlopen(f"{base}{path}", timeout=30) as response:
         return json.loads(response.read())
+
+
+def accept_offer(number: str) -> int:
+    """Accepts the offer the way the customer does (Offers tells the process and Applications); returns the HTTP status."""
+    request = urllib.request.Request(f"{OFFERS_URL}/api/v1/offers/{number}/acceptance", data=b"", method="POST",
+                                     headers={"X-Actor": "stranka"})
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:
+            return response.status
+    except urllib.error.HTTPError as e:
+        return e.code
 
 
 def submit(case_id: str, idempotency_key: str | None = None, held_out: bool = False) -> tuple[int, dict]:
@@ -81,7 +97,8 @@ def submit(case_id: str, idempotency_key: str | None = None, held_out: bool = Fa
 
 
 def supplement(application_id: str, case_id: str, round_: int, held_out: bool = False) -> int:
-    """Uploads supplement_<round> of the case if it exists; returns the number of files sent (0: no such folder)."""
+    """Uploads supplement_<round> of the case if it exists (the application must wait for it); returns the number of files
+    sent (0: no such folder). Applications passes the supplement on to the process."""
     folder = case_folder(case_id, held_out) / f"supplement_{round_}"
     if not folder.is_dir():
         return 0
@@ -103,16 +120,9 @@ def main() -> int:
     if status not in (200, 201):
         print(f"submission failed: HTTP {status} {application}")
         return 1
-    print(f"{case_id}: application {application['id']} with {len(application['documents'])} documents")
-
-    sys.path.insert(0, str(Path(__file__).parent))
-    from conftest import Camunda  # noqa: PLC0415 - only needed when run by hand
-
-    status, body = Camunda().call("POST", "/v2/messages/publication", {
-        "name": "application-received", "correlationKey": application["id"],
-        "variables": {"applicationId": application["id"], "testCase": case_id}})
-    print(f"process started (HTTP {status})" if status == 200 else f"process not started: HTTP {status} {body}")
-    return 0 if status == 200 else 1
+    print(f"{case_id}: application {application['id']} ({application['reference']}) with {len(application['documents'])} "
+          "documents; Applications starts the process")
+    return 0
 
 
 if __name__ == "__main__":

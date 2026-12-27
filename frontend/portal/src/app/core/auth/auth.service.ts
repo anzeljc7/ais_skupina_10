@@ -1,5 +1,5 @@
 import { Injectable, computed, signal } from '@angular/core';
-import { User, UserManager, WebStorageStateStore } from 'oidc-client-ts';
+import { ErrorResponse, User, UserManager, WebStorageStateStore } from 'oidc-client-ts';
 import { environment } from '../../../environments/environment';
 import { Customer } from '../models';
 
@@ -60,8 +60,27 @@ export class AuthService {
     this.oidcUser.set(user && !user.expired ? user : null);
   }
 
-  accessToken(): string | null {
-    return this.oidcUser()?.access_token ?? null;
+  private renewing: Promise<string | null> | null = null;
+
+  /**
+   * The access token for a request. Tokens live 5 minutes and are renewed in the background, but a sleeping
+   * computer or tab misses that, so an expired one is renewed here first (once for all waiting requests).
+   */
+  async freshToken(): Promise<string | null> {
+    const user = this.oidcUser();
+    if (!user) return null;
+    if (!user.expired) return user.access_token;
+    return (this.renewing ??= this.renew().finally(() => (this.renewing = null)));
+  }
+
+  private async renew(): Promise<string | null> {
+    try {
+      return (await this.manager.signinSilent())?.access_token ?? null;
+    } catch (e) {
+      // Keycloak refused: the session is over; if it was only unreachable, the customer stays signed in
+      if (e instanceof ErrorResponse) await this.manager.removeUser();
+      return null;
+    }
   }
 
   login(state: SignInState): Promise<void> {

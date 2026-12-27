@@ -1,6 +1,5 @@
-// Demo tools of the simulator (button "Demo", bottom right): raise the events the backend will push over
-// SignalR, drop the connection, reset the data. Shown only while environment.simulator is on; it goes away
-// together with the simulator.
+// Demo tools of the simulator (button "Demo", bottom right): raise the events the backend pushes over
+// SignalR, drop the connection, reset the data. Shown only while environment.simulator is on.
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { progressOrder, vehicleName } from '../core/application';

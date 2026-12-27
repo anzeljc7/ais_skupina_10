@@ -15,6 +15,8 @@ export class ApplicationStore {
   readonly applications = signal<Application[]>([]);
   readonly messages = signal<Message[]>([]);
   readonly loaded = signal(false);
+  /** The last reload failed; what is shown may be missing or old. */
+  readonly failed = signal(false);
 
   private readonly by = (statuses: Status[]) =>
     computed(() => this.applications().filter((a) => statuses.includes(a.status)).sort(newestFirst));
@@ -36,17 +38,37 @@ export class ApplicationStore {
 
   /** Counts local changes; a reload that overlapped one reads again, so it never overwrites newer data. */
   private changes = 0;
+  /** Changes on sign-out, so an answer that comes later is not shown to the next customer. */
+  private session = 0;
 
+  /** Reads everything again; a failure is reported in `failed`, not thrown. */
   async reload(): Promise<void> {
-    const before = this.changes;
-    const [applications, messages] = await Promise.all([this.applicationsApi.list(), this.messagesApi.list()]);
-    if (this.changes !== before) return this.reload();
-    this.applications.set(applications);
-    this.messages.set(messages);
-    this.loaded.set(true);
+    const { changes, session } = this;
+    try {
+      const [applications, messages] = await Promise.all([this.applicationsApi.list(), this.messagesApi.list()]);
+      if (this.session !== session) return;
+      if (this.changes !== changes) return this.reload();
+      this.applications.set(applications);
+      this.messages.set(messages);
+      this.loaded.set(true);
+      this.failed.set(false);
+    } catch {
+      if (this.session === session) this.failed.set(true);
+    }
+  }
+
+  /** Reads one application again, for what an event does not carry. */
+  private async refresh(id: string): Promise<void> {
+    const { changes, session } = this;
+    const a = await this.applicationsApi.get(id).catch(() => undefined);
+    if (!a || this.session !== session) return;
+    if (this.changes !== changes) return this.refresh(id);
+    this.upsert(a);
   }
 
   clear(): void {
+    this.session++;
+    this.failed.set(false);
     this.applications.set([]);
     this.messages.set([]);
     this.loaded.set(false);
@@ -63,6 +85,10 @@ export class ApplicationStore {
     this.applications.update((list) =>
       applyEvent(list, name as Exclude<HubEventName, 'MessageReceived'>, event as never),
     );
+    // an application from another tab, or an offer for a vehicle not named yet (OfferReady does not carry it)
+    const { applicationId } = event as { applicationId: string };
+    const a = this.application(applicationId);
+    if (!a || (name === 'OfferReady' && !a.vehicle.make)) void this.refresh(applicationId);
   }
 
   // ---------- customer actions ----------
@@ -73,7 +99,7 @@ export class ApplicationStore {
   }
 
   async sendSupplement(id: string, supplement: SupplementSubmission): Promise<Application> {
-    const updated = await this.applicationsApi.addSupplement(id, supplement);
+    const updated = await this.orReload(this.applicationsApi.addSupplement(id, supplement));
     this.upsert(updated);
     return updated;
   }
@@ -81,11 +107,11 @@ export class ApplicationStore {
   async acceptOffer(id: string): Promise<void> {
     const a = this.application(id);
     if (!a?.offer) return;
-    await this.offersApi.accept(id, a.offer.number);
+    await this.orReload(this.offersApi.accept(id, a.offer.number));
     this.changes++;
     this.applications.update((list) =>
       list.map((x) =>
-        x.id === id
+        x.id === id && x.status === 'PONUDBA' // the policy may be faster than this answer
           ? { ...x, status: 'SPREJETA', history: [...x.history, { at: new Date().toISOString(), text: 'Ponudba sprejeta', fresh: true }] }
           : x,
       ),
@@ -97,7 +123,22 @@ export class ApplicationStore {
     if (!m || m.read === read) return;
     this.changes++;
     this.messages.update((list) => list.map((x) => (x.id === id ? { ...x, read } : x)));
-    await (read ? this.messagesApi.markRead(id) : this.messagesApi.markUnread(id));
+    try {
+      await (read ? this.messagesApi.markRead(id) : this.messagesApi.markUnread(id));
+    } catch {
+      this.changes++;
+      this.messages.update((list) => list.map((x) => (x.id === id ? { ...x, read: !read } : x)));
+    }
+  }
+
+  /** A refused action often means the application moved on (deadline passed, offer expired): show its real state. */
+  private async orReload<T>(action: Promise<T>): Promise<T> {
+    try {
+      return await action;
+    } catch (e) {
+      void this.reload();
+      throw e;
+    }
   }
 
   private upsert(a: Application): void {
