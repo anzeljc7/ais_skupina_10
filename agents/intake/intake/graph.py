@@ -8,7 +8,8 @@ preberi      code   preberi_vlogo; documents sorted into groups (application wit
                     claims certificate)
 izlusci      model  one call per group that still needs an answer; at most MAX_CALLS calls per job, repetitions included
 preveri      code   validates each answer against the schema; an invalid one is asked again, at most MAX_REPETITIONS
-                    times; then merges the answers, each section from the documents that may contain it
+                    times; identifiers and dates not in the text of text documents become null (intake.values);
+                    then merges the answers, each section from the documents that may contain it
 manjkajoce   code   the list `missing`, only codes of the closed list (intake.schema.MISSING_CODES)
 zapisi       code   zapisi_izluscene_podatke; returns the variables that complete the job
 
@@ -17,17 +18,20 @@ with `error` set (flag S1, the technician reviews). Failures of the tools are ra
 """
 from __future__ import annotations
 
+import logging
 from typing import Any, TypedDict
 
 from langgraph.graph import END, START, StateGraph
 from pydantic import BaseModel, ValidationError
 
-from intake import documents
+from intake import documents, values
 from intake.documents import Group, Submission
 from intake.model import Extractor, ModelUnavailable
 from intake.schema import (CERTIFICATE_FIELDS, KASKO, KASKO_FIELDS, KEY_FIELDS, MISSING_CODES, VIEWS,
                            Extraction)
 from intake.tools import ApplicationTools
+
+log = logging.getLogger("agent-intake")
 
 MAX_CALLS = 6
 MAX_REPETITIONS = 2
@@ -57,6 +61,7 @@ class State(TypedDict, total=False):
     problems: dict[str, list[str]]  # validation errors of the last answer per group, shown to the model on a repeat
     repetitions: dict[str, int]  # invalid answers so far per group
     calls: int  # model calls so far in this job, repetitions included
+    tokens: dict[str, int]  # input and output tokens of all calls (konkretizacija: poraba modela)
     extraction: Extraction  # the merged answers; `missing` is filled by manjkajoce
     error: str | None
     output: dict  # variables that complete the job
@@ -74,21 +79,24 @@ class Nodes:
         submission = documents.parse(await self.tools.read_application(state["application_id"]))
         groups = documents.group(submission)
         return {"submission": submission, "groups": groups, "pending": list(groups), "answers": {}, "partials": {},
-                "problems": {}, "repetitions": {}, "calls": 0, "error": None}
+                "problems": {}, "repetitions": {}, "calls": 0, "tokens": {"input": 0, "output": 0}, "error": None}
 
     async def izlusci(self, state: State) -> State:
-        calls, answers, error = state["calls"], {}, None
+        calls, answers, error, tokens = state["calls"], {}, None, dict(state["tokens"])
         for name in state["pending"]:
             if calls >= MAX_CALLS:
                 error = ERROR_BUDGET
                 break
             calls += 1
             try:
-                answers[name] = await self.extractor.extract(state["groups"][name], state["problems"].get(name, []))
+                answer = await self.extractor.extract(state["groups"][name], state["problems"].get(name, []))
             except ModelUnavailable:
                 error = ERROR_MODEL
                 break
-        update: State = {"calls": calls, "answers": answers}
+            answers[name] = answer.data
+            tokens["input"] += answer.input_tokens
+            tokens["output"] += answer.output_tokens
+        update: State = {"calls": calls, "answers": answers, "tokens": tokens}
         if error:
             update["error"] = error
         return update
@@ -101,7 +109,7 @@ class Nodes:
 
         for name, answer in state["answers"].items():
             try:
-                partials[name] = Extraction.model_validate(answer)
+                partials[name] = _checked(Extraction.model_validate(answer), state["groups"][name])
                 continue
             except ValidationError as e:
                 problems[name] = _problem_lines(e)
@@ -130,6 +138,8 @@ class Nodes:
             # the technician decides; asking the customer for a supplement would hide the failure
             extraction = extraction.model_copy(update={"missing": []})
         await self.tools.write_extraction(state["application_id"], extraction.model_dump(mode="json"))
+        log.info("application %s: %d model calls, %d input and %d output tokens", state["application_id"],
+                 state["calls"], state["tokens"]["input"], state["tokens"]["output"])
         return {"output": _job_output(extraction, error)}
 
 
@@ -156,6 +166,16 @@ def build_graph(tools: ApplicationTools, extractor: Extractor):
 async def run(graph, application_id: str) -> dict:
     """Variables that complete the job: application, missing, confidence, error."""
     return (await graph.ainvoke({"application_id": application_id}))["output"]
+
+
+def _checked(extraction: Extraction, group: Group) -> Extraction:
+    """Identifiers and dates that are not in the text of the group become null (only for text documents)."""
+    if not values.checkable(group):
+        return extraction
+    absent = values.not_in_text(extraction, group)
+    if absent:
+        log.info("%s: not in the text, set to null: %s", group.name, ", ".join(absent))
+    return values.without(extraction, absent) if absent else extraction
 
 
 def _problem_lines(error: ValidationError) -> list[str]:

@@ -4,7 +4,8 @@ from __future__ import annotations
 import asyncio
 
 import pytest
-from conftest import APP, FakeTools, ModelUnavailable, ScriptedModel, ao_submission, doc, image, submission
+from conftest import (APP, PROMETNO_TEXT, VLOGA_TEXT, FakeTools, ModelUnavailable, ScriptedModel, ao_submission, doc,
+                      image, submission)
 
 from intake import documents
 from intake.graph import ERROR_BUDGET, ERROR_INVALID_OUTPUT, ERROR_MODEL, build_graph, run
@@ -62,7 +63,8 @@ def test_one_call_per_group_and_values_from_the_right_documents():
 
 
 def test_certificate_claimed_in_the_application_is_not_taken_without_the_certificate():
-    tools = FakeTools(submission(doc("v", "vloga", "razred 1, premija 50 EUR"), doc("p", "prometno_dovoljenje", "PD")))
+    tools = FakeTools(submission(doc("v", "vloga", VLOGA_TEXT + "\nrazred 1, premija 50 EUR"),
+                                 doc("p", "prometno_dovoljenje", PROMETNO_TEXT)))
     output = execute(tools, ScriptedModel({"vloga": [VLOGA], "prometno_dovoljenje": [PROMETNO]}))
     assert output["application"]["certificate"] is None
     assert output["missing"] == []  # no certificate needed unless the application asks for one
@@ -77,14 +79,15 @@ def test_missing_documents():
 
 
 def test_model_may_ask_for_the_certificate_but_no_other_code():
-    tools = FakeTools(submission(doc("v", "vloga", "Imam bonus pri drugi zavarovalnici."), doc("p", "prometno_dovoljenje", "PD")))
+    tools = FakeTools(submission(doc("v", "vloga", VLOGA_TEXT + "\nImam bonus pri drugi zavarovalnici."),
+                                 doc("p", "prometno_dovoljenje", PROMETNO_TEXT)))
     vloga = VLOGA | {"missing": ["potrdilo", "prometno_dovoljenje", "vehicle.vin", "telefonska številka"]}
     output = execute(tools, ScriptedModel({"vloga": [vloga], "prometno_dovoljenje": [PROMETNO]}))
     assert output["missing"] == ["potrdilo"]
 
 
 def test_casco_needs_all_five_views_and_the_mileage():
-    tools = FakeTools(submission(doc("v", "vloga", "AO + kasko"), doc("p", "prometno_dovoljenje", image()),
+    tools = FakeTools(submission(doc("v", "vloga", VLOGA_TEXT + " Želim tudi kasko."), doc("p", "prometno_dovoljenje", image()),
                                  doc("c", "potrdilo_o_skodnem_dogajanju", image()), photos=("spredaj", "levo", "desno", "stevec")))
     vloga = VLOGA | {"insurance": {"type": "AO+KASKO", "deductible": 1}}
     output = execute(tools, ScriptedModel({"vloga": [vloga], "prometno_dovoljenje": [PROMETNO], "potrdilo": [POTRDILO]}))
@@ -92,7 +95,7 @@ def test_casco_needs_all_five_views_and_the_mileage():
 
 
 def test_photo_views_are_not_missing_without_casco():
-    tools = FakeTools(submission(doc("v", "vloga", "AO"), doc("p", "prometno_dovoljenje", "PD")))
+    tools = FakeTools(submission(doc("v", "vloga", VLOGA_TEXT), doc("p", "prometno_dovoljenje", PROMETNO_TEXT)))
     output = execute(tools, ScriptedModel({"vloga": [VLOGA], "prometno_dovoljenje": [PROMETNO]}))
     assert not any(code.startswith("fotografija_") for code in output["missing"])
 

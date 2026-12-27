@@ -12,7 +12,7 @@ sys.path.insert(0, str(ROOT / "mcp-servers"))  # applications.records, the schem
 from mcp_types import ImageContent, TextContent  # noqa: E402
 
 from intake.documents import Group  # noqa: E402
-from intake.model import ModelUnavailable  # noqa: E402
+from intake.model import Answer, ModelUnavailable  # noqa: E402
 from intake.tools import Unreachable  # noqa: E402
 
 APP = "8a6e0d1c-3f4b-4c1e-9d55-0d6c4c2f7a10"
@@ -38,12 +38,21 @@ def submission(*documents: list, photos: tuple[str, ...] = ()) -> list:
     return [text(summary)] + [block for document in documents for block in document]
 
 
+# texts like those of development case V01
+VLOGA_TEXT = ("prosim za ponudbo za obvezno avtomobilsko zavarovanje (AO) za vozilo Renault Clio, reg. oznaka LJ 11-TAA.\n"
+              "- Ana Novak, rojena 3. 2. 1981\n- vozniški izpit B opravljen 20. 5. 1999")
+PROMETNO_TEXT = ("A Registrska oznaka LJ 11-TAA\nB Datum prve registracije 10.06.2019\nD.1 Znamka RENAULT\n"
+                 "D.3 Komercialna oznaka CLIO\nE Identifikacijska številka (VIN) SIM00000000000001\n"
+                 "P.2 Največja moč motorja (kW) 55")
+POTRDILO_TEXT = "POTRDILO O ŠKODNEM DOGAJANJU\nPremijski razred 8\nŠtevilo škod iz AO v zadnjih 5 letih 0"
+
+
 def ao_submission() -> list:
     """Like development case V01: application text, registration document and certificate as text PDFs."""
     return submission(
-        doc("d-vloga", "vloga", "Prosim za ponudbo za AO za vozilo LJ 11-TAA."),
-        doc("d-pd", "prometno_dovoljenje", "PROMETNO DOVOLJENJE VIN SIM00000000000001"),
-        doc("d-pot", "potrdilo_o_skodnem_dogajanju", "POTRDILO razred 8, 0 škod"))
+        doc("d-vloga", "vloga", VLOGA_TEXT),
+        doc("d-pd", "prometno_dovoljenje", PROMETNO_TEXT),
+        doc("d-pot", "potrdilo_o_skodnem_dogajanju", POTRDILO_TEXT))
 
 
 class FakeTools:
@@ -64,7 +73,8 @@ class FakeTools:
 
 
 class ScriptedModel:
-    """Answers per group from a list (one item per call); an exception in the list is raised."""
+    """Answers per group from a list (one item per call); an exception in the list is raised. Each call reports 100
+    input and 10 output tokens."""
 
     def __init__(self, answers: dict[str, list] | None = None, default=None):
         self.answers = {name: list(items) for name, items in (answers or {}).items()}
@@ -79,7 +89,8 @@ class ScriptedModel:
         answer = queue.pop(0) if queue else self.default
         if isinstance(answer, Exception):
             raise answer
-        return answer
+        return Answer(answer, input_tokens=100, output_tokens=10)
 
 
-__all__ = ["APP", "FakeTools", "ModelUnavailable", "ScriptedModel", "ao_submission", "doc", "image", "submission"]
+__all__ = ["APP", "FakeTools", "ModelUnavailable", "POTRDILO_TEXT", "PROMETNO_TEXT", "ScriptedModel", "VLOGA_TEXT",
+           "ao_submission", "doc", "image", "submission"]

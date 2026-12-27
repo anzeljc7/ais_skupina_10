@@ -1,6 +1,6 @@
 # Real agents instead of their stubs. Without this file (default, CI) the stubs in camunda/stubs/ do the agents' work.
 #   docker compose -f docker-compose.yml -f docker-compose.agents.yml up --build -d --wait
-# The model is reached through an OpenAI-compatible API (LLM_BASE_URL, LLM_MODEL, LLM_API_KEY; see .env.example),
+# The model runs on OpenRouter: LLM_API_KEY in .env is required, the other LLM_* settings are optional (.env.example).
 
 services:
   # agent za sprejem: job type agent-intake (task A_sprejem), tools on mcp-applications
@@ -15,12 +15,16 @@ services:
       CAMUNDA_AUTOMATION_CLIENT_SECRET: ${CAMUNDA_AUTOMATION_CLIENT_SECRET:-automation-dev-secret}
       MCP_APPLICATIONS_URL: http://mcp-applications:8080/mcp
       AGENT_INTAKE_CLIENT_SECRET: ${AGENT_INTAKE_CLIENT_SECRET:-agent-intake-dev-secret}
-      LLM_BASE_URL: ${LLM_BASE_URL:-http://host.docker.internal:11434/v1}
-      LLM_MODEL: ${LLM_MODEL:-qwen3.5:9b}
-      LLM_API_KEY: ${LLM_API_KEY:-}
-    extra_hosts:
-      # Ollama runs on this computer, outside Docker
-      - "host.docker.internal:host-gateway"
+      LLM_BASE_URL: ${LLM_BASE_URL:-https://openrouter.ai/api/v1}
+      LLM_MODEL: ${LLM_MODEL:-qwen/qwen3.5-9b}
+      LLM_API_KEY: ${LLM_API_KEY:?put the OpenRouter key in .env}
+      LLM_RESPONSE_FORMAT: ${LLM_RESPONSE_FORMAT:-json_schema}
+      LLM_REASONING_EFFORT: ${LLM_REASONING_EFFORT:-}
+      LLM_TIMEOUT_S: ${LLM_TIMEOUT_S:-300}
+      # without a colon: an empty value stays empty and the temperature is not sent
+      LLM_TEMPERATURE: ${LLM_TEMPERATURE-0}
+      # no value: passed on only if set, otherwise the default in settings.py applies
+      LLM_EXTRA_BODY:
     depends_on:
       camunda-deploy:
         condition: service_completed_successfully

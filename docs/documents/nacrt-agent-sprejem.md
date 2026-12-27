@@ -9,7 +9,7 @@ Agent za sprejem je prvi pravi agent. Prevzame nalogo `A_sprejem` (job type `age
 | Vprašanje | Odločitev |
 | --- | --- |
 | Dostop do modela | API, združljiv z OpenAI (`/v1/chat/completions`). Model izberejo tri nastavitve: `LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY`. Zamenjava modela ali prehod na LLM gateway predmeta ne zahteva spremembe kode |
-| Prva različica modela | lokalna Ollama, `qwen3.5:9b` (model z vidom); `LLM_BASE_URL=http://host.docker.internal:11434/v1`, ključ ni potreben |
+| Prva različica modela | OpenRouter, `qwen/qwen3.5-9b` (model z vidom); `LLM_BASE_URL=https://openrouter.ai/api/v1`, ključ `LLM_API_KEY` je v `.env` (primer v `.env.example`). Zahtevki gredo samo ponudnikom, ki podatkov ne zbirajo |
 | Ogrodje | LangGraph 1.2 in `langchain-openai` (`ChatOpenAI` z `base_url`) |
 | Mapa | `agents/intake/` v korenu; vsak agent svoj vsebnik |
 | Izvajanje | delavec Camunde prek REST (`/v2/jobs/activation`, `/v2/jobs/{key}/completion`), enako kot nadomestek; ena naloga naenkrat |
@@ -45,7 +45,7 @@ Pot določa koda, model samo izpolni shemo (konkretizacija, 4.3).
 ## Faza 1: ogrodje brez modela
 
 - [x] `agents/intake/`: delavec Camunde (žeton `camunda-automation`), žeton `agent-intake` za MCP, odjemalec MCP (Streamable HTTP, `mcp==2.3.0`), graf z nadomestnim modelom, ki vrne prazno shemo.
-- [x] Dockerfile in storitev `agent-intake` v `docker-compose.agents.yml`; `extra_hosts: host.docker.internal:host-gateway` za Ollamo na računalniku. Nadomestek dobi nastavitev `STUB_JOB_TYPES` (privzeto vse naloge kot zdaj).
+- [x] Dockerfile in storitev `agent-intake` v `docker-compose.agents.yml`. Nadomestek dobi nastavitev `STUB_JOB_TYPES` (privzeto vse naloge kot zdaj).
 - [x] `LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY` v `.env.example`; skrivnosti `AGENT_INTAKE_CLIENT_SECRET` in `CAMUNDA_AUTOMATION_CLIENT_SECRET` že obstajata.
 - [x] Testi grafa brez modela (pytest, ponarejen model in ponarejen strežnik MCP).
 
@@ -72,8 +72,8 @@ Pot določa koda, model samo izpolni shemo (konkretizacija, 4.3).
 
 ## Odprta vprašanja
 
-1. **Hitrost in razmišljanje.** Grafična kartica ima 4 GB pomnilnika, zato `qwen3.5:9b` teče delno na procesorju; pričakovati je več deset sekund do nekaj minut na vlogo. Model `qwen3.5` privzeto »razmišlja«; to izklopimo, če ne izboljša ekstrakcije.
-2. **Strukturiran izhod.** Ollama na `/v1` podpira `response_format` s shemo JSON, LLM gateway predmeta morda ne. Agent zato izhod vedno validira sam s Pydanticom in ga ob napaki ponovi.
+1. **Hitrost in razmišljanje.** Model teče pri ponudniku na OpenRouterju, zato je čas odvisen od ponudnika in ga je treba izmeriti. Model `qwen3.5` privzeto »razmišlja«; to izklopimo, če ne izboljša ekstrakcije.
+2. **Strukturiran izhod.** OpenRouter podpira `response_format` s shemo JSON, vendar je vsi ponudniki ne uveljavijo strogo; LLM gateway predmeta je morda ne podpira. Agent zato izhod vedno validira sam s Pydanticom in ga ob napaki ponovi.
 
 ## Potem
 
