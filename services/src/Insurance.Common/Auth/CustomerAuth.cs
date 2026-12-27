@@ -18,6 +18,13 @@ public static class CustomerAuth
 {
     public const string Policy = "customer";
     public const string Role = "stranka";
+
+    /// <summary>
+    /// The customer's number at the insurer (S-1001), assigned by the insurer as an attribute of the Keycloak user, which the
+    /// customer cannot change. A customer who registered in the portal does not have one yet.
+    /// </summary>
+    public const string CustomerNumberClaim = "customer_number";
+
     public const string DefaultIssuer = "http://localhost:8180/realms/ais10";
 
     /// <summary>
@@ -69,6 +76,10 @@ public static class CustomerAuth
     /// <summary>The customer: subject of the token. Only call behind the customer policy.</summary>
     public static string CustomerId(this ClaimsPrincipal user) =>
         user.FindFirstValue("sub") ?? throw new InvalidOperationException("no subject in the customer token");
+
+    /// <summary>The customer's number at the insurer; null for a new customer. Only call behind the customer policy.</summary>
+    public static string? CustomerNumber(this ClaimsPrincipal user) =>
+        user.FindFirstValue(CustomerNumberClaim)?.Trim() is { Length: > 0 } number ? number : null;
 
     /// <summary>Keycloak puts realm roles in the JSON claim realm_access: {"roles": [...]}.</summary>
     public static bool HasRealmRole(ClaimsPrincipal user, string role)

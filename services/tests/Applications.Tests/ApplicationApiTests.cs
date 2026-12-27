@@ -170,6 +170,44 @@ public sealed class ApplicationApiTests : IDisposable
         Assert.Equal(2, body!["items"]!.AsArray().Count);
     }
 
+    private async Task<(HttpResponseMessage Response, JsonNode Body)> SubmitWith(string? key, params (string Name, string Value)[] fields)
+    {
+        var form = TestFiles.Form([TestFiles.Text("vloga", "Prosim za ponudbo AO.")], fields: fields.ToDictionary(f => f.Name, f => f.Value));
+        var response = await _client.SendAsync(TestFiles.Post(Url, form, key ?? TestFiles.Key()), Ct);
+        return (response, (await response.Content.ReadFromJsonAsync<JsonNode>(Ct))!);
+    }
+
+    [Fact]
+    public async Task A_test_application_states_its_customer_number_and_date()
+    {
+        var key = TestFiles.Key();
+        var (created, body) = await SubmitWith(key, ("customerNumber", "S-1001"), ("applicationDate", "2026-11-16"));
+        var (again, _) = await SubmitWith(key, ("customerNumber", "S-1001"), ("applicationDate", "2026-11-16"));
+        var (other, _) = await SubmitWith(key, ("customerNumber", "S-1002"), ("applicationDate", "2026-11-16"));
+
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        Assert.Equal("S-1001", (string?)body["customerNumber"]);
+        Assert.Equal("2026-11-16", (string?)body["applicationDate"]);
+        Assert.Equal(HttpStatusCode.OK, again.StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, other.StatusCode);
+        // the process reads both when it opens the case file
+        var file = await (await _client.PostAsync($"{Url}/{body["id"]}/case-file", null, Ct)).Content.ReadFromJsonAsync<JsonNode>(Ct);
+        Assert.Equal("S-1001", (string?)file!["customerNumber"]);
+        Assert.Equal("2026-11-16", (string?)file["applicationDate"]);
+    }
+
+    [Theory]
+    [InlineData("customerNumber", " ")]
+    [InlineData("applicationDate", "16. 11. 2026")]
+    [InlineData("applicationDate", "2026-02-30")]
+    public async Task An_invalid_field_of_a_test_application_is_a_validation_error(string field, string value)
+    {
+        var (response, body) = await SubmitWith(null, (field, value));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.NotNull(body["errors"]![field]);
+    }
+
     private async Task RequestSupplement(string id, int round) =>
         Assert.Equal(HttpStatusCode.OK, (await _client.PostAsJsonAsync($"{Url}/{id}/supplement-request",
             new { round, missing = new[] { "potrdilo" } }, Ct)).StatusCode);

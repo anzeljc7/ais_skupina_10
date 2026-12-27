@@ -33,7 +33,7 @@ public static class TestTokens
 
     /// <summary>A customer's token for the service <paramref name="audience"/>.</summary>
     public static string Customer(string sub, string audience, string[]? roles = null, TimeSpan? lifetime = null,
-        string issuer = Issuer, bool forged = false)
+        string issuer = Issuer, bool forged = false, string? customerNumber = null)
     {
         var now = DateTime.UtcNow;
         var expires = now + (lifetime ?? TimeSpan.FromMinutes(5));
@@ -52,6 +52,11 @@ public static class TestTokens
                 ["realm_access"] = new Dictionary<string, object> { ["roles"] = roles ?? ["default-roles-ais10", "stranka"] },
             },
         };
+        if (customerNumber is not null)
+        {
+            descriptor.Claims["customer_number"] = customerNumber;
+        }
+
         return new JsonWebTokenHandler().CreateToken(descriptor);
     }
 

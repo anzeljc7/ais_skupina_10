@@ -61,8 +61,8 @@ public static class CustomerEndpoints
         }
 
         var owner = http.User.CustomerId();
-        var result = await applications.SubmitAsync(submission.IdempotencyKey, externalReference: null, submission.Cover, owner,
-            submission.Documents, Actor, ct).ConfigureAwait(false);
+        var result = await applications.SubmitAsync(submission.IdempotencyKey, externalReference: null, submission.Cover,
+            new Applicant(owner, http.User.CustomerNumber()), applicationDate: null, submission.Documents, Actor, ct).ConfigureAwait(false);
         return await RespondAsync(result, owner, customers, ct).ConfigureAwait(false);
     }
 

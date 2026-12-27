@@ -8,7 +8,9 @@ Used by the process test; also runnable by hand (the whole stack must run):
 
 Documents are read (never written) from test-documents/development/<case>/submission and supplement_<n>. The file name
 gives the document slot: foto_spredaj_2.jpg -> foto_spredaj. Held-out applications are refused unless --held-out is
-given: they are for the final evaluation only. Test applications have no owner (no customer account), so their offer
+given: they are for the final evaluation only. The customer's number and the date of the application are not in the
+documents; they are taken from the test case (test-cases/data/test_set.json), so the results do not depend on the day of
+the test (ages and periods are counted from that date). Test applications have no owner (no customer account), so their offer
 is accepted through Offers' internal route. Standard library only.
 """
 from __future__ import annotations
@@ -24,6 +26,7 @@ import uuid
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+TEST_SET = ROOT / "test-cases" / "data" / "test_set.json"
 APPLICATIONS_URL = os.environ.get("APPLICATIONS_URL", "http://localhost:8083").rstrip("/")
 OFFERS_URL = os.environ.get("OFFERS_URL", "http://localhost:8086").rstrip("/")
 POLICIES_URL = os.environ.get("POLICIES_URL", "http://localhost:8087").rstrip("/")
@@ -89,11 +92,21 @@ def accept_offer(number: str) -> int:
         return e.code
 
 
-def submit(case_id: str, idempotency_key: str | None = None, held_out: bool = False) -> tuple[int, dict]:
-    """Submits the case's submission folder; returns (HTTP status, application)."""
+def submission_fields(case_id: str) -> dict[str, str]:
+    """What is not in the documents: the case id, the customer's number and the date of the application."""
+    case = next(c for c in json.loads(TEST_SET.read_text(encoding="utf-8")) if c["id"] == case_id)
+    return {"externalReference": case_id, "customerNumber": case["steps"]["extraction"]["customer"]["id"],
+            "applicationDate": case["application_date"]}
+
+
+def submit(case_id: str, idempotency_key: str | None = None, held_out: bool = False,
+           new_customer: bool = False) -> tuple[int, dict]:
+    """Submits the case's submission folder; returns (HTTP status, application). A new customer has no number yet."""
     files = files_of(case_folder(case_id, held_out) / "submission")
-    return post("/api/v1/applications", files, {"externalReference": case_id},
-                idempotency_key or f"{case_id}-{uuid.uuid4().hex}")
+    fields = submission_fields(case_id)
+    if new_customer:
+        del fields["customerNumber"]
+    return post("/api/v1/applications", files, fields, idempotency_key or f"{case_id}-{uuid.uuid4().hex}")
 
 
 def supplement(application_id: str, case_id: str, round_: int, held_out: bool = False) -> int:

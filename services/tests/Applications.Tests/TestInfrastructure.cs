@@ -50,11 +50,12 @@ public sealed class ApplicationsApiFactory(PostgresFixture database) : WebApplic
         });
     }
 
-    /// <summary>A client that calls as the given customer (audience applications).</summary>
-    public HttpClient CustomerClient(string customer)
+    /// <summary>A client that calls as the given customer (audience applications), with the insurer's number if there is one.</summary>
+    public HttpClient CustomerClient(string customer, string? customerNumber = null)
     {
         var client = CreateClient();
-        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TestTokens.Customer(customer, "applications"));
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
+            TestTokens.Customer(customer, "applications", customerNumber: customerNumber));
         return client;
     }
 }

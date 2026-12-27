@@ -102,11 +102,14 @@ public static class Hashing
     /// Fingerprint of a submission: the same idempotency key with the same fingerprint is a replay, with a different
     /// one a conflict. Order of the parts does not matter.
     /// </summary>
-    public static string Submission(IEnumerable<UploadedDocument> documents, string? externalReference, Cover? cover = null) =>
+    public static string Submission(IEnumerable<UploadedDocument> documents, string? externalReference, Cover? cover = null,
+        string? customerNumber = null, DateOnly? applicationDate = null) =>
         Sha256(string.Join('\n', documents
             .Select(d => $"{d.Slot}|{d.FileName}|{d.MediaType}|{d.Sha256}")
             .Order(StringComparer.Ordinal)
             .Append($"externalReference={externalReference}")
-            // only when given, so fingerprints of submissions without a cover stay as they were
-            .Concat(cover is null ? [] : [$"insurance={cover.InsuranceType}|{cover.Deductible}"])));
+            // only when given, so fingerprints of submissions without them stay as they were
+            .Concat(cover is null ? [] : [$"insurance={cover.InsuranceType}|{cover.Deductible}"])
+            .Concat(customerNumber is null ? [] : [$"customerNumber={customerNumber}"])
+            .Concat(applicationDate is { } date ? [$"applicationDate={date:yyyy-MM-dd}"] : [])));
 }

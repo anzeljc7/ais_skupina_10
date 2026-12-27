@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Applications.Api.Contracts;
 using Applications.Api.Domain;
+using Insurance.Common;
 using Npgsql;
 using NpgsqlTypes;
 
@@ -22,6 +23,12 @@ public enum SubmitOutcome
 
 public sealed record SubmitResult(SubmitOutcome Outcome, Guid ApplicationId);
 
+/// <summary>
+/// Who submits. Owner is the customer (subject of the token) on the customer route, null on the internal one; Number is
+/// the customer's number at the insurer, null for a new customer.
+/// </summary>
+public sealed record Applicant(string? Owner, string? Number);
+
 public sealed record DocumentContent(byte[] Content, string MediaType, string FileName, string Sha256);
 
 /// <summary>
@@ -33,13 +40,15 @@ public sealed class ApplicationStore(NpgsqlDataSource dataSource, TimeProvider c
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     /// <summary>
-    /// A new application. The owner is the customer (subject of the token) on the customer route, null on the internal
-    /// one; a replayed key returns the existing application only to the same owner with the same content.
+    /// A new application. A replayed key returns the existing application only to the same owner with the same content.
+    /// Without an application date it is today in Slovenia; only a test application (internal route) states another one.
     /// </summary>
-    public async Task<SubmitResult> SubmitAsync(string idempotencyKey, string? externalReference, Cover? cover, string? owner,
-        IReadOnlyList<UploadedDocument> documents, string actor, CancellationToken ct)
+    public async Task<SubmitResult> SubmitAsync(string idempotencyKey, string? externalReference, Cover? cover, Applicant applicant,
+        DateOnly? applicationDate, IReadOnlyList<UploadedDocument> documents, string actor, CancellationToken ct)
     {
-        var fingerprint = Hashing.Submission(documents, externalReference, cover);
+        var owner = applicant.Owner;
+        // on the customer route the number is not content of the submission: it may be assigned between two attempts
+        var fingerprint = Hashing.Submission(documents, externalReference, cover, owner is null ? applicant.Number : null, applicationDate);
         var replay = await FindSubmissionAsync(idempotencyKey, ct).ConfigureAwait(false);
         if (replay is not null)
         {
@@ -60,8 +69,9 @@ public sealed class ApplicationStore(NpgsqlDataSource dataSource, TimeProvider c
 
             var reference = $"VL-{now.UtcDateTime.Year}-{number.ToString("D4", System.Globalization.CultureInfo.InvariantCulture)}";
             await using (var insert = new NpgsqlCommand("""
-                INSERT INTO applications (id, external_reference, status, created_at, owner, reference, insurance_type, deductible)
-                VALUES (@id, @ref, @status, @now, @owner, @reference, @type, @deductible)
+                INSERT INTO applications (id, external_reference, status, created_at, owner, reference, insurance_type, deductible,
+                                          customer_number, application_date)
+                VALUES (@id, @ref, @status, @now, @owner, @reference, @type, @deductible, @customer, @date)
                 """, connection, tx))
             {
                 insert.Parameters.AddWithValue("id", applicationId);
@@ -72,6 +82,8 @@ public sealed class ApplicationStore(NpgsqlDataSource dataSource, TimeProvider c
                 insert.Parameters.AddWithValue("reference", reference);
                 insert.Parameters.Add(new NpgsqlParameter("type", NpgsqlDbType.Text) { Value = (object?)cover?.InsuranceType ?? DBNull.Value });
                 insert.Parameters.Add(new NpgsqlParameter("deductible", NpgsqlDbType.Integer) { Value = (object?)cover?.Deductible ?? DBNull.Value });
+                insert.Parameters.Add(new NpgsqlParameter("customer", NpgsqlDbType.Text) { Value = (object?)applicant.Number ?? DBNull.Value });
+                insert.Parameters.AddWithValue("date", applicationDate ?? SlovenianFormat.Day(now));
                 await insert.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
             }
 
@@ -208,7 +220,7 @@ public sealed class ApplicationStore(NpgsqlDataSource dataSource, TimeProvider c
             SELECT a.external_reference, a.status, a.created_at, a.case_file_created_at,
                    (SELECT max(version) FROM records r WHERE r.application_id = a.id AND r.kind = 'extraction'),
                    (SELECT max(version) FROM records r WHERE r.application_id = a.id AND r.kind = 'vehicle_assessment'),
-                   a.reference, a.owner, a.insurance_type, a.deductible
+                   a.reference, a.owner, a.insurance_type, a.deductible, a.customer_number, a.application_date
             FROM applications a WHERE a.id = @id
             """, connection);
         command.Parameters.AddWithValue("id", applicationId);
@@ -218,7 +230,8 @@ public sealed class ApplicationStore(NpgsqlDataSource dataSource, TimeProvider c
         DateTimeOffset? caseFileCreatedAt;
         int? extractionVersion, assessmentVersion, deductible;
         string reference;
-        string? owner, insuranceType;
+        string? owner, insuranceType, customerNumber;
+        DateOnly applicationDate;
         await using (var reader = await command.ExecuteReaderAsync(ct).ConfigureAwait(false))
         {
             if (!await reader.ReadAsync(ct).ConfigureAwait(false))
@@ -236,11 +249,13 @@ public sealed class ApplicationStore(NpgsqlDataSource dataSource, TimeProvider c
             owner = reader.IsDBNull(7) ? null : reader.GetString(7);
             insuranceType = reader.IsDBNull(8) ? null : reader.GetString(8);
             deductible = reader.IsDBNull(9) ? null : reader.GetInt32(9);
+            customerNumber = reader.IsDBNull(10) ? null : reader.GetString(10);
+            applicationDate = reader.GetFieldValue<DateOnly>(11);
         }
 
         var documents = await ReadDocumentsAsync(connection, applicationId, kind: null, round: null, ct).ConfigureAwait(false);
-        return new ApplicationResponse(applicationId, reference, externalReference, owner, insuranceType, deductible, status, createdAt,
-            caseFileCreatedAt, documents, extractionVersion, assessmentVersion);
+        return new ApplicationResponse(applicationId, reference, externalReference, owner, customerNumber, insuranceType, deductible, status,
+            createdAt, applicationDate, caseFileCreatedAt, documents, extractionVersion, assessmentVersion);
     }
 
     public async Task<IReadOnlyList<ApplicationSummary>> ListAsync(string? externalReference, CancellationToken ct)

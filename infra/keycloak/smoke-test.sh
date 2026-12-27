@@ -72,6 +72,8 @@ auth=$(curl -s -o /dev/null -w '%{http_code}' "$REALM_URL/protocol/openid-connec
 
 page=$(curl -s "$REALM_URL/protocol/openid-connect/auth?client_id=customer-portal&response_type=code&redirect_uri=http%3A%2F%2Flocalhost%3A4200%2F&scope=openid&code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM&code_challenge_method=S256&prompt=create")
 grep -q 'kc-register-form' <<<"$page"; check "customer-portal: registration page (prompt=create) is enabled" $?
+# only the insurer assigns the customer's number: whoever could set it could apply for somebody else's vehicle
+! grep -q 'customerNumber' <<<"$page"; check "customer-portal: a new customer cannot enter a customer number" $?
 
 auth=$(curl -s -o /dev/null -w '%{http_code}' "$REALM_URL/protocol/openid-connect/auth?client_id=customer-portal&response_type=code&redirect_uri=http%3A%2F%2Fevil.example%2F&scope=openid&code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM&code_challenge_method=S256")
 [ "$auth" = "400" ]; check "customer-portal: unknown redirect URI is rejected" $?
@@ -91,6 +93,8 @@ check "customer-portal: stranka1 signs in with PKCE and gets the realm role stra
 audience=$(sed -nE 's/.*"aud":(\[[^]]*\]|"[^"]*").*/\1/p' <<<"$payload" | tr -d '[]')
 [ "$(sorted "$audience")" = "$(sorted "applications notifications offers policies")" ]
 check "customer-portal: token audience is exactly: applications, offers, policies, notifications" $?
+grep -q '"customer_number":"S-1004"' <<<"$payload"
+check "customer-portal: token of stranka1 carries the customer number (S-1004)" $?
 
 # connectors and test scripts; Applications (dispatcher) and Offers (acceptance) publish messages to the process
 for client in connectors camunda-automation applications offers; do

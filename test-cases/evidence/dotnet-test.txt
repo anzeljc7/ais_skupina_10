@@ -1,43 +1,43 @@
-# dotnet test services/Insurance.slnx (2026-12-22)
-  Determining projects to restore...
+# dotnet test services/Insurance.slnx (2026-12-27)
+Determining projects to restore...
   All projects are up-to-date for restore.
   Insurance.Events -> C:\Users\tilen\github\magisterij\ais_skupina_10\services\src\Insurance.Events\bin\Debug\net11.0\Insurance.Events.dll
   Insurance.Common -> C:\Users\tilen\github\magisterij\ais_skupina_10\services\src\Insurance.Common\bin\Debug\net11.0\Insurance.Common.dll
   Premium.Api -> C:\Users\tilen\github\magisterij\ais_skupina_10\services\src\Premium.Api\bin\Debug\net11.0\Premium.Api.dll
-  Insurance.Documents -> C:\Users\tilen\github\magisterij\ais_skupina_10\services\src\Insurance.Documents\bin\Debug\net11.0\Insurance.Documents.dll
-  Insurance.TestSupport -> C:\Users\tilen\github\magisterij\ais_skupina_10\services\tests\Insurance.TestSupport\bin\Debug\net11.0\Insurance.TestSupport.dll
-  Applications.Api -> C:\Users\tilen\github\magisterij\ais_skupina_10\services\src\Applications.Api\bin\Debug\net11.0\Applications.Api.dll
   Registries.Api -> C:\Users\tilen\github\magisterij\ais_skupina_10\services\src\Registries.Api\bin\Debug\net11.0\Registries.Api.dll
-  Notifications.Api -> C:\Users\tilen\github\magisterij\ais_skupina_10\services\src\Notifications.Api\bin\Debug\net11.0\Notifications.Api.dll
-  Policies.Api -> C:\Users\tilen\github\magisterij\ais_skupina_10\services\src\Policies.Api\bin\Debug\net11.0\Policies.Api.dll
+  Applications.Api -> C:\Users\tilen\github\magisterij\ais_skupina_10\services\src\Applications.Api\bin\Debug\net11.0\Applications.Api.dll
+  Insurance.TestSupport -> C:\Users\tilen\github\magisterij\ais_skupina_10\services\tests\Insurance.TestSupport\bin\Debug\net11.0\Insurance.TestSupport.dll
+  Insurance.Documents -> C:\Users\tilen\github\magisterij\ais_skupina_10\services\src\Insurance.Documents\bin\Debug\net11.0\Insurance.Documents.dll
   Premium.Tests -> C:\Users\tilen\github\magisterij\ais_skupina_10\services\tests\Premium.Tests\bin\Debug\net11.0\Premium.Tests.dll
-Test run for C:\Users\tilen\github\magisterij\ais_skupina_10\services\tests\Premium.Tests\bin\Debug\net11.0\Premium.Tests.dll (.NETCoreApp,Version=v11.0)
-A total of 1 test files matched the specified pattern.
-  Offers.Api -> C:\Users\tilen\github\magisterij\ais_skupina_10\services\src\Offers.Api\bin\Debug\net11.0\Offers.Api.dll
-  Applications.Tests -> C:\Users\tilen\github\magisterij\ais_skupina_10\services\tests\Applications.Tests\bin\Debug\net11.0\Applications.Tests.dll
-Test run for C:\Users\tilen\github\magisterij\ais_skupina_10\services\tests\Applications.Tests\bin\Debug\net11.0\Applications.Tests.dll (.NETCoreApp,Version=v11.0)
+  Notifications.Api -> C:\Users\tilen\github\magisterij\ais_skupina_10\services\src\Notifications.Api\bin\Debug\net11.0\Notifications.Api.dll
   Registries.Tests -> C:\Users\tilen\github\magisterij\ais_skupina_10\services\tests\Registries.Tests\bin\Debug\net11.0\Registries.Tests.dll
-A total of 1 test files matched the specified pattern.
+Test run for C:\Users\tilen\github\magisterij\ais_skupina_10\services\tests\Premium.Tests\bin\Debug\net11.0\Premium.Tests.dll (.NETCoreApp,Version=v11.0)
 Test run for C:\Users\tilen\github\magisterij\ais_skupina_10\services\tests\Registries.Tests\bin\Debug\net11.0\Registries.Tests.dll (.NETCoreApp,Version=v11.0)
 A total of 1 test files matched the specified pattern.
+A total of 1 test files matched the specified pattern.
+  Applications.Tests -> C:\Users\tilen\github\magisterij\ais_skupina_10\services\tests\Applications.Tests\bin\Debug\net11.0\Applications.Tests.dll
+Test run for C:\Users\tilen\github\magisterij\ais_skupina_10\services\tests\Applications.Tests\bin\Debug\net11.0\Applications.Tests.dll (.NETCoreApp,Version=v11.0)
+  Offers.Api -> C:\Users\tilen\github\magisterij\ais_skupina_10\services\src\Offers.Api\bin\Debug\net11.0\Offers.Api.dll
+A total of 1 test files matched the specified pattern.
+  Policies.Api -> C:\Users\tilen\github\magisterij\ais_skupina_10\services\src\Policies.Api\bin\Debug\net11.0\Policies.Api.dll
   Notifications.Tests -> C:\Users\tilen\github\magisterij\ais_skupina_10\services\tests\Notifications.Tests\bin\Debug\net11.0\Notifications.Tests.dll
 Test run for C:\Users\tilen\github\magisterij\ais_skupina_10\services\tests\Notifications.Tests\bin\Debug\net11.0\Notifications.Tests.dll (.NETCoreApp,Version=v11.0)
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:    81, Skipped:     0, Total:    81, Duration: 3 s - Premium.Tests.dll (net11.0)
+  Offers.Tests -> C:\Users\tilen\github\magisterij\ais_skupina_10\services\tests\Offers.Tests\bin\Debug\net11.0\Offers.Tests.dll
+
+Passed!  - Failed:     0, Passed:   137, Skipped:     0, Total:   137, Duration: 2 s - Registries.Tests.dll (net11.0)
+Test run for C:\Users\tilen\github\magisterij\ais_skupina_10\services\tests\Offers.Tests\bin\Debug\net11.0\Offers.Tests.dll (.NETCoreApp,Version=v11.0)
   Policies.Tests -> C:\Users\tilen\github\magisterij\ais_skupina_10\services\tests\Policies.Tests\bin\Debug\net11.0\Policies.Tests.dll
 Test run for C:\Users\tilen\github\magisterij\ais_skupina_10\services\tests\Policies.Tests\bin\Debug\net11.0\Policies.Tests.dll (.NETCoreApp,Version=v11.0)
 A total of 1 test files matched the specified pattern.
 A total of 1 test files matched the specified pattern.
 
-Passed!  - Failed:     0, Passed:    81, Skipped:     0, Total:    81, Duration: 2 s - Premium.Tests.dll (net11.0)
-  Offers.Tests -> C:\Users\tilen\github\magisterij\ais_skupina_10\services\tests\Offers.Tests\bin\Debug\net11.0\Offers.Tests.dll
-Test run for C:\Users\tilen\github\magisterij\ais_skupina_10\services\tests\Offers.Tests\bin\Debug\net11.0\Offers.Tests.dll (.NETCoreApp,Version=v11.0)
-A total of 1 test files matched the specified pattern.
+Passed!  - Failed:     0, Passed:    12, Skipped:     0, Total:    12, Duration: 4 s - Policies.Tests.dll (net11.0)
 
-Passed!  - Failed:     0, Passed:   137, Skipped:     0, Total:   137, Duration: 2 s - Registries.Tests.dll (net11.0)
+Passed!  - Failed:     0, Passed:    49, Skipped:     0, Total:    49, Duration: 7 s - Offers.Tests.dll (net11.0)
 
-Passed!  - Failed:     0, Passed:    12, Skipped:     0, Total:    12, Duration: 7 s - Policies.Tests.dll (net11.0)
+Passed!  - Failed:     0, Passed:    26, Skipped:     0, Total:    26, Duration: 10 s - Notifications.Tests.dll (net11.0)
 
-Passed!  - Failed:     0, Passed:    49, Skipped:     0, Total:    49, Duration: 8 s - Offers.Tests.dll (net11.0)
-
-Passed!  - Failed:     0, Passed:    26, Skipped:     0, Total:    26, Duration: 12 s - Notifications.Tests.dll (net11.0)
-
-Passed!  - Failed:     0, Passed:    96, Skipped:     0, Total:    96, Duration: 21 s - Applications.Tests.dll (net11.0)
+Passed!  - Failed:     0, Passed:   105, Skipped:     0, Total:   105, Duration: 19 s - Applications.Tests.dll (net11.0)

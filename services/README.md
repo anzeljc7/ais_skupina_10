@@ -88,11 +88,13 @@ Spis vloge. Stranka odda dokumente v portalu (poti `/api/v1/me`, z žetonom) ali
 
 **Poti stranke** zahtevajo žeton dostopa iz Keycloaka (realm `ais10`, odjemalec `customer-portal`, občinstvo `applications`, vloga realma `stranka`). Lastnik vloge je subjekt žetona (`sub`); tuja vloga je 404, ne 403. Brez žetona 401, brez vloge `stranka` 403.
 
+**Številka stranke in datum vloge.** Preverba in premija potrebujeta oba, v dokumentih stranke pa ju ni, zato ju da spis (`customerNumber`, `applicationDate`), ne agent. Številko pri zavarovalnici (npr. `S-1004`) Applications prebere iz žetona (`customer_number`, [infra/README.md](../infra/README.md#keycloak)), stranka je ne more vpisati; nova stranka je še nima (`null`). Datum je dan oddaje po slovenskem času.
+
 | Metoda | Pot | Opis |
 | --- | --- | --- |
 | GET | `/api/v1/me/applications` | vloge stranke `{items:[…]}`, najnovejše najprej |
 | GET | `/api/v1/me/applications/{id}` | vloga, kot jo vidi stranka: `reference` (`VL-2026-0001`), kritje, vozilo, stanje, `progress` (samo v `ODDANA`/`V_OBRAVNAVI`: `spis`, `podatki`, `vozilo`), dokumenti, zgodovina v slovenščini |
-| POST | `/api/v1/me/applications` | oddaja: kot interna, poleg tega `insuranceType` (`AO`, `AO+KASKO`) in `deductible` (0, 1, 2; samo kasko); `prometno_dovoljenje` je obvezno; `externalReference` ni dovoljen |
+| POST | `/api/v1/me/applications` | oddaja: kot interna, poleg tega `insuranceType` (`AO`, `AO+KASKO`) in `deductible` (0, 1, 2; samo kasko); `prometno_dovoljenje` je obvezno; polja testnih vlog (`externalReference`, `customerNumber`, `applicationDate`) niso dovoljena |
 | POST | `/api/v1/me/applications/{id}/supplements` | dopolnitev, samo ko vloga čaka nanjo (`CAKA_DOPOLNITEV`) in pred rokom, sicer 409; vloga gre nazaj v `V_OBRAVNAVI` |
 | GET | `/api/v1/me/applications/{id}/documents/{documentId}/content` | dokument stranke, kot je bil oddan |
 
@@ -100,9 +102,9 @@ Spis vloge. Stranka odda dokumente v portalu (poti `/api/v1/me`, z žetonom) ali
 
 | Metoda | Pot | Opis |
 | --- | --- | --- |
-| POST | `/api/v1/applications` | oddaja: `multipart/form-data`, en del na dokument, ime dela je reža (spodaj); glava `Idempotency-Key` je obvezna; neobvezno polje `externalReference` (npr. `V04`) |
+| POST | `/api/v1/applications` | oddaja: `multipart/form-data`, en del na dokument, ime dela je reža (spodaj); glava `Idempotency-Key` je obvezna; neobvezna polja testne vloge: `externalReference` (npr. `V04`), `customerNumber` (npr. `S-1004`), `applicationDate` (`2026-11-16`, privzeto danes) |
 | GET | `/api/v1/applications?externalReference=…` | seznam vlog, najnovejše najprej |
-| GET | `/api/v1/applications/{id}` | spis: stanje, metapodatki dokumentov, trenutni različici izluščenih podatkov in ocene vozila |
+| GET | `/api/v1/applications/{id}` | spis: stanje, številka stranke, datum vloge, metapodatki dokumentov, trenutni različici izluščenih podatkov in ocene vozila |
 | POST | `/api/v1/applications/{id}/supplements` | dopolnitev stranke (naslednji krog), enaka oblika in `Idempotency-Key`; kot pri stranki samo v `CAKA_DOPOLNITEV` in pred rokom, sicer 409 |
 | POST | `/api/v1/applications/{id}/case-file` | korak procesa »Ustvari spis vloge«: stanje `ODDANA` → `V_OBRAVNAVI`; ponoven klic ne spremeni ničesar |
 | GET | `/api/v1/applications/{id}/documents?kind=&round=` | metapodatki dokumentov, brez vsebine |
@@ -133,7 +135,7 @@ Reže (imena delov): `vloga`, `prometno_dovoljenje`, `potrdilo_o_skodnem_dogajan
 - **Dnevnik dogodkov:** `ApplicationSubmitted`, `SupplementReceived`, `CaseFileCreated`, `ExtractedDataRecorded`, `VehicleAssessmentRecorded`, mejniki `SupplementRequested`, `OfferSent`, `OfferAccepted`, `PolicyIssued`, `ApplicationRejected`, `ApplicationClosed`, `OfferExpired`, `ReviewOverdue`. Vsaka sprememba in njen dogodek se zapišeta v isti transakciji; tabela `events` je hkrati »outbox« za Kafko (`published_at`) in za proces (`process_published_at`). Vsak od obeh dispečerjev teče naenkrat samo enkrat (zaklep PostgreSQL), tudi pri več instancah storitve.
 - **Zagon in nadaljevanje procesa:** dispečer outboxa (`Integration/ProcessDispatcher`) po vrsti dogodkov objavi Camundi `application-received` za vsak `ApplicationSubmitted` (s spremenljivko `applicationId`, brez čakanja: dokler instanca teče, drugi start nima učinka) in `supplement-received` za vsak `SupplementReceived` (`messageId` je id dogodka, sporočilo počaka do 1 ure, če proces na dopolnitev še ne čaka). Dogodek označi šele, ko Camunda sporočilo sprejme; če Camunda ni dosegljiva, poskuša znova vsakih 5 s in ne preskoči nobenega dogodka. Storitev ima svoj odjemalec v Keycloaku (`applications`; `Camunda:ClientId`, `Camunda:ClientSecret`); `Process:Dispatch=false` dispečer izklopi (testi).
 - **Objava v Kafko:** dispečer (`Integration/EventDispatcher`) po vrsti dnevnika objavi vsak dogodek v temo `application-events` (ključ je id vloge) skupaj s tem, kar bralec potrebuje brez klica nazaj: lastnik, številka vloge, stanje in korak obdelave po dogodku, besedilo zgodovine za stranko in vozilo. Dogodek označi (`published_at`) šele, ko ga broker potrdi, zato ga po izpadu lahko objavi še enkrat (bralci ponovitve prepoznajo po id). Brez `Kafka:BootstrapServers` ne objavlja (testi).
-- **Shema** je v `src/Applications.Api/Data/Migrations/` (navadni skripti SQL), ki se ob zagonu izvedejo po vrsti, vsak enkrat. Uporabljenega skripta ne spreminjaj, dodaj novega z naslednjo številko. `0002_customer` doda lastnika, številko vloge (obstoječe vloge oštevilči po času oddaje), kritje, vsa stanja in posnetke (dopolnitev, ponudba, polica, zavrnitev). `0003_process_dispatch` označi obstoječe dogodke kot že poslane procesu (pred dispečerjem je proces zagnal testni skript).
+- **Shema** je v `src/Applications.Api/Data/Migrations/` (navadni skripti SQL), ki se ob zagonu izvedejo po vrsti, vsak enkrat. Uporabljenega skripta ne spreminjaj, dodaj novega z naslednjo številko. `0002_customer` doda lastnika, številko vloge (obstoječe vloge oštevilči po času oddaje), kritje, vsa stanja in posnetke (dopolnitev, ponudba, polica, zavrnitev). `0003_process_dispatch` označi obstoječe dogodke kot že poslane procesu (pred dispečerjem je proces zagnal testni skript). `0004_customer_number` doda številko stranke in datum vloge (obstoječim vlogam dan oddaje).
 - **Klicatelj:** neobvezna glava `X-Actor` (npr. `camunda`, `agent-intake`) se zapiše v dnevnik; pozneje bo prišel iz žetona.
 
 ```bash

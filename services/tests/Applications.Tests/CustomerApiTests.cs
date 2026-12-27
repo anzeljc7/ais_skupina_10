@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json.Nodes;
+using Insurance.Common;
 using Insurance.TestSupport;
 using Npgsql;
 
@@ -171,14 +172,44 @@ public sealed class CustomerApiTests : IDisposable
         Assert.NotNull(body!["errors"]!["prometno_dovoljenje"]);
     }
 
-    [Fact]
-    public async Task The_external_reference_is_not_for_customers()
+    [Theory]
+    [InlineData("externalReference", "V04")]
+    [InlineData("customerNumber", "S-1001")]
+    [InlineData("applicationDate", "2026-11-16")]
+    public async Task The_fields_of_test_applications_are_not_for_customers(string field, string value)
     {
-        var fields = new Dictionary<string, string>(Casco) { ["externalReference"] = "V04" };
+        var fields = new Dictionary<string, string>(Casco) { [field] = value };
         var (response, body) = await Submit(_client, [V04("prometno_dovoljenje")], fields);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.NotNull(body!["errors"]!["externalReference"]);
+        Assert.NotNull(body!["errors"]![field]);
+    }
+
+    [Fact]
+    public async Task The_customer_number_comes_from_the_token_and_the_date_is_the_day_of_the_submission()
+    {
+        using var known = _factory.CustomerClient(_customer, customerNumber: "S-1004");
+        var (_, body) = await Submit(known, TestFiles.V04());
+
+        var file = (await _internal.GetFromJsonAsync<JsonNode>($"{InternalUrl}/{body!["id"]}", Ct))!;
+        Assert.Equal("S-1004", (string?)file["customerNumber"]);
+        Assert.Equal(SlovenianFormat.Day((DateTimeOffset)file["createdAt"]!).ToString("yyyy-MM-dd"), (string?)file["applicationDate"]);
+        Assert.False(body.AsObject().ContainsKey("customerNumber")); // for the process, not for the portal
+    }
+
+    [Fact]
+    public async Task A_new_customer_has_no_number_and_getting_one_does_not_change_the_submission()
+    {
+        var key = TestFiles.Key();
+        var (first, body) = await Submit(_client, TestFiles.V04(), key: key);
+        using var numbered = _factory.CustomerClient(_customer, customerNumber: "S-2001");
+        var (again, same) = await Submit(numbered, TestFiles.V04(), key: key);
+
+        Assert.Equal(HttpStatusCode.Created, first.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, again.StatusCode);
+        Assert.Equal((string?)body!["id"], (string?)same!["id"]);
+        var file = (await _internal.GetFromJsonAsync<JsonNode>($"{InternalUrl}/{body["id"]}", Ct))!;
+        Assert.Null(file["customerNumber"]);
     }
 
     [Fact]

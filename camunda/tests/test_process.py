@@ -21,6 +21,7 @@ from __future__ import annotations
 import json
 import time
 import uuid
+from contextlib import contextmanager
 from datetime import timedelta
 from pathlib import Path
 
@@ -88,10 +89,11 @@ class Run:
     """Drives one application through the process; plays the customer and the underwriter."""
 
     def __init__(self, camunda, case: dict, review: dict | None = None, wait_for_decision: bool = False,
-                 let_offer_expire: bool = False, customer_answers: bool = True):
+                 let_offer_expire: bool = False, customer_answers: bool = True, new_customer: bool = False):
         self.camunda, self.case = camunda, case
         self.review = review or (review_of(case) if case["steps"].get("technician") else None)
         self.no_answer = not customer_answers
+        self.new_customer = new_customer
         self.wait_for_decision, self.let_offer_expire = wait_for_decision, let_offer_expire
         self.application_id: str | None = None  # given by Applications on submission
         self.instance_key: str | None = None
@@ -100,7 +102,7 @@ class Run:
 
     def submit(self, idempotency_key: str | None = None) -> None:
         """The customer submits the case's documents to Applications (step before the process starts)."""
-        status, application = applications.submit(self.case["id"], idempotency_key)
+        status, application = applications.submit(self.case["id"], idempotency_key, new_customer=self.new_customer)
         assert status in (200, 201), f"submission: HTTP {status} {application}"
         self.application_id = application["id"]
         self.documents = len(application["documents"])
@@ -239,6 +241,8 @@ def test_development_application(camunda, case):
     assert_matches_test_case(case, outcome, variables)
     assert_application_file(run, outcome)
     assert variables["caseFile"]["status"] == "V_OBRAVNAVI"
+    assert variables["application"]["customer"]["id"] == case["steps"]["extraction"]["customer"]["id"]
+    assert variables["application"]["applicationDate"] == case["application_date"]
     assert_offer_and_policy(variables)
     if case["expected"]["route"] == "PREGLED":
         assert_review_documents(camunda, run, variables)
@@ -309,15 +313,29 @@ def test_underwriter_requests_supplement(camunda):
         run.cancel()  # the instance waits for the customer
 
 
-def test_review_opens_without_documents_when_they_are_not_available(camunda):
-    """The underwriter gets the task even if the documents cannot be copied, after three attempts. The instance starts
-    at the subprocess with an application that Applications does not know, so its document list is a 404."""
+def test_new_customer_without_a_number_is_reviewed(camunda):
+    """A customer who registered in the portal has no number at the insurer, so nobody can tell whether the vehicle is
+    theirs: flag N2. The stub returns the number of test case V01, so this also shows that the number the process uses
+    comes from Applications, not from the agent."""
+    run = Run(camunda, TEST_SET["V01"], new_customer=True, review={"decision": "zavrni_neveljavno", "corrections": {},
+                                                                 "comment": "procesni test: nova stranka"})
+    outcome, variables = run.outcome()
+    assert variables["application"]["customer"]["id"] == "brez številke"
+    assert "N2" in [f["code"] for f in variables["flags"]]
+    assert variables["route"] == "PREGLED"
+    assert outcome == "ZAVRNJENA_NEVELJAVNA"
+
+
+@contextmanager
+def started_at(camunda, element_id: str, variables: dict):
+    """An instance that starts in the middle of the process, with an application that Applications does not know;
+    cancelled at the end. Gives its key once the underwriter has the task."""
     _, found = camunda.call("POST", "/v2/process-definitions/search",
                             {"filter": {"processDefinitionId": "underwriting", "isLatestVersion": True}})
     status, instance = camunda.call("POST", "/v2/process-instances", {
         "processDefinitionKey": found["items"][0]["processDefinitionKey"],
-        "startInstructions": [{"elementId": "P_dokumenti"}],
-        "variables": {"applicationId": str(uuid.uuid4())}})
+        "startInstructions": [{"elementId": element_id}],
+        "variables": {"applicationId": str(uuid.uuid4())} | variables})
     assert status == 200, instance
     key = instance["processInstanceKey"]
     try:
@@ -326,12 +344,39 @@ def test_review_opens_without_documents_when_they_are_not_available(camunda):
         while not tasks and time.monotonic() < deadline:
             time.sleep(1)
             tasks = camunda.search("user-tasks", {"processInstanceKey": key, "state": "CREATED"})
-        assert [task["elementId"] for task in tasks] == ["U_pregled"]
         assert not camunda.search("incidents", {"processInstanceKey": key})
-        assert "B_dokumenti" in completed_elements(camunda, key)
-        assert variables_of(camunda, key)["reviewDocuments"] == []
+        assert [task["elementId"] for task in tasks] == ["U_pregled"]
+        yield key
     finally:
         camunda.call("POST", f"/v2/process-instances/{key}/cancellation", {})
+
+
+@pytest.mark.parametrize("error, missing, rounds, flags", [
+    ("model_sprejem", [], None, ["S1"]),  # the model failed: nothing was extracted
+    (None, ["vehicle.vin", "customer.birthDate"], 3, ["D1"]),  # still incomplete after three rounds
+    (None, [], None, ["S1"]),  # incomplete without a reason: never the automatic route
+])
+def test_incomplete_application_is_reviewed_without_the_verification(camunda, error, missing, rounds, flags):
+    """Registries refuses incomplete data (400); the application goes to the underwriter instead of stopping as an
+    incident. The form then does not offer the confirmation, because the premium cannot be calculated."""
+    application = {"applicationDate": "2026-11-16", "customer": {"id": "S-1001"}, "vehicle": None, "insurance": None,
+                   "certificate": None}
+    with started_at(camunda, "T_preveri", {
+            "application": application, "caseFile": {"cover": {"type": "AO", "deductible": None}}, "missing": missing,
+            "confidence": 1, "error": error, "supplementRound": rounds}) as key:
+        variables = variables_of(camunda, key)
+        assert "B_nepopolno" in completed_elements(camunda, key)
+        assert [f["code"] for f in variables["flags"]] == flags
+        assert variables["verification"] is None
+        assert variables["missingForPremium"] == ["datum rojstva", "datum vozniškega izpita", "moč motorja"]
+
+
+def test_review_opens_without_documents_when_they_are_not_available(camunda):
+    """The underwriter gets the task even if the documents cannot be copied, after three attempts: the document list of
+    an application that Applications does not know is a 404."""
+    with started_at(camunda, "P_dokumenti", {}) as key:
+        assert "B_dokumenti" in completed_elements(camunda, key)
+        assert variables_of(camunda, key)["reviewDocuments"] == []
 
 
 def test_manager_is_alerted_after_24_hours_without_a_decision(camunda):

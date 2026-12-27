@@ -48,8 +48,9 @@ public static class ApplicationEndpoints
             return TypedResults.ValidationProblem(errors);
         }
 
-        var result = await store.SubmitAsync(submission.IdempotencyKey, submission.ExternalReference, cover: null, owner: null,
-            submission.Documents, SubmissionReader.Actor(request), ct).ConfigureAwait(false);
+        var result = await store.SubmitAsync(submission.IdempotencyKey, submission.Test.ExternalReference, cover: null,
+            new Applicant(Owner: null, submission.Test.CustomerNumber), submission.Test.ApplicationDate, submission.Documents,
+            SubmissionReader.Actor(request), ct).ConfigureAwait(false);
         return await RespondAsync(result, store, ct).ConfigureAwait(false);
     }
 

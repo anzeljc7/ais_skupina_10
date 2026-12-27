@@ -5,16 +5,20 @@ namespace Applications.Api.Contracts;
 /// <summary>
 /// The application (spis vloge) with its documents' metadata; document contents are fetched separately. Reference is the
 /// readable number for the customer; owner (the customer's subject) and the cover are null for internal submissions.
+/// CustomerNumber is the customer's number at the insurer (null for a new customer) and ApplicationDate the day of the
+/// submission in Slovenia: the process takes both from here, because they are not in the documents the agent reads.
 /// </summary>
 public sealed record ApplicationResponse(
     Guid Id,
     string Reference,
     string? ExternalReference,
     string? Owner,
+    string? CustomerNumber,
     string? InsuranceType,
     int? Deductible,
     string Status,
     DateTimeOffset CreatedAt,
+    DateOnly ApplicationDate,
     DateTimeOffset? CaseFileCreatedAt,
     IReadOnlyList<DocumentResponse> Documents,
     int? ExtractionVersion,

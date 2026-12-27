@@ -77,7 +77,8 @@ def test_records_are_stored_once_and_logged_with_the_agent(submitted, tokens):
         stored = call(URL, tokens[agent], "preberi_podatke", {"applicationId": application})
         assert stored.structured_content == {"version": 1, "data": EXTRACTION}
     events = applications.get(f"/api/v1/applications/{application}/events")["items"]
-    assert [(e["type"], e["actor"]) for e in events[-2:]] == [
+    # the process runs at the same time (the submission starts it) and adds its own events
+    assert [(e["type"], e["actor"]) for e in events if e["type"].endswith("Recorded")] == [
         ("ExtractedDataRecorded", "agent-intake"), ("VehicleAssessmentRecorded", "agent-assessment")]
 
 

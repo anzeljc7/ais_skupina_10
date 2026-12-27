@@ -1,9 +1,10 @@
-# python infra/camunda/smoke_test.py (2026-12-13)
+# CAMUNDA_URL=http://localhost:18080 TOKEN_URL=http://localhost:18180/realms/ais10/protocol/openid-connect/token APPLICATIONS_URL=http://localhost:18083 OFFERS_URL=http://localhost:18086 POLICIES_URL=http://localhost:18087 GATEWAY_URL=http://localhost:18090 python infra/camunda/smoke_test.py (2026-12-27)
 ok   security: REST API without a token is rejected
 ok   cluster: topology responds to client camunda-automation (token from Keycloak)
 ok   model: process 'underwriting' is deployed
 ok   applications: submission is accepted (201)
-ok   start: message application-received is accepted
+ok   start: Applications starts the process for the submission (message application-received)
+ok   start: a repeated message application-received is accepted
 ok   start: one instance per application, a duplicate submission is ignored
 ok   flow: instance runs through the first steps up to the verification (stubs and REST connector)
 ok   cleanup: test instance is cancelled

@@ -12,6 +12,7 @@
     </bpmn:extensionElements>
   </bpmn:message>
   <bpmn:error id="Error_registry_unavailable" name="Register ni dosegljiv" errorCode="REGISTRY_UNAVAILABLE" />
+  <bpmn:error id="Error_application_incomplete" name="Podatki za preverbo niso popolni" errorCode="APPLICATION_INCOMPLETE" />
   <bpmn:error id="Error_documents_unavailable" name="Dokumenti niso dosegljivi" errorCode="DOCUMENTS_UNAVAILABLE" />
   <bpmn:collaboration id="Collaboration_tobe">
     <bpmn:participant id="P_stranka" name="Stranka" />
@@ -73,6 +74,7 @@
         <bpmn:flowNodeRef>I_potek</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>E_potekla</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>B_register</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>B_nepopolno</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>B_7dni</bpmn:flowNodeRef>
       </bpmn:lane>
     </bpmn:laneSet>
@@ -93,7 +95,7 @@
           <zeebe:input source="20" target="readTimeoutInSeconds" />
         </zeebe:ioMapping>
         <zeebe:taskHeaders>
-          <zeebe:header key="resultExpression" value="={caseFile: {status: response.body.status, owner: response.body.owner, externalReference: response.body.externalReference, cover: if response.body.insuranceType = null then null else {type: response.body.insuranceType, deductible: response.body.deductible}, documents: for d in response.body.documents return {id: d.id, round: d.round, kind: d.kind, view: d.view}}}" />
+          <zeebe:header key="resultExpression" value="={caseFile: {status: response.body.status, owner: response.body.owner, customerNumber: response.body.customerNumber, applicationDate: response.body.applicationDate, externalReference: response.body.externalReference, cover: if response.body.insuranceType = null then null else {type: response.body.insuranceType, deductible: response.body.deductible}, documents: for d in response.body.documents return {id: d.id, round: d.round, kind: d.kind, view: d.view}}}" />
           <zeebe:header key="retryBackoff" value="PT2S" />
         </zeebe:taskHeaders>
       </bpmn:extensionElements>
@@ -108,6 +110,12 @@
     <bpmn:serviceTask id="A_sprejem" name="AGENT&#10;Izlušči podatke,&#10;ugotovi manjkajoče">
       <bpmn:extensionElements>
         <zeebe:taskDefinition type="agent-intake" retries="3" />
+        <zeebe:ioMapping>
+          <zeebe:output source="=context merge([if application = null then {} else application, {applicationDate: caseFile.applicationDate, customer: context merge([if application.customer = null then {} else application.customer, {id: if caseFile.customerNumber = null then &#34;brez številke&#34; else caseFile.customerNumber}])}])" target="application" />
+          <zeebe:output source="=missing" target="missing" />
+          <zeebe:output source="=confidence" target="confidence" />
+          <zeebe:output source="=error" target="error" />
+        </zeebe:ioMapping>
       </bpmn:extensionElements>
       <bpmn:incoming>Flow_31</bpmn:incoming>
       <bpmn:outgoing>Flow_3</bpmn:outgoing>
@@ -184,7 +192,7 @@
         </zeebe:ioMapping>
         <zeebe:taskHeaders>
           <zeebe:header key="resultExpression" value="={verification: response.body}" />
-          <zeebe:header key="errorExpression" value="=if error.code = &#34;503&#34; then bpmnError(&#34;REGISTRY_UNAVAILABLE&#34;, &#34;vehicle register unavailable&#34;) else null" />
+          <zeebe:header key="errorExpression" value="=if error.code = &#34;503&#34; then bpmnError(&#34;REGISTRY_UNAVAILABLE&#34;, &#34;vehicle register unavailable&#34;) else if error.code = &#34;400&#34; then bpmnError(&#34;APPLICATION_INCOMPLETE&#34;, &#34;data for the verification is missing&#34;) else null" />
           <zeebe:header key="retryBackoff" value="PT2S" />
         </zeebe:taskHeaders>
       </bpmn:extensionElements>
@@ -194,6 +202,7 @@
     <bpmn:exclusiveGateway id="G_kasko" name="Kasko?" default="Flow_13">
       <bpmn:incoming>Flow_10</bpmn:incoming>
       <bpmn:incoming>Flow_43</bpmn:incoming>
+      <bpmn:incoming>Flow_49</bpmn:incoming>
       <bpmn:outgoing>Flow_11</bpmn:outgoing>
       <bpmn:outgoing>Flow_13</bpmn:outgoing>
     </bpmn:exclusiveGateway>
@@ -460,6 +469,7 @@
         <zeebe:formDefinition formId="review" />
         <zeebe:assignmentDefinition candidateGroups="tehnik" />
         <zeebe:ioMapping>
+          <zeebe:input source="=concatenate(if caseFile.cover = null and application.insurance.type = null then [&#34;vrsta zavarovanja&#34;] else [], if application.customer.birthDate = null then [&#34;datum rojstva&#34;] else [], if application.customer.licenseDate = null then [&#34;datum vozniškega izpita&#34;] else [], if application.vehicle.powerKw = null then [&#34;moč motorja&#34;] else [], if (if caseFile.cover = null then application.insurance else caseFile.cover).type = &#34;AO+KASKO&#34; and application.vehicle.firstRegistration = null then [&#34;datum prve registracije&#34;] else [])" target="missingForPremium" />
           <zeebe:output source="=review" target="review" />
           <zeebe:output source="=if review.decision = &#34;zahtevaj_dopolnitev&#34; then &#34;tehnik&#34; else null" target="supplementRequestedBy" />
         </zeebe:ioMapping>
@@ -535,6 +545,16 @@
       <bpmn:outgoing>Flow_43</bpmn:outgoing>
       <bpmn:errorEventDefinition id="B_register_def" errorRef="Error_registry_unavailable" />
     </bpmn:boundaryEvent>
+    <bpmn:boundaryEvent id="B_nepopolno" name="Podatki niso popolni" attachedToRef="T_preveri">
+      <bpmn:extensionElements>
+        <zeebe:ioMapping>
+          <zeebe:output source="=if error = null and (missing = null or count(missing) = 0) then &#34;nepopolni_podatki&#34; else error" target="error" />
+          <zeebe:output source="=null" target="verification" />
+        </zeebe:ioMapping>
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_49</bpmn:outgoing>
+      <bpmn:errorEventDefinition id="B_nepopolno_def" errorRef="Error_application_incomplete" />
+    </bpmn:boundaryEvent>
     <bpmn:boundaryEvent id="B_7dni" name="7 dni brez odgovora" attachedToRef="R_dop">
       <bpmn:outgoing>Flow_8</bpmn:outgoing>
       <bpmn:timerEventDefinition id="B_7dni_def">
@@ -556,6 +576,7 @@
     <bpmn:sequenceFlow id="Flow_8" sourceRef="B_7dni" targetRef="E_zaprta" />
     <bpmn:sequenceFlow id="Flow_10" sourceRef="T_preveri" targetRef="G_kasko" />
     <bpmn:sequenceFlow id="Flow_43" sourceRef="B_register" targetRef="G_kasko" />
+    <bpmn:sequenceFlow id="Flow_49" sourceRef="B_nepopolno" targetRef="G_kasko" />
     <bpmn:sequenceFlow id="Flow_11" name="da" sourceRef="G_kasko" targetRef="A_ocena">
       <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=(if caseFile.cover = null then application.insurance else caseFile.cover).type = "AO+KASKO"</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
@@ -774,6 +795,12 @@
           <dc:Bounds x="840" y="248" width="53" height="27" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="B_nepopolno_di" bpmnElement="B_nepopolno">
+        <dc:Bounds x="900" y="350" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="833" y="373" width="62" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="B_7dni_di" bpmnElement="B_7dni">
         <dc:Bounds x="405" y="202" width="36" height="36" />
         <bpmndi:BPMNLabel>
@@ -846,6 +873,12 @@
         <di:waypoint x="918" y="260" />
         <di:waypoint x="990" y="260" />
         <di:waypoint x="990" y="305" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_49_di" bpmnElement="Flow_49">
+        <di:waypoint x="918" y="386" />
+        <di:waypoint x="918" y="398" />
+        <di:waypoint x="977" y="398" />
+        <di:waypoint x="977" y="342" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_11_di" bpmnElement="Flow_11">
         <di:waypoint x="1015" y="330" />

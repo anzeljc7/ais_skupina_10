@@ -89,6 +89,8 @@ Odjemalci imajo izklopljen »Full scope allowed«. V žeton gredo samo vloge, na
 
 Registracija je vklopljena za portal za stranko (`prompt=create`, brez potrditve e-pošte). Privzeta vloga `default-roles-ais10` vsebuje `stranka`, zato vsak nov uporabnik dobi to vlogo.
 
+**Številka stranke** pri zavarovalnici je atribut uporabnika `customerNumber`; v žetonu portala je `customer_number`. Z njo Registries preveri lastništvo vozila in škodno zgodovino, zato jo lahko vpiše samo administrator (profil uporabnika v realmu, `components`), stranka ne. `stranka1` ima `S-1004` (vlagatelj vloge V04). Kdor se registrira sam, številke nima in gre njegova vloga k tehniku; dodeliš mu jo v administratorski konzoli (Users → uporabnik → »Številka stranke pri zavarovalnici«), velja od naslednje prijave.
+
 Testna uporabnika: `tehnik1` (vloga `tehnik`) in `stranka1` (vloga `stranka`), geslo `TEST_USER_PASSWORD` (privzeto `geslo-dev`). Administratorska konzola: <http://localhost:8180/admin>, uporabnik `admin`, geslo `KEYCLOAK_ADMIN_PASSWORD` (privzeto `admin-dev`).
 
 ```bash

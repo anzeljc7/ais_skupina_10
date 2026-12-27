@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 using Applications.Api.Domain;
@@ -10,10 +11,16 @@ internal static partial class SubmissionReader
     public const string IdempotencyHeader = "Idempotency-Key";
     public const string ActorHeader = "X-Actor";
 
-    public sealed record Submission(string IdempotencyKey, string? ExternalReference, Cover? Cover, IReadOnlyList<UploadedDocument> Documents);
+    public sealed record Submission(string IdempotencyKey, TestFields Test, Cover? Cover, IReadOnlyList<UploadedDocument> Documents);
 
     /// <summary>
-    /// Internal: a submission on the internal route, with an optional external reference (test case id).
+    /// What only a test application (internal route) states itself: the test case id, the customer's number and the date
+    /// of the application. For a customer the number comes from the token and the date is the day of the submission.
+    /// </summary>
+    public sealed record TestFields(string? ExternalReference = null, string? CustomerNumber = null, DateOnly? ApplicationDate = null);
+
+    /// <summary>
+    /// Internal: a submission on the internal route, with the optional fields of a test application (TestFields).
     /// Customer: a submission from the portal; the cover (insuranceType, deductible) and the registration document are required.
     /// Supplement: documents for the next round.
     /// </summary>
@@ -55,7 +62,7 @@ internal static partial class SubmissionReader
         }
 
         var documents = new List<UploadedDocument>();
-        string? externalReference = null;
+        var test = new TestFields();
         var cover = kind == Kind.Customer ? ReadCover(form, errors) : null;
         foreach (var field in form)
         {
@@ -64,14 +71,8 @@ internal static partial class SubmissionReader
                 continue;
             }
 
-            if (field.Key == "externalReference" && kind == Kind.Internal)
+            if (kind == Kind.Internal && ReadTestField(field.Key, field.Value.ToString().Trim(), errors, ref test))
             {
-                externalReference = field.Value.ToString().Trim();
-                if (externalReference.Length is 0 or > 100)
-                {
-                    errors["externalReference"] = ["1 to 100 characters"];
-                }
-
                 continue;
             }
 
@@ -133,7 +134,44 @@ internal static partial class SubmissionReader
             errors["prometno_dovoljenje"] = ["the registration document is required"];
         }
 
-        return errors.Count > 0 ? (null, errors, false) : (new Submission(key, externalReference, cover, documents), errors, false);
+        return errors.Count > 0 ? (null, errors, false) : (new Submission(key, test, cover, documents), errors, false);
+    }
+
+    /// <summary>False if the field is not one of a test application's.</summary>
+    private static bool ReadTestField(string name, string value, Dictionary<string, string[]> errors, ref TestFields test)
+    {
+        switch (name)
+        {
+            case "externalReference":
+                test = test with { ExternalReference = value };
+                if (value.Length is 0 or > 100)
+                {
+                    errors[name] = ["1 to 100 characters"];
+                }
+
+                return true;
+            case "customerNumber":
+                test = test with { CustomerNumber = value };
+                if (value.Length is 0 or > 50)
+                {
+                    errors[name] = ["1 to 50 characters"];
+                }
+
+                return true;
+            case "applicationDate":
+                if (DateOnly.TryParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date))
+                {
+                    test = test with { ApplicationDate = date };
+                }
+                else
+                {
+                    errors[name] = ["a date, e.g. 2026-11-16"];
+                }
+
+                return true;
+            default:
+                return false;
+        }
     }
 
     /// <summary>insuranceType AO or AO+KASKO; deductible 0, 1 or 2 for casco (ignored for AO, where it does not apply).</summary>
@@ -152,7 +190,7 @@ internal static partial class SubmissionReader
         }
 
         var deductible = form[DeductibleField].ToString().Trim();
-        if (!int.TryParse(deductible, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var percent)
+        if (!int.TryParse(deductible, NumberStyles.None, CultureInfo.InvariantCulture, out var percent)
             || !Cover.Deductibles.Contains(percent))
         {
             errors[DeductibleField] = ["is required for casco: 0, 1 or 2 (%)"];

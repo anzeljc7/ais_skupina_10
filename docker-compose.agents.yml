@@ -38,4 +38,4 @@ services:
   # the stubs keep every job type except the ones the agents above take over
   camunda-stubs:
     environment:
-      STUB_JOB_TYPES: request-supplement,agent-vehicle-assessment,agent-offer-justification,create-offer,send-offer,issue-policy,send-policy,notify-rejection,notify-manager
+      STUB_JOB_TYPES: agent-vehicle-assessment,agent-offer-justification

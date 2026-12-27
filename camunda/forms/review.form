@@ -8,7 +8,7 @@
     {
       "id": "summary",
       "type": "text",
-      "text": "# Pregled vloge {{applicationId}}\n\n**Stranka:** {{application.customer.name}} ({{application.customer.id}}), rojena {{application.customer.birthDate}}, izpit {{application.customer.licenseDate}}\n\n**Vozilo:** {{application.vehicle.make}} {{application.vehicle.model}}, {{application.vehicle.registration}}, VIN {{application.vehicle.vin}}, {{application.vehicle.powerKw}} kW, prva registracija {{application.vehicle.firstRegistration}}\n\n**Zavarovanje:** {{#if caseFile.cover = null}}{{application.insurance.type}}{{/if}}{{#if caseFile.cover != null}}{{caseFile.cover.type}} (izbira stranke v portalu{{#if caseFile.cover.deductible != null}}, franšiza {{caseFile.cover.deductible}} %{{/if}}){{/if}}"
+      "text": "# Pregled vloge {{applicationId}}\n\n**Stranka:** {{if application.customer.name = null then \"ni podatka\" else application.customer.name}} ({{application.customer.id}}), rojena {{if application.customer.birthDate = null then \"ni podatka\" else application.customer.birthDate}}, izpit {{if application.customer.licenseDate = null then \"ni podatka\" else application.customer.licenseDate}}\n\n**Vozilo:** {{if application.vehicle.make = null then \"znamka ni znana\" else application.vehicle.make + (if application.vehicle.model = null then \"\" else \" \" + application.vehicle.model)}}, {{if application.vehicle.registration = null then \"ni podatka\" else application.vehicle.registration}}, VIN {{if application.vehicle.vin = null then \"ni podatka\" else application.vehicle.vin}}, {{if application.vehicle.powerKw = null then \"moč ni znana\" else string(application.vehicle.powerKw) + \" kW\"}}, prva registracija {{if application.vehicle.firstRegistration = null then \"ni podatka\" else application.vehicle.firstRegistration}}\n\n**Zavarovanje:** {{#if caseFile.cover = null}}{{if application.insurance.type = null then \"ni podatka\" else application.insurance.type}}{{/if}}{{#if caseFile.cover != null}}{{caseFile.cover.type}} (izbira stranke v portalu{{#if caseFile.cover.deductible != null}}, franšiza {{caseFile.cover.deductible}} %{{/if}}){{/if}}"
     },
     {
       "id": "flags",
@@ -140,6 +140,14 @@
       ]
     },
     {
+      "id": "missingForPremium",
+      "type": "text",
+      "text": "**Premije ni mogoče izračunati, zato vloge ni mogoče potrditi.** Manjka: {{string join(missingForPremium, \", \")}}.",
+      "conditional": {
+        "hide": "=missingForPremium = null or count(missingForPremium) = 0"
+      }
+    },
+    {
       "id": "reviewGroup",
       "type": "group",
       "label": "Odločitev",
@@ -153,7 +161,7 @@
           "label": "Odločitev",
           "validate": { "required": true },
           "description": "Dopolnitev je mogoča največ v treh krogih; po tretjem krogu je ni več med možnostmi.",
-          "valuesExpression": "=concatenate([{label: \"Potrdi (po potrebi s popravki)\", value: \"potrdi\"}, {label: \"Ponudi samo AO (brez kaska)\", value: \"brez_kaska\"}], if supplementRound != null and supplementRound >= 3 then [] else [{label: \"Zahtevaj dopolnitev od stranke\", value: \"zahtevaj_dopolnitev\"}], [{label: \"Zavrni neveljavno vlogo\", value: \"zavrni_neveljavno\"}])"
+          "valuesExpression": "=concatenate(if missingForPremium != null and count(missingForPremium) > 0 then [] else [{label: \"Potrdi (po potrebi s popravki)\", value: \"potrdi\"}, {label: \"Ponudi samo AO (brez kaska)\", value: \"brez_kaska\"}], if supplementRound != null and supplementRound >= 3 then [] else [{label: \"Zahtevaj dopolnitev od stranke\", value: \"zahtevaj_dopolnitev\"}], [{label: \"Zavrni neveljavno vlogo\", value: \"zavrni_neveljavno\"}])"
         },
         {
           "id": "correctionsGroup",

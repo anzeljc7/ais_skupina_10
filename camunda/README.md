@@ -10,7 +10,7 @@ Izvedljivi modeli procesa sklepanja. Ob vsakem `docker compose up` jih vsebnik `
 | `stubs/` | nadomestki za agente (vsebnik `camunda-stubs`) |
 | `tests/` | testi v tekoči Camundi: tabeli DMN proti kalkulatorju (`test_rules.py`), razvojne vloge skozi celoten proces (`test_process.py`) in pot stranke prek prehoda (`test_customer_journey.py`, odjemalec portala v `portal.py`) |
 
-Model urejaš v [Camunda Modeler](https://camunda.com/download/modeler/). Po spremembi poženi `docker compose up --build -d --wait` in se nova različica namesti. Če se spremeni diagram, ponovno izvozi `docs/bpmn/sklepanje-TO-BE.png` (spremembi od zadnjega izvoza: končna dogodka »Vloga zaprta (nepopolna)« in »Ponudba ni sprejeta« sta postala dogodka s sporočilom, ker stranki sporočita izid; pred nalogo tehnika je podproces »Pripravi dokumente za pregled«).
+Model urejaš v [Camunda Modeler](https://camunda.com/download/modeler/). Po spremembi poženi `docker compose up --build -d --wait` in se nova različica namesti. Če se spremeni diagram, ponovno izvozi `docs/bpmn/sklepanje-TO-BE.png` (spremembi od zadnjega izvoza: končna dogodka »Vloga zaprta (nepopolna)« in »Ponudba ni sprejeta« sta postala dogodka s sporočilom, ker stranki sporočita izid; pred nalogo tehnika je podproces »Pripravi dokumente za pregled«; na preverbi je dogodek napake »Podatki niso popolni«).
 
 Model AS-IS (`docs/bpmn/sklepanje-AS-IS.bpmn`) ni izvedljiv in ostaja v `docs/`.
 
@@ -56,9 +56,13 @@ Naloge, ki kličejo storitve .NET, izvede REST konektor Camunde (vsebnik `connec
 
 **Ponudbo** sestavi Offers iz `premium`, `justification` in `rulesVersion`, z lastnikom vloge (`caseFile.owner`, iz spisa), imenom stranke in vozilom iz `application`; rezultat je `offer` (številka, veljavnost, zneski, `considered`, utemeljitev). Sprejem ponudbe stranka sporoči Offers, ki objavi `offer-accepted`. **Polico** izda Policies za sprejeto ponudbo; rezultat je `policy` (številka, obdobje, ime datoteke). Ker Offers sporočilo procesu objavi pred zapisom sprejema, `T_polica` poskusi 5-krat na 30 s (ostali konektorji 3-krat na 2 s): če zapis sprejema spodleti, ga stranka do takrat ponovi.
 
-**Spis** odpre konektor na `T_spis`: Applications vlogo prestavi v stanje `V_OBRAVNAVI` in zapiše dogodek `CaseFileCreated` (klicatelj `camunda`); ponoven klic ne spremeni ničesar. Rezultat je `caseFile` (stanje, lastnik `owner`, zunanja oznaka `externalReference`, kritje, ki ga je stranka izbrala v portalu, `cover` (`type`, `deductible`; `null` pri testnih oddajah), in seznam dokumentov: `id`, `round`, `kind`, `view`). Neznan `applicationId` je incident.
+**Spis** odpre konektor na `T_spis`: Applications vlogo prestavi v stanje `V_OBRAVNAVI` in zapiše dogodek `CaseFileCreated` (klicatelj `camunda`); ponoven klic ne spremeni ničesar. Rezultat je `caseFile` (stanje, lastnik `owner`, številka stranke `customerNumber`, datum vloge `applicationDate`, zunanja oznaka `externalReference`, kritje, ki ga je stranka izbrala v portalu, `cover` (`type`, `deductible`; `null` pri testnih oddajah), in seznam dokumentov: `id`, `round`, `kind`, `view`). Neznan `applicationId` je incident.
+
+**Številka stranke in datum vloge** nista v dokumentih, zato ju agent za sprejem pusti prazna. Izhod naloge `A_sprejem` ju vpiše v `application` iz spisa (`caseFile`), tudi če bi ju agent vrnil; vsi poznejši koraki berejo `application`. Nova stranka številke nima: `application.customer.id` je »brez številke«, preverba je ne najde kot lastnika vozila in vloga gre k tehniku (zastavica N2, ali N1, če vozila ni v registru).
 
 **Preverba** pošlje podatke iz `application` in rezultat zapiše v `verification`. Odziv 503 (nedosegljiv register, vloga V30) konektor pretvori v napako BPMN `REGISTRY_UNAVAILABLE`, ki jo ujame dogodek `B_register`: nastavi `error = "registri"` in `verification = null`, proces gre naprej do pravil in dobi zastavico S1.
+
+Odziv 400 pomeni, da vlogi manjkajo podatki za preverbo: agent za sprejem ni uspel ali vloga po treh krogih še ni popolna. Konektor ga pretvori v napako `APPLICATION_INCOMPLETE`, ki jo ujame dogodek `B_nepopolno`: `verification = null`, vloga gre k tehniku z zastavico S1 oziroma D1. Če razloga še ni (`error` in `missing` sta prazna), nastavi `error = "nepopolni_podatki"`, da vloga brez preverbe nikoli ne gre po samodejni poti.
 
 **Premija** sestavi zahtevek tako kot kalkulator: moč in prvo registracijo iz registra (iz `verification.mismatches`, če se razlikujeta od vloge), premijski razred iz evidence (`verification.premiumClass`) ali popravka tehnika (`review.corrections.premiumClass`), kasko samo pri `AO+KASKO` (kritje stranke iz portala ima prednost pred izluščenim), če tehnik ni izbral `brez_kaska`, s franšizo iz istega kritja, z zavarovalno vsoto iz ocene vozila ali popravka tehnika. Rezultat je v `premium`.
 
@@ -90,6 +94,7 @@ Storitvi objavljata s svojima odjemalcema v Keycloaku (`applications`, `offers`;
 | `application.insurance.type` | agent za sprejem (iz besedila vloge) | `G_kasko`: `"AO+KASKO"` pomeni oceno vozila (če stranka kritja ni izbrala) |
 | `flags`, `route`, `rulesVersion` | tabela DMN `route` (izhod `routing`) | `G_zast`: `route = "PREGLED"` gre k tehniku; `flags` je seznam `{code, reason}`, prazen, če zastavic ni |
 | `reviewDocuments` | podproces `P_dokumenti` | obrazec `review`: fotografije in dokumenti; na pot ne vpliva |
+| `missingForPremium` (seznam) | vhod naloge `U_pregled` | obrazec `review`: če ni prazen, premije ni mogoče izračunati, zato `potrdi` in `brez_kaska` nista med možnostmi |
 | `review.decision` | obrazec tehnika | `G_odl`: `potrdi` ali `brez_kaska` → premija, `zahtevaj_dopolnitev` → dopolnitev (obrazec jo ponudi samo pred tretjim krogom), `zavrni_neveljavno` → zavrnitev |
 
 Časovniki: 7 dni na dopolnitev (`B_7dni`), 24 ur za odločitev tehnika (`B_24h`, ne prekine naloge), 30 dni za sprejem ponudbe (`I_potek`: ob začetku dneva po `validUntil` ponudbe po slovenskem času, zato ponudba velja ves zadnji dan, kot piše v ponudbi in sporočilu stranki).
@@ -127,6 +132,8 @@ Vsebnik `camunda-stubs` izvaja naloge agentov: `agent-intake`, `agent-vehicle-as
 
 `tests/test_process.py` pošlje vseh 12 razvojnih vlog skozi celoten proces: odda prave dokumente vloge v Applications (ta zažene proces), ob vsaki zahtevi za dopolnitev naloži dokumente iz mape `supplement_<n>` (Applications nadaljuje proces), zaključi nalogo tehnika z odločitvijo iz testnega primera in sprejme ponudbo prek Offers (notranja pot, testne vloge nimajo lastnika). Primerja zastavice, pot, izid in premijo s pričakovanimi, nato preveri, kar vidi stranka: v Applications končno stanje (npr. `SKLENJENO`), vse naložene dokumente in dnevnik dogodkov (`ApplicationSubmitted`, `CaseFileCreated`, za vsak krog `SupplementRequested` in `SupplementReceived`, nato mejniki izida, npr. `OfferSent`, `OfferAccepted`, `PolicyIssued`), v Offers sprejeto ponudbo s premijo procesa in v Policies polico zanjo. Pri vlogah s pregledom preveri še, da ima obrazec tehnika vse dokumente vloge z enako vsebino.
 
+Številke stranke in datuma ni v dokumentih, zato ju `tests/applications.py` ob oddaji pošlje iz testnega primera. Datum mora biti iz testnega primera: starosti in obdobja se štejejo od njega, zato bi se z današnjim datumom pričakovani rezultati sčasoma spremenili (prvi januarja 2027).
+
 Poti, ki jih nobena razvojna vloga ne prehodi (imajo jih samo zadržane vloge), test preveri tako, da razvojni vlogi da drugačno odločitev tehnika ali stranke; testni podatki se ne spremenijo:
 
 | Pot | Kot zadržana vloga | Preverjeno na |
@@ -138,6 +145,8 @@ Poti, ki jih nobena razvojna vloga ne prehodi (imajo jih samo zadržane vloge), 
 | tehnik ne odloči v 24 urah (opozorilo vodji) | – | V15 |
 | stranka ne sprejme ponudbe v 30 dneh | – | V01 |
 | dokumentov za obrazec ni mogoče pripraviti | – | instanca, zagnana pri `P_dokumenti` z neznano vlogo |
+| nova stranka brez številke gre v pregled | – | V01, oddana brez `customerNumber` |
+| vlogi manjkajo podatki za preverbo (agent odpove, trije krogi, brez razloga) | – | instanca, zagnana pri `T_preveri` z nepopolno vlogo |
 
 Časovnike test sproži s premikom ure Camunde (`PUT /v2/clock`) in jo po vsakem testu ponastavi. Premik ure je v tej sliki Camunde dovoljen; to je primerno samo za lokalno okolje in CI.
 

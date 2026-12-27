@@ -84,4 +84,39 @@ public sealed class MigrationTests(PostgresFixture database)
         Assert.Equal(["VL-2025-0001", "VL-2026-0002"], numbered);
         Assert.Equal(3L, (long)(await next.ExecuteScalarAsync(Ct))!);
     }
+
+    [Fact]
+    public async Task Migration_4_dates_existing_applications_by_the_day_in_Slovenia()
+    {
+        var name = $"m{Guid.NewGuid():N}";
+        await using (var admin = NpgsqlDataSource.Create(database.ConnectionString))
+        await using (var create = admin.CreateCommand($"CREATE DATABASE {name}"))
+        {
+            await create.ExecuteNonQueryAsync(Ct);
+        }
+
+        var connectionString = new NpgsqlConnectionStringBuilder(database.ConnectionString) { Database = name }.ConnectionString;
+        await using var dataSource = NpgsqlDataSource.Create(connectionString);
+        // the database as it was after script 3; at 23.30 UTC it is already the next day in Slovenia
+        var before = string.Join(';', ApplicationsSchema.Scripts.Load().Take(3).Select(s => s.Sql));
+        await using (var setup = dataSource.CreateCommand(before + """
+            ;CREATE TABLE schema_migrations (version int PRIMARY KEY, name text NOT NULL, applied_at timestamptz NOT NULL DEFAULT now());
+            INSERT INTO schema_migrations (version, name) VALUES (1, '0001_initial'), (2, '0002_customer'), (3, '0003_process_dispatch');
+            INSERT INTO applications (id, status, created_at, reference) VALUES
+                ('00000000-0000-0000-0000-000000000001', 'ODDANA', '2026-12-30T10:00:00Z', 'VL-2026-0001'),
+                ('00000000-0000-0000-0000-000000000002', 'ODDANA', '2026-12-31T23:30:00Z', 'VL-2026-0002');
+            """))
+        {
+            await setup.ExecuteNonQueryAsync(Ct);
+        }
+
+        await new SchemaMigrator(dataSource, ApplicationsSchema.Scripts, NullLogger<SchemaMigrator>.Instance).StartingAsync(Ct);
+
+        await using var dates = dataSource.CreateCommand(
+            "SELECT string_agg(application_date::text, ' ' ORDER BY created_at), count(customer_number) FROM applications");
+        await using var row = await dates.ExecuteReaderAsync(Ct);
+        await row.ReadAsync(Ct);
+        Assert.Equal("2026-12-30 2027-01-01", row.GetString(0));
+        Assert.Equal(0L, row.GetInt64(1));
+    }
 }
