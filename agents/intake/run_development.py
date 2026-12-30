@@ -14,67 +14,28 @@ because their extraction is incomplete. Only development applications: held-out 
 """
 from __future__ import annotations
 
-import json
-import re
 import sys
 import time
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "camunda" / "tests"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "common"))
 
 import comparison  # noqa: E402  (agents/intake/comparison.py)
-import applications  # noqa: E402  (camunda/tests/applications.py)
-from conftest import Camunda  # noqa: E402  (camunda/tests/conftest.py)
-
-DEVELOPMENT = sorted(p.name for p in (ROOT / "test-documents" / "development").iterdir() if p.is_dir())
-CASES = {c["id"]: c for c in json.loads((ROOT / "test-cases/data/test_set.json").read_text(encoding="utf-8"))}
-WAIT_S = 2 * 3600
-
-
-def compact(value: str | None) -> str | None:
-    return None if value is None else re.sub(r"[\s\-]", "", value).upper()
-
-
-def start(case_id: str) -> str:
-    """Submits the application; Applications starts the process."""
-    status, application = applications.submit(case_id)
-    if status != 201:
-        raise RuntimeError(f"{case_id}: submission failed with HTTP {status}: {application}")
-    return application["id"]
-
-
-def instance_of(camunda: Camunda, application_id: str) -> str | None:
-    _, body = camunda.call("POST", "/v2/variables/search", {
-        "filter": {"name": "applicationId", "value": json.dumps(application_id)}})
-    items = body.get("items", [])
-    return items[0]["processInstanceKey"] if items else None
+from development import (CASES, DEVELOPMENT, WAIT_S, Camunda, applications, compact, incident, instance_of,  # noqa: E402
+                         start, task, variable)
 
 
 def intake_state(camunda: Camunda, instance: str) -> str | None:
     """COMPLETED once the agent finished, INCIDENT if its job failed, None while it runs."""
-    _, incidents = camunda.call("POST", "/v2/incidents/search", {
-        "filter": {"processInstanceKey": instance, "elementId": "A_sprejem"}})
-    if incidents.get("items"):
-        return "INCIDENT: " + incidents["items"][0].get("errorMessage", "")[:200]
-    _, elements = camunda.call("POST", "/v2/element-instances/search", {
-        "filter": {"processInstanceKey": instance, "elementId": "A_sprejem"}})
-    return "COMPLETED" if any(e["state"] == "COMPLETED" for e in elements.get("items", [])) else None
-
-
-def variable(camunda: Camunda, instance: str, name: str):
-    """A variable of the process itself; a later connector task has its own local variable "error"."""
-    _, body = camunda.call("POST", "/v2/variables/search", {
-        "filter": {"processInstanceKey": instance, "scopeKey": instance, "name": name}})
-    items = body.get("items", [])
-    return json.loads(items[0]["value"]) if items else None
+    return incident(camunda, instance, "A_sprejem") or ("COMPLETED" if task(camunda, instance, "A_sprejem") else None)
 
 
 def check(case_id: str, application_id: str, state: str, camunda: Camunda, instance: str) -> tuple[bool, str, dict | None]:
     """(passed, line to print, comparison with the reference or None if the extraction is incomplete)."""
     if state != "COMPLETED":
         return False, state, None
-    if error := variable(camunda, instance, "error"):
+    # the verification may already have run and set its own error (V30: the register is unavailable)
+    if (error := variable(camunda, instance, "error")) and error != "registri":
         return False, f"agent error {error}", None
     data = applications.get(f"/api/v1/applications/{application_id}/extraction")["data"]
     reference = CASES[case_id]["steps"]["extraction"]

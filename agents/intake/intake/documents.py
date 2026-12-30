@@ -5,9 +5,13 @@ preberi_vlogo answers with content blocks: first a JSON summary of the photo vie
 """
 from __future__ import annotations
 
-import json
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any
+
+from agent_common import content
+from agent_common.content import Document, Image, UnexpectedContent
+
+__all__ = ["Document", "GROUPS", "Group", "Image", "Submission", "UnexpectedContent", "group", "parse", "submitted"]
 
 # document kind in Applications -> group the model reads in one call
 GROUP_OF_KIND = {
@@ -20,25 +24,6 @@ GROUP_OF_KIND = {
 GROUPS = ["vloga", "prometno_dovoljenje", "potrdilo"]
 # groups in which a later round replaces an earlier one (a document sent again); messages add up instead
 REPLACED_BY_LATER_ROUND = {"prometno_dovoljenje", "potrdilo"}
-
-
-@dataclass(frozen=True)
-class Image:
-    data: str  # base64, as the tool returns it
-    media_type: str
-
-
-@dataclass
-class Document:
-    id: str
-    kind: str
-    round: int
-    unreadable: bool = False
-    parts: list[str | Image] = field(default_factory=list)
-
-    @property
-    def text(self) -> str:
-        return "\n".join(part for part in self.parts if isinstance(part, str))
 
 
 @dataclass
@@ -56,36 +41,9 @@ class Group:
     documents: list[Document]
 
 
-class UnexpectedContent(ValueError):
-    """preberi_vlogo answered in a form this agent does not know."""
-
-
-def _header(text: str) -> dict | None:
-    if not text.startswith("{"):
-        return None
-    try:
-        value = json.loads(text)
-    except json.JSONDecodeError:
-        return None
-    return value if isinstance(value, dict) and {"documentId", "kind", "round"} <= value.keys() else None
-
-
 def parse(blocks: list[Any]) -> Submission:
     """Blocks are the MCP content blocks (TextContent and ImageContent) of preberi_vlogo."""
-    if not blocks or blocks[0].type != "text":
-        raise UnexpectedContent("preberi_vlogo did not start with the summary of photo views")
-    summary = json.loads(blocks[0].text)
-    documents: list[Document] = []
-    for block in blocks[1:]:
-        if block.type == "text" and (header := _header(block.text)) is not None:
-            documents.append(Document(id=str(header["documentId"]), kind=header["kind"], round=int(header["round"]),
-                                      unreadable=bool(header.get("unreadable", False))))
-        elif not documents:
-            raise UnexpectedContent("document content before the first document header")
-        elif block.type == "text":
-            documents[-1].parts.append(block.text)
-        elif block.type == "image":
-            documents[-1].parts.append(Image(data=block.data, media_type=block.mime_type))
+    summary, documents = content.parse(blocks, "preberi_vlogo")
     return Submission(photo_views=list(summary.get("photoViews", [])),
                       missing_photo_views=list(summary.get("missingPhotoViews", [])), documents=documents)
 

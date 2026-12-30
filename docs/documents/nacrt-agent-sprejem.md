@@ -77,4 +77,4 @@ Pot določa koda, model samo izpolni shemo (konkretizacija, 4.3).
 
 ## Potem
 
-Isti vzorec (delavec, graf, nastavitve modela) prevzameta agenta za oceno vozila in za utemeljitev ponudbe.
+Isti vzorec (delavec, graf, nastavitve modela) uporablja agent za oceno vozila; skupna koda je v `agents/common/` ([agents/README.md](../../agents/README.md)). Prevzame ga še agent za utemeljitev ponudbe.

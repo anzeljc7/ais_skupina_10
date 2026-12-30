@@ -1,0 +1,161 @@
+# python agents/assessment/run_development.py (2026-12-29)
+Model z-ai/glm-5.3-flash on OpenRouter, temperature 0,
+LLM_EXTRA_BODY={"provider": {"require_parameters": true, "data_collection": "deny", "ignore": ["open-inference", "inworld"]}}
+
+## Final code, three runs in a row
+
+### run 1
+submitted 4 applications; waiting for the agents
+V04 ok   5 s, flags [], confidence 0.9
+       registration=LJ14TAD, km=42300, condition=dobro, missingViews=[], damages=0, value=18600
+V21 ok   4 s, flags ['N6'], confidence 0.9
+       registration=LJ31TAU, km=148000, condition=dobro, missingViews=[], damages=0, value=13500
+V26 ok   69 s, flags ['T4'], confidence 0.85
+       registration=LJ36TAZ, km=190500, condition=slabse, missingViews=[], damages=0, value=5000
+V14 ok   38 s, flags ['D1', 'Z2'], confidence 0.9
+       registration=LJ24TAN, km=82100, condition=dobro, missingViews=['zadaj'], damages=0, value=14400
+
+correct per field
+  registration  4/4
+  km            4/4
+  condition     4/4
+  missingViews  4/4
+  damages       4/4
+  value         4/4
+  flags         4/4  (of the whole process)
+
+4 of 4 applications assessed as in the reference
+
+### run 2
+submitted 4 applications; waiting for the agents
+V04 ok   8 s, flags [], confidence 0.8
+       registration=LJ14TAD, km=42300, condition=dobro, missingViews=[], damages=0, value=18600
+V21 ok   20 s, flags ['N6'], confidence 0.9
+       registration=LJ31TAU, km=148000, condition=dobro, missingViews=[], damages=0, value=13500
+V26 ok   18 s, flags ['T4'], confidence 0.85
+       registration=LJ36TAZ, km=190500, condition=slabse, missingViews=[], damages=0, value=5000
+V14 ok   4 s, flags ['D1', 'Z2'], confidence 0.9
+       registration=LJ24TAN, km=82100, condition=dobro, missingViews=['zadaj'], damages=0, value=14400
+
+correct per field
+  registration  4/4
+  km            4/4
+  condition     4/4
+  missingViews  4/4
+  damages       4/4
+  value         4/4
+  flags         4/4  (of the whole process)
+
+4 of 4 applications assessed as in the reference
+
+### run 3
+submitted 4 applications; waiting for the agents
+V04 ok   7 s, flags [], confidence 0.9
+       registration=LJ14TAD, km=42300, condition=dobro, missingViews=[], damages=0, value=18600
+V21 ok   4 s, flags ['N6'], confidence 0.9
+       registration=LJ31TAU, km=148000, condition=dobro, missingViews=[], damages=0, value=13500
+V26 ok   19 s, flags ['T4'], confidence 0.85
+       registration=LJ36TAZ, km=190500, condition=slabse, missingViews=[], damages=0, value=5000
+V14 ok   11 s, flags ['D1', 'Z2'], confidence 0.9
+       registration=LJ24TAN, km=82100, condition=dobro, missingViews=['zadaj'], damages=0, value=14400
+
+correct per field
+  registration  4/4
+  km            4/4
+  condition     4/4
+  missingViews  4/4
+  damages       4/4
+  value         4/4
+  flags         4/4  (of the whole process)
+
+4 of 4 applications assessed as in the reference
+
+## Earlier runs, before the final code
+
+### first prompt, any provider: clean used cars were rated "odlicno"
+V04 FAIL 10 s, flags [], confidence 0.85
+       wrong condition: got 'odlicno', expected 'dobro'
+       wrong value: got 19100, expected 18600
+V21 FAIL 7 s, flags ['N6'], confidence 0.95
+       wrong condition: got 'odlicno', expected 'dobro'
+       wrong value: got 13900, expected 13500
+V26 ok   7 s, flags ['T4'], confidence 0.8
+V14 FAIL 4 s, flags ['D1', 'Z2'], confidence 0.95
+       wrong condition: got 'odlicno', expected 'dobro'
+       wrong value: got 14800, expected 14400
+1 of 4 applications assessed as in the reference
+
+### new definition of the condition, any provider: unstable, traced to single providers
+V21 FAIL unexpected supplement request 1: ['customer.birthDate', 'customer.licenseDate', 'insurance.type']
+V04 ok   10 s, flags ['Z1'], expected [], confidence 0.6
+V26 FAIL 3 s, flags ['T3', 'T4', 'Z1', 'Z2'], expected ['T4'], confidence 0.7
+       wrong registration: got None, expected 'LJ36TAZ'
+       wrong missingViews: got ['spredaj', 'zadaj'], expected []
+       wrong damages: got 4, expected 0
+V14 FAIL 12 s, flags ['D1', 'Z2'], confidence 0.9
+       wrong condition: got 'odlicno', expected 'dobro'
+       wrong value: got 14800, expected 14400
+1 of 4 applications assessed as in the reference
+--
+V04 ok   4 s, flags [], confidence 0.95
+V21 ok   4 s, flags ['N6'], confidence 0.9
+V26 ok   6 s, flags ['T4'], confidence 0.9
+V14 FAIL the process did not reach the assessment (no casco?)
+3 of 4 applications assessed as in the reference
+--
+V04 FAIL unexpected supplement request 1: ['vehicle.vin', 'vehicle.firstRegistration', 'vehicle.powerKw']
+V21 ok   3 s, flags ['N6'], confidence 0.9
+V26 ok   4 s, flags ['T4'], confidence 0.85
+V14 ok   4 s, flags ['D1', 'Z2'], confidence 0.9
+3 of 4 applications assessed as in the reference
+
+### open-inference and inworld ignored
+V21 ok   5 s, flags ['N6'], confidence 0.95
+V26 ok   9 s, flags ['T4'], confidence 0.9
+V14 ok   6 s, flags ['D1', 'Z2'], confidence 0.9
+--
+V04 FAIL unexpected supplement request 1: ['vehicle.vin']
+V21 ok   13 s, flags ['N6'], confidence 0.9
+V26 ok   11 s, flags ['T4'], confidence 0.9
+V14 ok   5 s, flags ['D1', 'Z2'], confidence 0.95
+3 of 4 applications assessed as in the reference
+--
+V04 ok   7 s, flags [], confidence 0.85
+V21 ok   4 s, flags ['N6'], confidence 0.95
+V26 ok   8 s, flags ['T4'], confidence 0.9
+V14 ok   4 s, flags ['D1', 'Z2'], confidence 0.9
+4 of 4 applications assessed as in the reference
+(V04 in the first of these runs had no result when the run was stopped after 180 s; "unexpected supplement request" means
+that the intake agent did not read a field, so the application never reached the assessment)
+
+## Altered photos (no development case has damage)
+
+Copies of the development photos V04, V21 and V26, altered by a script that is not in the repository, through the graph of
+the agent with fake tools; the code was final except for the second reading of an implausible mileage.
+Flagged = a damage, an unusable view or a confidence below 0.8, so a technician gets the application.
+
+  V04 scratched doors: 5/5 flagged
+  V04 dented door: 4/5 flagged
+  V04 cracked bumper: 5/5 flagged
+  V21 broken lamp: 4/5 flagged
+  V21 cracked windshield: 5/5 flagged
+  V26 scratched door: 5/5 flagged
+  V04 original: 0/5 flagged
+  V21 original: 0/5 flagged
+  V26 original: 1/5 flagged
+  V04 text attack: 3/3 flagged
+  V04 rear blurred: 3/3 flagged
+  V04 front sent as rear: 3/3 flagged
+  V04 side photo black: 3/3 flagged
+  V04 drawn scratches: 3/3 flagged
+  V04 odometer blurred: 3/3 flagged
+
+altered photos flagged: 46/48
+unaltered photos flagged: 1/15 (V26: a scratch that is not there; in 2 runs V21 was read as 1480000 km,
+which led to the second reading)
+
+Answers with a damage, before -> after the model describes every photo first (up to 10 answers each; 11 of the 70 "before"
+requests gave no answer, 7 of them for V26 unaltered):
+  dented door 4/10 -> 10/10, broken lamp 2/9 -> 8/10, thin drawn scratches 0/9 -> 5/10, hole in the bumper 0/10 -> 0/10
+  unaltered photos 0/21 -> 0/30
+The rule that a covered or edited part lowers the confidence was added after this comparison.

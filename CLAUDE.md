@@ -9,7 +9,7 @@ University project (AIS, group 10): agent-supported underwriting of motor insura
 - Requirements (process steps and exceptions, DMN flags, components, technologies, evaluation plan): `docs/documents/konkretizacija.md`. It is the specification; check it before designing a component.
 - Process model (executable, process id `underwriting`): `camunda/sklepanje-TO-BE.bpmn`; job types, messages and routing variables in `camunda/README.md`
 - Target architecture: `docs/diagrams/architecture.png`
-- Built so far: `Registries.Api`, `Premium.Api`, `Applications.Api` (application file, documents, records, event log, customer routes `/api/v1/me`, process milestones), `Offers.Api` (offer composed and checked, customer acceptance, PDF), `Policies.Api` (policy for the accepted offer, PDF), `Notifications.Api` (customer messages and SignalR hub from application events on Kafka), MCP servers `mcp-registries` (`oceni_vrednost`) and `mcp-applications` (5 tools: documents, photos, extraction, vehicle assessment), PostgreSQL, Keycloak, Kafka (topic `application-events`), gateway for the portal (nginx `:8090`: customer routes of all services and the SignalR hub), Camunda (process runs end to end: Applications starts and continues it through its outbox dispatcher; DMN, REST connectors to Applications (case file, milestones and documents for the review), Registries, Premium, Offers and Policies, technician form with photos and documents; the agents are stubs in `camunda/stubs/`), customer portal in Angular (`frontend/portal`: Keycloak login, data and live events from the services through the gateway)
+- Built so far: `Registries.Api`, `Premium.Api`, `Applications.Api` (application file, documents, records, event log, customer routes `/api/v1/me`, process milestones), `Offers.Api` (offer composed and checked, customer acceptance, PDF), `Policies.Api` (policy for the accepted offer, PDF), `Notifications.Api` (customer messages and SignalR hub from application events on Kafka), MCP servers `mcp-registries` (`oceni_vrednost`) and `mcp-applications` (5 tools: documents, photos, extraction, vehicle assessment), agents for intake and vehicle assessment (`agents/`, only with `docker-compose.agents.yml`), PostgreSQL, Keycloak, Kafka (topic `application-events`), gateway for the portal (nginx `:8090`: customer routes of all services and the SignalR hub), Camunda (process runs end to end: Applications starts and continues it through its outbox dispatcher; DMN, REST connectors to Applications (case file, milestones and documents for the review), Registries, Premium, Offers and Policies, technician form with photos and documents; by default the agents are stubs in `camunda/stubs/`, the offer justification always), customer portal in Angular (`frontend/portal`: Keycloak login, data and live events from the services through the gateway)
 
 ## Rules
 
@@ -38,6 +38,7 @@ University project (AIS, group 10): agent-supported underwriting of motor insura
 | `test-cases/data/` | 36 test applications, simulated registry data, `service_reference.json` |
 | `services/` | .NET 11 solution `Insurance.slnx` (`src/`, `tests/`, central package management); the test projects start PostgreSQL (`Notifications.Tests` also Kafka) with Testcontainers, so `dotnet test` needs Docker |
 | `mcp-servers/` | Python MCP servers for agents, one container each (`registries/`, `applications/`), shared token checks in `common/`; plan in `docs/documents/nacrt-mcp.md` |
+| `agents/` | Python agents (LangGraph), one container each (`intake/`, `assessment/`), shared code in `common/agent_common/`; see `agents/README.md` |
 | `camunda/` | executable models (BPMN, DMN, `forms/`), deployed on every `docker compose up`; `stubs/` stand-in workers for the agents; `tests/` DMN, end-to-end process tests and the customer's path through the gateway |
 | `frontend/portal/` | customer portal, Angular 22 (standalone, signals, zoneless, Vitest); data services are abstract classes in `src/app/core/api/apis.ts`, implemented over HTTP and SignalR in `src/app/core/http/`, or by the simulator in `src/app/core/sim/` when `environment.simulator` is on; served on :4200 (Keycloak redirect URI) |
 | `frontend/mock/` | clickable prototype the portal was built from (plain HTML/CSS/JS); `actions.md` lists every customer action with its planned REST call and SignalR event; served on :5175 (`.claude/launch.json`) |
@@ -70,6 +71,16 @@ python -m pytest -q mcp-servers/tests            # without containers
 python -m pytest -q -m stack mcp-servers/tests   # real Keycloak, Registries and Applications, needs the stack
 ```
 
+**Agents** (run from repo root; `pip install -r agents/common/requirements-dev.txt`)
+
+```bash
+python -m pytest -q agents/intake/tests          # fake model; one run per agent, each has its own conftest.py
+python -m pytest -q agents/assessment/tests
+docker compose -f docker-compose.yml -f docker-compose.agents.yml up --build -d --wait   # real agents instead of stubs, needs LLM_API_KEY in .env
+python agents/intake/run_development.py          # real model, development applications
+python agents/assessment/run_development.py V04  # real model, development applications with casco
+```
+
 **Customer portal** (run from `frontend/portal/`)
 
 ```bash
@@ -90,7 +101,7 @@ docker compose down -v                # wipes Postgres; re-runs DB init and real
 
 Always use `--build`: without it compose reuses the existing image and runs stale code. After changing `infra/keycloak/realm/` or `infra/postgres/initdb/`, run `docker compose down -v` first; both run only on an empty database.
 
-CI (`.github/workflows/ci.yml`) runs pytest, the portal build and tests, `export_reference.py --check`, `dotnet test`, the MCP server tests, `docker compose build`, the Keycloak and Camunda smoke tests and the DMN tests.
+CI (`.github/workflows/ci.yml`) runs pytest, the portal build and tests, `export_reference.py --check`, `dotnet test`, the MCP server tests, the agent tests (fake model), `docker compose build`, the Keycloak and Camunda smoke tests and the DMN tests.
 
 ## Invariants to respect when changing code
 
@@ -102,6 +113,7 @@ CI (`.github/workflows/ci.yml`) runs pytest, the portal build and tests, `export
 - **Test case V30** depends on `Simulation:UnavailableRegistrations` in `docker-compose.yml` (simulated 503).
 - **Keycloak realm is code**: edit `infra/keycloak/realm/ais10-realm.json`, not the admin console. Issuer is `http://localhost:8180/realms/ais10`; containers use `http://keycloak:8080` for token and JWKS.
 - **MCP servers**: one server per context and one Keycloak client per agent; permissions are client roles of the server (`resource_access.<server>.roles`), not OAuth scopes. In `mcp-applications` every tool is registered with its role (`@tool("…")`); writes carry the agent of the token as `X-Actor`. `applicationId` comes from the agent's code, never from the model. Never expose verification, claims history, premium calculation or the vehicle owner as a tool. Expected tool errors contain a code (`REGISTRY_UNAVAILABLE`, …).
+- **Agents**: code decides the path, the model only fills a schema; at most 6 model calls per job (`agent_common/rounds.py`). What the customer stated is never shown to the model that reads the photos. The vehicle value comes only from `oceni_vrednost`, with the mileage and condition from the photos. A failure of the model completes the job with `error` (flag S1); set `error` only when there is one, null would erase an earlier one. `missingViews` in the job output is missing plus unusable views, the stored record keeps them apart.
 - **PostgreSQL**: one database and login role per component, added in `infra/postgres/initdb/` (runs only on an empty volume).
 - **Applications**: documents live in PostgreSQL (`bytea`); schema changes only as a new SQL script `services/src/Applications.Api/Data/Migrations/NNNN_*.sql`, never edit an applied one. Every state change and its event are written in one transaction; the `events` table is the outbox of two dispatchers, process messages to Camunda (`process_published_at`) and application events to Kafka (`published_at`), each marking an event only after it was accepted. Agent records (extraction, vehicle assessment) are append-only and versioned; same content is a no-op. Submissions require `Idempotency-Key`. Internal routes are bound to 127.0.0.1 and without tokens until the MCP servers come; customer routes `/api/v1/me/...` need the customer's token (audience `applications`, realm role `stranka`) and answer 404 for another customer's application.
 - **Test applications enter through Applications**: submit with `camunda/tests/applications.py` (development cases only); Applications starts the process (dispatcher, message `application-received`) and continues it after each supplement (`supplement-received`), Offers after the acceptance (`offer-accepted`). Tests never publish these messages themselves. The case id is the external reference; the agent stubs read it from `caseFile.externalReference`.

@@ -45,16 +45,18 @@ jobs:
       - run: pip install -r mcp-servers/requirements-dev.txt
       - run: python -m pytest -q mcp-servers/tests
 
-  agent-intake:
-    name: Intake agent (pytest, fake model)
+  agents:
+    name: Agents (pytest, fake model)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install -r agents/intake/requirements-dev.txt
+      - run: pip install -r agents/common/requirements-dev.txt
+      # one run per agent: each has its own conftest.py
       - run: python -m pytest -q agents/intake/tests
+      - run: python -m pytest -q agents/assessment/tests
 
   portal:
     name: Customer portal (Angular build, Vitest)

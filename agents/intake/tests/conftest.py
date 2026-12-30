@@ -6,6 +6,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT / "agents" / "common"))
 sys.path.insert(0, str(ROOT / "agents" / "intake"))
 sys.path.insert(0, str(ROOT / "mcp-servers"))  # applications.records, the schema the tool accepts
 

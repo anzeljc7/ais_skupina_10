@@ -1,6 +1,23 @@
 # Real agents instead of their stubs. Without this file (default, CI) the stubs in camunda/stubs/ do the agents' work.
 #   docker compose -f docker-compose.yml -f docker-compose.agents.yml up --build -d --wait
 # The model runs on OpenRouter: LLM_API_KEY in .env is required, the other LLM_* settings are optional (.env.example).
+# All agents use the same model, which has to accept images (scans, photos of the vehicle).
+
+x-agent-environment: &agent-environment
+  CAMUNDA_URL: http://camunda:8080
+  TOKEN_URL: http://keycloak:8080/realms/ais10/protocol/openid-connect/token
+  CAMUNDA_AUTOMATION_CLIENT_SECRET: ${CAMUNDA_AUTOMATION_CLIENT_SECRET:-automation-dev-secret}
+  MCP_APPLICATIONS_URL: http://mcp-applications:8080/mcp
+  LLM_BASE_URL: ${LLM_BASE_URL:-https://openrouter.ai/api/v1}
+  LLM_MODEL: ${LLM_MODEL:-z-ai/glm-5.3-flash}
+  LLM_API_KEY: ${LLM_API_KEY:?put the OpenRouter key in .env}
+  LLM_RESPONSE_FORMAT: ${LLM_RESPONSE_FORMAT:-json_schema}
+  LLM_REASONING_EFFORT: ${LLM_REASONING_EFFORT:-}
+  LLM_TIMEOUT_S: ${LLM_TIMEOUT_S:-300}
+  # without a colon: an empty value stays empty and the temperature is not sent
+  LLM_TEMPERATURE: ${LLM_TEMPERATURE-0}
+  # no value: passed on only if set, otherwise the default in agent_common/settings.py applies
+  LLM_EXTRA_BODY:
 
 services:
   # agent za sprejem: job type agent-intake (task A_sprejem), tools on mcp-applications
@@ -10,21 +27,8 @@ services:
       dockerfile: agents/intake/Dockerfile
     image: ais10/agent-intake:local
     environment:
-      CAMUNDA_URL: http://camunda:8080
-      TOKEN_URL: http://keycloak:8080/realms/ais10/protocol/openid-connect/token
-      CAMUNDA_AUTOMATION_CLIENT_SECRET: ${CAMUNDA_AUTOMATION_CLIENT_SECRET:-automation-dev-secret}
-      MCP_APPLICATIONS_URL: http://mcp-applications:8080/mcp
+      <<: *agent-environment
       AGENT_INTAKE_CLIENT_SECRET: ${AGENT_INTAKE_CLIENT_SECRET:-agent-intake-dev-secret}
-      LLM_BASE_URL: ${LLM_BASE_URL:-https://openrouter.ai/api/v1}
-      LLM_MODEL: ${LLM_MODEL:-qwen/qwen3.5-9b}
-      LLM_API_KEY: ${LLM_API_KEY:?put the OpenRouter key in .env}
-      LLM_RESPONSE_FORMAT: ${LLM_RESPONSE_FORMAT:-json_schema}
-      LLM_REASONING_EFFORT: ${LLM_REASONING_EFFORT:-}
-      LLM_TIMEOUT_S: ${LLM_TIMEOUT_S:-300}
-      # without a colon: an empty value stays empty and the temperature is not sent
-      LLM_TEMPERATURE: ${LLM_TEMPERATURE-0}
-      # no value: passed on only if set, otherwise the default in settings.py applies
-      LLM_EXTRA_BODY:
     depends_on:
       camunda-deploy:
         condition: service_completed_successfully
@@ -35,7 +39,29 @@ services:
     read_only: true
     restart: unless-stopped
 
+  # agent za oceno vozila: job type agent-vehicle-assessment (task A_ocena), tools on mcp-applications and mcp-registries
+  agent-assessment:
+    build:
+      context: .
+      dockerfile: agents/assessment/Dockerfile
+    image: ais10/agent-assessment:local
+    environment:
+      <<: *agent-environment
+      MCP_REGISTRIES_URL: http://mcp-registries:8080/mcp
+      AGENT_ASSESSMENT_CLIENT_SECRET: ${AGENT_ASSESSMENT_CLIENT_SECRET:-agent-assessment-dev-secret}
+    depends_on:
+      camunda-deploy:
+        condition: service_completed_successfully
+      mcp-applications:
+        condition: service_healthy
+      mcp-registries:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    read_only: true
+    restart: unless-stopped
+
   # the stubs keep every job type except the ones the agents above take over
   camunda-stubs:
     environment:
-      STUB_JOB_TYPES: agent-vehicle-assessment,agent-offer-justification
+      STUB_JOB_TYPES: agent-offer-justification

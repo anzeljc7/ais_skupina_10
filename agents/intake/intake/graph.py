@@ -6,9 +6,9 @@
 
 preberi      code   preberi_vlogo; documents sorted into groups (application with messages, registration document,
                     claims certificate)
-izlusci      model  one call per group that still needs an answer; at most MAX_CALLS calls per job, repetitions included
-preveri      code   validates each answer against the schema; an invalid one is asked again, at most MAX_REPETITIONS
-                    times; identifiers and dates not in the text of text documents become null (intake.values);
+izlusci      model  one call per group that still needs an answer; the limits on calls are in agent_common.rounds
+preveri      code   validates each answer against the schema; an invalid one is asked again, at most twice per
+                    group; identifiers and dates not in the text of text documents become null (intake.values);
                     a VIN of the wrong length is asked again and becomes null if it stays wrong;
                     then merges the answers, each section from the documents that may contain it
 manjkajoce   code   the list `missing`, only codes of the closed list (intake.schema.MISSING_CODES)
@@ -20,22 +20,21 @@ with `error` set (flag S1, the technician reviews). Failures of the tools are ra
 from __future__ import annotations
 
 import logging
-from typing import Any, TypedDict
+from typing import Any
 
+from agent_common import rounds
+from agent_common.rounds import Checked, ErrorCodes, Rounds, RoundState
 from langgraph.graph import END, START, StateGraph
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel
 
 from intake import documents, values
 from intake.documents import Group, Submission
-from intake.model import Extractor, ModelUnavailable
+from intake.model import Answer, Extractor
 from intake.schema import (CERTIFICATE_FIELDS, KASKO, KASKO_FIELDS, KEY_FIELDS, MISSING_CODES, VIEWS,
                            Extraction)
 from intake.tools import ApplicationTools
 
 log = logging.getLogger("agent-intake")
-
-MAX_CALLS = 6
-MAX_REPETITIONS = 2
 
 # error codes in the job variable `error` (any value sets flag S1)
 ERROR_BUDGET = "proracun_sprejem"
@@ -52,19 +51,11 @@ SOURCES = {
 }
 
 
-class State(TypedDict, total=False):
+class State(RoundState, total=False):
     application_id: str
     submission: Submission  # everything preberi_vlogo returned, unreadable documents included
     groups: dict[str, Group]  # readable documents the model reads, one call per group
-    pending: list[str]  # groups that still need an answer from the model
-    answers: dict[str, Any]  # latest raw answer per group, not yet validated
-    partials: dict[str, Extraction]  # valid answer per group
-    problems: dict[str, list[str]]  # validation errors of the last answer per group, shown to the model on a repeat
-    repetitions: dict[str, int]  # invalid answers so far per group
-    calls: int  # model calls so far in this job, repetitions included
-    tokens: dict[str, int]  # input and output tokens of all calls (konkretizacija: poraba modela)
     extraction: Extraction  # the merged answers; `missing` is filled by manjkajoce
-    error: str | None
     output: dict  # variables that complete the job
 
 
@@ -75,70 +66,23 @@ class Nodes:
 
     def __init__(self, tools: ApplicationTools, extractor: Extractor):
         self.tools, self.extractor = tools, extractor
+        self.rounds = Rounds(self._ask, _check, ErrorCodes(ERROR_BUDGET, ERROR_INVALID_OUTPUT, ERROR_MODEL), log)
+
+    async def _ask(self, state: State, name: str, problems: list[str]) -> Answer:
+        return await self.extractor.extract(state["groups"][name], problems)
 
     async def preberi(self, state: State) -> State:
         submission = documents.parse(await self.tools.read_application(state["application_id"]))
         groups = documents.group(submission)
-        return {"submission": submission, "groups": groups, "pending": list(groups), "answers": {}, "partials": {},
-                "problems": {}, "repetitions": {}, "calls": 0, "tokens": {"input": 0, "output": 0}, "error": None}
+        return {"submission": submission, "groups": groups, **rounds.start(list(groups))}
 
     async def izlusci(self, state: State) -> State:
-        calls, answers, error, tokens = state["calls"], {}, None, dict(state["tokens"])
-        for name in state["pending"]:
-            if calls >= MAX_CALLS:
-                error = ERROR_BUDGET
-                break
-            calls += 1
-            try:
-                answer = await self.extractor.extract(state["groups"][name], state["problems"].get(name, []))
-            except ModelUnavailable:
-                error = ERROR_MODEL
-                break
-            answers[name] = answer.data
-            tokens["input"] += answer.input_tokens
-            tokens["output"] += answer.output_tokens
-        update: State = {"calls": calls, "answers": answers, "tokens": tokens}
-        if error:
-            update["error"] = error
-        return update
+        return await self.rounds.ask(state)
 
     def preveri(self, state: State) -> State:
-        partials, repetitions = dict(state["partials"]), dict(state["repetitions"])
-        problems: dict[str, list[str]] = {}
-        pending: list[str] = []
-        wrong_vin: list[str] = []
-        error = state.get("error")
-
-        for name, answer in state["answers"].items():
-            try:
-                partial = _checked(Extraction.model_validate(answer), state["groups"][name])
-                if problem := values.vin_problem(partial):
-                    # kept without the VIN, so the rest of the answer counts even if it is not asked again
-                    partial = values.without(partial, ["vehicle.vin"])
-                    repetitions[name] = repetitions.get(name, 0) + 1
-                    log.info("%s: VIN of the wrong length (answer %d)", name, repetitions[name])
-                    if repetitions[name] <= MAX_REPETITIONS:
-                        problems[name] = [problem]
-                        wrong_vin.append(name)
-                partials[name] = partial
-                continue
-            except ValidationError as e:
-                problems[name] = _problem_lines(e)
-            repetitions[name] = repetitions.get(name, 0) + 1
-            if repetitions[name] <= MAX_REPETITIONS:
-                pending.append(name)
-            elif name not in partials:  # an earlier answer with a wrong VIN is still usable
-                error = error or ERROR_INVALID_OUTPUT
-
-        if state["calls"] + len(pending) + len(wrong_vin) <= MAX_CALLS:
-            pending += wrong_vin  # only if calls are left: a missing VIN is no reason to end with an error
-
-        if error:
-            pending = []  # no more calls; what is valid so far is kept
-        update: State = {"partials": partials, "problems": problems, "repetitions": repetitions, "answers": {},
-                         "pending": pending, "error": error}
-        if not pending:
-            update["extraction"] = merge(partials)
+        update: State = self.rounds.check(state)
+        if not update["pending"]:
+            update["extraction"] = merge(update["partials"])
         return update
 
     def manjkajoce(self, state: State) -> State:
@@ -182,7 +126,15 @@ async def run(graph, application_id: str) -> dict:
     return (await graph.ainvoke({"application_id": application_id}))["output"]
 
 
-def _checked(extraction: Extraction, group: Group) -> Extraction:
+def _check(state: State, name: str, answer: Any) -> Checked:
+    """A valid answer; without the VIN if that has the wrong length, so the rest counts even if it is not asked again."""
+    partial = _only_in_text(Extraction.model_validate(answer), state["groups"][name])
+    if problem := values.vin_problem(partial):
+        return Checked(values.without(partial, ["vehicle.vin"]), problem)
+    return Checked(partial)
+
+
+def _only_in_text(extraction: Extraction, group: Group) -> Extraction:
     """Identifiers and dates that are not in the text of the group become null (only for text documents)."""
     if not values.checkable(group):
         return extraction
@@ -190,11 +142,6 @@ def _checked(extraction: Extraction, group: Group) -> Extraction:
     if absent:
         log.info("%s: not in the text, set to null: %s", group.name, ", ".join(absent))
     return values.without(extraction, absent) if absent else extraction
-
-
-def _problem_lines(error: ValidationError) -> list[str]:
-    """Validation errors as short lines for the model, e.g. 'vehicle.powerKw: Input should be greater than 0'."""
-    return [f"{'.'.join(map(str, e['loc']))}: {e['msg']}" for e in error.errors()]
 
 
 def _job_output(extraction: Extraction, error: str | None) -> dict:

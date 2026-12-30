@@ -50,7 +50,7 @@ Vsako servisno nalogo izvede delavec, ki prevzame nalogo z danim tipom.
 | `E_potekla` | Ponudba ni sprejeta (30 dni) | REST konektor `io.camunda:http-json:1` | storitev Applications, `POST .../{applicationId}/offer-expiry` |
 | `E_vodja` | Opozorilo vodji (24 h brez odločitve) | REST konektor `io.camunda:http-json:1` | storitev Applications, `POST .../{applicationId}/review-overdue` |
 
-Naloge, ki kličejo storitve .NET, izvede REST konektor Camunde (vsebnik `connectors`); zahtevek in rezultat sta zapisana v modelu (vhod `body`, glava `resultExpression`). Agente zdaj izvajajo nadomestki (glej spodaj).
+Naloge, ki kličejo storitve .NET, izvede REST konektor Camunde (vsebnik `connectors`); zahtevek in rezultat sta zapisana v modelu (vhod `body`, glava `resultExpression`). Agente privzeto izvajajo nadomestki (glej spodaj); prava agenta za sprejem in oceno vozila tečeta z dodatno datoteko `docker-compose.agents.yml` ([agents/README.md](../agents/README.md)).
 
 **Mejniki za stranko** (`S_dop`, `I_ponudba`, `E_sklenjeno`, `S_zavrni`, `E_zaprta`, `E_potekla`, `E_vodja`) gredo v Applications, ki preveri prehod stanja, shrani posnetek in zapiše dogodek (klicatelj `camunda`); iz Applications jih bo stranka videla v portalu, iz dnevnika dogodkov pa jih bo prebrala Notifications. Ponovljen mejnik z enakimi podatki je brez učinka, nedovoljen prehod je 409 (incident). Zahteva za dopolnitev pove krog, manjkajoče dokumente agenta (`missing`) in, če jo zahteva tehnik, njegov komentar (`requestedBy: tehnik`; to si zapomni izhod naloge `U_pregled` v `supplementRequestedBy`). Zavrnitev stranki pove privzet razlog; komentar tehnika je interni.
 
@@ -122,11 +122,11 @@ python -m pytest -q camunda/tests      # Camunda mora teči
 
 ## Nadomestki (`stubs/`)
 
-Vsebnik `camunda-stubs` izvaja naloge agentov: `agent-intake`, `agent-vehicle-assessment`, `agent-offer-justification`. Vsak nadomestek zamenja pravi agent z istim job type.
+Vsebnik `camunda-stubs` izvaja naloge agentov: `agent-intake`, `agent-vehicle-assessment`, `agent-offer-justification`. Vsak nadomestek zamenja pravi agent z istim job type: z `docker-compose.agents.yml` nadomestek izvaja samo še `agent-offer-justification` (nastavitev `STUB_JOB_TYPES`), prvi dve nalogi pa prava agenta. Privzeto in v CI tečejo nadomestki, zato so procesni testi ponovljivi.
 
 - Agenta za sprejem in oceno vozila vrneta, kar za vlogo določa testni primer (`test-cases/data/test_set.json`, samo branje). Testni primer je zunanja oznaka vloge (`caseFile.externalReference`), ki jo nastavi oddaja testne vloge (`tests/applications.py`); prednost ima spremenljivka procesa `testCase`. Vloga iz portala zunanje oznake nima, zato je zanjo do pravih agentov incident, razen če ji test nastavi `testCase` (`tests/test_customer_journey.py`). Vrednost vozila agent za oceno dobi iz Registries (`/value-estimates`), kot jo bo dobil pravi agent prek orodja.
 - Pred zadnjim krogom dopolnitve testnega primera vrne agent za sprejem nepopolno vlogo, zato proces vpraša stranko.
-- Napaka agenta za sprejem iz testnega primera (V33) nastavi `error`; napaka agenta za oceno (V31) nastavi `error = "ocena"` brez ocene. Ko bodo agenti pravi, napake postanejo dogodki napake v modelu, tako kot pri preverbi.
+- Napaka agenta za sprejem iz testnega primera (V33) nastavi `error`; napaka agenta za oceno (V31) nastavi `error = "ocena"` brez ocene. Prava agenta naredita enako: ob napaki modela nalogo zaključita z `error` (npr. `model_ocena`), zato dogodki napake v modelu niso potrebni.
 
 ## Procesni test
 
@@ -185,4 +185,4 @@ python -m pytest -q camunda/tests/test_customer_journey.py   # celoten sklad, tu
 | Razvojne vloge skozi celoten proces | izvedeno, `tests/test_process.py`: vseh 12, izid in premija na cent |
 | Zavrnitev, dopolnitev po pregledu, časovniki 7 dni, 24 ur in 30 dni | izvedeno, `tests/test_process.py` |
 | Pot stranke prek prehoda (prijava, hub SignalR, oddaja, ponudba, sprejem, polica, sporočila) | izvedeno, `tests/test_customer_journey.py` |
-| Zastavica S1 ob napaki pravega agenta (dogodki napake na agentnih nalogah) | z agenti |
+| Prava agenta za sprejem in oceno vozila | izvedeno (`agents/`), ob napaki zaključita nalogo z `error` in vloga dobi zastavico S1; agent za utemeljitev ponudbe še ni |

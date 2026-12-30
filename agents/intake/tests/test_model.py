@@ -216,7 +216,7 @@ def test_request_and_answer_through_the_real_client(api, monkeypatch, caplog):
     assert body["provider"] == routing["provider"]
     assert body["response_format"]["json_schema"]["strict"] is True
     assert (answer.data, answer.input_tokens, answer.output_tokens) == ({"missing": [], "confidence": 0.9}, 900, 50)
-    assert "qwen/qwen3.5-9b-served" in caplog.text
+    assert "qwen/qwen3.5-9b-served (Test)" in caplog.text  # with the provider OpenRouter chose
 
 
 def test_empty_temperature_is_not_sent(api, monkeypatch):

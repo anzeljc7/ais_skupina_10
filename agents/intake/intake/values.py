@@ -13,6 +13,8 @@ import re
 from datetime import date
 from typing import Any
 
+from agent_common.values import compact
+
 from intake.documents import Group, Image
 from intake.schema import Extraction
 
@@ -29,15 +31,15 @@ def checkable(group: Group) -> bool:
 def not_in_text(extraction: Extraction, group: Group) -> list[str]:
     """Checked fields whose value does not appear in the group's text."""
     text = "\n".join(document.text for document in group.documents)
-    compact = _compact(text)
+    compact_text = compact(text)
     return [path for path in CHECKED if (value := _value(extraction, path)) is not None
-            and not _appears(value, compact)]
+            and not _appears(value, compact_text)]
 
 
 def vin_problem(extraction: Extraction) -> str | None:
     """What is wrong with the length of the VIN, as a line for the model; None if it is right or there is no VIN."""
     vin = _value(extraction, "vehicle.vin")
-    if vin is None or (length := len(_compact(vin))) == VIN_LENGTH:
+    if vin is None or (length := len(compact(vin))) == VIN_LENGTH:
         return None
     return (f"vehicle.vin: {vin!r} has {length} characters, a VIN has {VIN_LENGTH}. Read it again character by character "
             "and count repeated characters; use null if you cannot read it with certainty")
@@ -55,12 +57,7 @@ def without(extraction: Extraction, paths: list[str]) -> Extraction:
 def _appears(value: Any, compact_text: str) -> bool:
     if isinstance(value, date):
         return any(re.search(rf"(?<!\d){re.escape(form)}(?!\d)", compact_text) for form in _date_forms(value))
-    return _compact(str(value)) in compact_text
-
-
-def _compact(text: str) -> str:
-    """Upper case without spaces and dashes: 'LJ 11-TAA' and 'lj11taa' are the same registration."""
-    return re.sub(r"[\s\-–]", "", text).upper()
+    return compact(str(value)) in compact_text
 
 
 def _date_forms(value: date) -> list[str]:

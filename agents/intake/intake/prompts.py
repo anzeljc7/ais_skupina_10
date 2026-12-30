@@ -7,7 +7,10 @@ from __future__ import annotations
 
 import json
 
-from intake.documents import Group, Image
+from agent_common import content
+from agent_common.content import text_part
+
+from intake.documents import Group
 from intake.schema import Extraction
 
 SYSTEM = """\
@@ -56,21 +59,8 @@ last 5 years; "ni škod" is 0), foreign (true if the issuer is not a Slovenian i
 
 def messages(group: Group, problems: list[str]) -> list[dict]:
     """System message and the user message with the task, the documents (text and images) and earlier problems."""
-    content: list[dict] = [_text(TASKS[group.name])]
+    parts: list[dict] = [text_part(TASKS[group.name])]
     for document in group.documents:
-        content.append(_text(f"--- document {document.kind}, round {document.round} ---"))
-        for part in document.parts:
-            content.append(_image(part) if isinstance(part, Image) else _text(part))
-    content.append(_text("--- end of documents ---"))
-    if problems:
-        content.append(_text("Your previous answer was invalid:\n" + "\n".join(f"- {p}" for p in problems)
-                             + "\nAnswer again with the whole schema."))
-    return [{"role": "system", "content": SYSTEM}, {"role": "user", "content": content}]
-
-
-def _text(text: str) -> dict:
-    return {"type": "text", "text": text}
-
-
-def _image(image: Image) -> dict:
-    return {"type": "image_url", "image_url": {"url": f"data:{image.media_type};base64,{image.data}"}}
+        parts += [text_part(f"--- document {document.kind}, round {document.round} ---"), *content.parts_of(document)]
+    parts.append(text_part("--- end of documents ---"))
+    return content.messages(SYSTEM, parts, problems)
